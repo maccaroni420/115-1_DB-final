@@ -1,0 +1,14 @@
+{
+ "_note": "本機展示用的測試帳號，只存在於開發／展示資料庫。password 為所有示範帳號共用的測試密碼。partner_shelters 中的收容所會被設為合作夥伴（APPROVED）。",
+ "password": "petfeed-demo-2026",
+ "partner_shelters": ["臺北市動物之家"],
+ "accounts": [
+  {"name": "系統管理者", "email": "admin@petfeed.test", "role": "ADMIN"},
+  {"name": "第二位管理者", "email": "admin2@petfeed.test", "role": "ADMIN"},
+  {"name": "王小美（員工）", "email": "staff@petfeed.test", "role": "STAFF", "shelter": "臺北市動物之家"},
+  {"name": "李大同（員工）", "email": "staff2@petfeed.test", "role": "STAFF", "shelter": "臺北市動物之家"},
+  {"name": "新北員工（待審核）", "email": "staff-pending@petfeed.test", "role": "STAFF", "shelter": "新北市板橋區公立動物之家", "status": "PENDING"},
+  {"name": "陳飼主", "email": "user@petfeed.test", "role": "USER"},
+  {"name": "林飼主", "email": "user2@petfeed.test", "role": "USER"}
+ ]
+}

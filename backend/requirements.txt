@@ -1,0 +1,15 @@
+# 後端與 ETL 腳本共用的套件（與 pyproject.toml 同步）
+fastapi>=0.110
+uvicorn[standard]>=0.29
+psycopg[binary,pool]>=3.1
+pymongo>=4.6
+pydantic-settings>=2.2
+pyjwt>=2.8
+argon2-cffi>=23.1
+apscheduler>=3.10
+requests>=2.31
+# 測試
+pytest>=8
+httpx>=0.27
+# 選用：有 ANTHROPIC_API_KEY 時才會用到
+anthropic>=0.40
