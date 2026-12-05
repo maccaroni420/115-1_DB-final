@@ -1,6 +1,6 @@
 > 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
-> 目前可用：步驟 1–4 的資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、資料庫層測試（schema／trigger／載入／同步）。
-> 尚未完成：推薦引擎 v4（WP3）、後端 API 與前端改用 30 張表（WP4）、`gen_synthetic.py`（WP5）、備份還原（WP9）。完成前後端與 API 測試會連不上新的資料庫。
+> 目前可用：步驟 1–4 的資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、資料庫與引擎測試。
+> 尚未完成：後端其餘 API 與前端改用 30 張表（WP4）、`gen_synthetic.py`（WP5）、備份還原（WP9）。完成前後端與 API 測試會連不上新的資料庫。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 

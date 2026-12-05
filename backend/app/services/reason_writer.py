@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 MAX_REASON = 200
 LLM_MODEL = "claude-haiku-5-5"
 SPECIES = {"DOG": "犬", "CAT": "貓"}
-SOURCE = {"guide": "依官網餵食指南", "energy": "依熱量公式推算"}
+SOURCE = {"GUIDE": "依官網餵食表", "FORMULA": "依熱量公式估算，係數暫定"}
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -50,11 +50,13 @@ def template_reason(f: dict) -> str:
         parts.append(f"{f['breed_name']}專用")
     if f["neutered_formula"]:
         parts.append("絕育專用")
+    if f.get("indoor_formula"):
+        parts.append("室內飼養專用")
     if f["excluded_allergens"]:
         parts.append("成分表未見" + "、".join(f["excluded_allergens"]) + "類來源")
     if f["is_current"]:
         parts.append("是目前正在吃的產品，可延續飲食")
-    parts.append(f"每日約 {f['daily_grams']} 公克（{SOURCE[f['grams_source']]}，以 {f['weight_kg']:g} 公斤計）")
+    parts.append(f"每日約 {f['daily_grams']} 公克（{SOURCE[f['portion_basis']]}，以 {f['weight_kg']:g} 公斤計）")
     if f["monthly_cost"] is not None:
         parts.append(f"每月約 {f['monthly_cost']:,} 元")
     return ("；".join(parts) + "。")[:MAX_REASON]
@@ -108,7 +110,7 @@ def _call_llm(system: str, payload: dict, schema: dict, key: str):
 
 
 def _llm_reasons(facts: list[dict]) -> list[str] | None:
-    payload = {"items": [{**f, "species": SPECIES[f["species"]], "grams_source": SOURCE[f["grams_source"]]}
+    payload = {"items": [{**f, "species": SPECIES[f["species"]], "portion_basis": SOURCE[f["portion_basis"]]}
                          for f in facts]}
     allowed = json.dumps(payload, ensure_ascii=False)
     for _ in range(2):  # 驗證失敗重新產生一次

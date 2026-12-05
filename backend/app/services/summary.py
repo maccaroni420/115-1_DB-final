@@ -144,12 +144,16 @@ def aggregate(entries: list[dict], budget: int | None) -> dict:
     product_rows.sort(key=lambda r: (-r["pet_count"], r["product_name"]))
     known = [r["monthly_cost"] for r in product_rows if r["monthly_cost"] is not None]
     total = sum(known) if known else None
+    unknown = sum(1 for r in product_rows if r["monthly_cost"] is None)
     count = lambda status: sum(1 for p in pets if p["status"] == status)
     return {
         "pet_count": len(pets), "ok": count("OK"), "vet_referral": count("VET_REFERRAL"),
         "no_match": count("NO_MATCH"), "pending": count("PENDING"),
         "products": product_rows, "monthly_cost": total,
-        "unknown_price_products": sum(1 for r in product_rows if r["monthly_cost"] is None),
+        "unknown_price_products": unknown,
+        # SPEC §7.6：部分產品沒有參考價時，總額只是已知價格的部分合計
+        "price_partial": unknown > 0 and total is not None,
+        "price_note": "部分產品無參考價，總額僅供參考" if unknown and total is not None else None,
         "budget": budget,
         "over_budget": (total - budget) if budget is not None and total is not None and total > budget else 0,
         "pets": pets,

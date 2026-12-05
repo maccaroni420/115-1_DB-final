@@ -1,0 +1,402 @@
+{
+ "version": "rules-v3",
+ "_note": "推薦規則表 v3（資料驅動，納入版本控制，不由 Admin 在介面上修改）。每次推薦記錄所用的 version（RECOMMENDATION.model_version）與觸發的 rule_code（RECOMMENDATION_ITEM.rule_code）。v3：只保留資料包中存在的 9 個特殊需求代碼（刪除 v2 中 16 條引用不存在代碼的規則），改用 ingredient.origin_unspecified 判斷來源未標示的成分，新增產品特色過濾規則。標示「暫定」的數值需經具獸醫營養專業的人員審核。",
+ "rule_semantics": {
+  "priority": "數字越小越優先；通用保底規則為 999",
+  "when.species": "寵物物種",
+  "when.has_condition": "寵物進行中（ACTIVE）的狀況代碼，須全部具備",
+  "select.product_condition": "產品須標示（PRODUCT_CONDITION）以下全部需求代碼",
+  "select.generic": "true 表示只選沒有任何適用需求標示的通用產品",
+  "exclude_products": "此規則不選的產品（官網編號 rc_item_code）"
+ },
+ "top_n": 3,
+ "life_stage": {
+  "_note": "暫定：依官網年齡分類（幼年 0–12 月齡、老齡 12 歲以上）",
+  "young_max_month": {
+   "DOG": 12,
+   "CAT": 12
+  },
+  "senior_min_month": {
+   "DOG": 144,
+   "CAT": 144
+  }
+ },
+ "dog_size_kg": {
+  "_note": "官網犬體型：成犬體重區間；產品的適用體重範圍也是同樣意義。expected 為幼犬查餵食指南時使用的預期成年體重",
+  "XSMALL": {
+   "min": 0,
+   "max": 4,
+   "expected": 3
+  },
+  "SMALL": {
+   "min": 4,
+   "max": 10,
+   "expected": 7
+  },
+  "MEDIUM": {
+   "min": 10,
+   "max": 25,
+   "expected": 18
+  },
+  "LARGE": {
+   "min": 25,
+   "max": 44,
+   "expected": 35
+  },
+  "GIANT": {
+   "min": 44,
+   "max": null,
+   "expected": 55
+  }
+ },
+ "energy": {
+  "_note": "暫定係數，待專業審核（D5）。MER = 70 × 體重^0.75 × 生命階段係數 × 活動量係數 × 體態係數",
+  "life_stage_factor": {
+   "DOG": {
+    "young_under_4m": 3.0,
+    "young": 2.0,
+    "adult_neutered": 1.6,
+    "adult_intact": 1.8,
+    "senior": 1.4
+   },
+   "CAT": {
+    "young_under_4m": 2.5,
+    "young": 2.5,
+    "adult_neutered": 1.2,
+    "adult_intact": 1.4,
+    "senior": 1.1
+   }
+  },
+  "activity_factor": {
+   "LOW": 0.85,
+   "MEDIUM": 1.0,
+   "HIGH": 1.25
+  },
+  "bcs_factor": {
+   "UNDER": 1.1,
+   "IDEAL": 1.0,
+   "OVER": 0.85
+  },
+  "cross_check_tolerance": 0.2
+ },
+ "warnings": {
+  "_note": "暫定門檻",
+  "weight_change_days": 30,
+  "weight_change_ratio": 0.1
+ },
+ "forbidden_words": [
+  "診斷",
+  "治療",
+  "治癒",
+  "療效",
+  "預防疾病",
+  "預防",
+  "保證",
+  "根治",
+  "藥"
+ ],
+ "benefit_filter": {
+  "_note": "暫定（D5）：官網「產品特色」只原文顯示；符合任一規則的整筆不顯示、也不提供給 LLM。實測 360 筆刪去 48 筆，106 項產品仍都有特色可顯示。",
+  "deny_patterns": [
+   "\\d\\s*[%％]",
+   "滿意|臨床|研究|實證|證實|測試|調查|數據|統計",
+   "預防|治療|治癒|疾病|症狀|腎|心臟|糖尿|結石|泌尿道?(?:疾|感染)|減少.{0,6}風險|降低.{0,6}風險"
+  ]
+ },
+ "rules": [
+  {
+   "rule_code": "DOG_DIGESTIVE_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "digestive_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "digestive_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_SKIN_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "skin_and_coat_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "skin_and_coat_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_WEIGHT_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "weight_management"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "weight_management"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_URINARY_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "urinary_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "urinary_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_ORAL_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "oral_dental_hygiene"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "oral_dental_hygiene"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_APPETITE_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "appetite_stimulation"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "appetite_stimulation"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_BEG_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "tendency_to_beg_for_food"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "tendency_to_beg_for_food"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_PREGNANT_01",
+   "priority": 20,
+   "when": {
+    "species": "DOG",
+    "has_condition": [
+     "pregnant"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "pregnant"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "DOG_GENERAL",
+   "priority": 999,
+   "when": {
+    "species": "DOG"
+   },
+   "select": {
+    "generic": true
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_DIGESTIVE_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "digestive_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "digestive_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_SKIN_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "skin_and_coat_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "skin_and_coat_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_WEIGHT_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "weight_management"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "weight_management"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_URINARY_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "urinary_support"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "urinary_support"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_ORAL_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "oral_dental_hygiene"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "oral_dental_hygiene"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_HAIRBALL_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "hairballs"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "hairballs"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_APPETITE_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "appetite_stimulation"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "appetite_stimulation"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_BEG_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "tendency_to_beg_for_food"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "tendency_to_beg_for_food"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_PREGNANT_01",
+   "priority": 20,
+   "when": {
+    "species": "CAT",
+    "has_condition": [
+     "pregnant"
+    ]
+   },
+   "select": {
+    "product_condition": [
+     "pregnant"
+    ]
+   },
+   "exclude_products": []
+  },
+  {
+   "rule_code": "CAT_GENERAL",
+   "priority": 999,
+   "when": {
+    "species": "CAT"
+   },
+   "select": {
+    "generic": true
+   },
+   "exclude_products": []
+  }
+ ]
+}

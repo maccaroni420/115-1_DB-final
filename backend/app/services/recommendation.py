@@ -4,8 +4,9 @@
   ① 資料收集   讀取寵物快照（月齡、最新體重與體態、成年後體型、活動量、絕育、進行中的狀況）
   ② 驗證       沒有體重、或未滿一歲的犬沒有成年後體型 -> 回傳待補資料（422），不產生推薦紀錄
   ③ 安全檢查   有進行中且「僅轉介獸醫」的狀況 -> outcome = VET_REFERRAL，不推薦任何飼料
-  ④ 規則引擎   硬性篩選（上架、物種、月齡、犬的體型、絕育、品種專用、過敏原）+ 規則表
-  ⑥ 份量計算   餵食指南為主，超出指南範圍或沒有指南時改用熱量公式；兩者差異過大記錄到日誌
+  ④ 規則引擎   硬性篩選（上架、物種、月齡、犬的體型、絕育、生活環境、品種專用、過敏原）+ 規則表 rules-v3
+  ⑥ 份量計算   官網餵食表為主（portion_basis = GUIDE），不適用或超出表格範圍時改用熱量公式
+              （FORMULA，係數暫定）；兩者差異過大記錄到日誌
   ⑦ 預算篩選   每月費用 = 每日份量 × 30 × 最低每公克單價；有預算時，超出或沒有價格的產品排除
   ⑤ 排序       規則優先順序 -> 符合需求數 -> 偏好種類 -> 目前正在吃 -> 過去不喜歡的往後 -> 費用低
               （先算份量與預算、再排序取前 3 名，才不會因為前 3 名剛好超出預算而少推薦）
@@ -63,34 +64,101 @@ def _age_text(months):
     return f"{years} 歲" if rest == 0 else f"{years} 歲 {rest} 個月"
 
 
-def _interpolate(points, x):
-    """points: [(x, y)]（已排序）。範圍內線性內插；超出範圍回傳 None（交給熱量公式）。"""
-    if not points or x < points[0][0] or x > points[-1][0]:
+def _round_half_up(value):
+    return int(math.floor(value + 0.5))
+
+
+def _guide_rows(rows, snap, category):
+    """依寵物狀態挑出可用的餵食表列（SPEC §7.4）。不符合寵物狀態的列一律不用。"""
+    mode = "WET_ONLY" if category == "WET" else "DRY_ONLY"   # MIXED（乾濕混餵）v1 不使用
+    rows = [r for r in rows if r["feed_mode"] == mode]
+    if snap["bcs"] == "OVER":
+        rows = [r for r in rows if r["body_condition"] == "OVERWEIGHT"]
+    else:
+        # 同一產品有「理想體重」表時只用它：資料包把「體重不足」表也標成 NA（例：2531），不能混用
+        ideal = [r for r in rows if r["body_condition"] == "IDEAL"]
+        rows = ideal or [r for r in rows if r["body_condition"] == "NA"]
+    young = _life_stage(snap["species"], snap["age_months"]) == "young"
+    rows = [r for r in rows if (r["age_month_min"] is not None) == young]
+    for level in (snap["activity_level"], "NA", "MEDIUM"):
+        chosen = [r for r in rows if r["activity_level"] == level]
+        if chosen:
+            return chosen
+    return []
+
+
+def _age_bucket(rows, age):
+    """幼年：選月齡區間包含寵物月齡的那組列（多組時取最窄者），沒有則取距離最近者，同距離取較小月齡。"""
+    buckets = {}
+    for r in rows:
+        lo = r["age_month_min"]
+        hi = r["age_month_max"] if r["age_month_max"] is not None else lo
+        buckets.setdefault((lo, hi), []).append(r)
+
+    def key(b):
+        lo, hi = b
+        distance = lo - age if age < lo else max(0.0, age - hi)
+        return (distance, hi - lo, lo)
+
+    return buckets[min(buckets, key=key)] if buckets else []
+
+
+def _portion_of_row(r, category, unit_weight_g):
+    if category == "WET":
+        return r["wet_pouch"] * unit_weight_g if r["wet_pouch"] and unit_weight_g else None
+    if r["dry_g_min"] is None:
         return None
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        if x0 <= x <= x1:
-            return y0 if x1 == x0 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-    return points[0][1] if len(points) == 1 and points[0][0] == x else None
+    return (r["dry_g_min"] + (r["dry_g_max"] if r["dry_g_max"] is not None else r["dry_g_min"])) / 2
 
 
-def grams_from_guide(rows, snap):
-    """官網餵食指南。成年：依目前體重；幼犬：依成年後體型的預期成年體重與最接近的月齡。"""
-    activity = snap["activity_level"]
-    if _life_stage(snap["species"], snap["age_months"]) == "young":
-        if snap["species"] != "DOG" or not snap["adult_size"]:
+def _interpolate(intervals, x):
+    """intervals: [(lo, hi, y)]。x 落在某列區間內取該列；否則以相鄰兩列的中點線性內插；
+    超出整張表的範圍回傳 None（交給熱量公式，不外插）。"""
+    if not intervals or x < min(i[0] for i in intervals) or x > max(i[1] for i in intervals):
+        return None
+    inside = [i for i in intervals if i[0] <= x <= i[1]]
+    if inside:
+        best = min((hi - lo, lo) for lo, hi, _ in inside)
+        ys = [y for lo, hi, y in inside if (hi - lo, lo) == best]
+        return sum(ys) / len(ys)
+    below_hi = max(hi for lo, hi, _ in intervals if hi < x)
+    above_lo = min(lo for lo, hi, _ in intervals if lo > x)
+    below = [((lo + hi) / 2, y) for lo, hi, y in intervals if hi == below_hi]
+    above = [((lo + hi) / 2, y) for lo, hi, y in intervals if lo == above_lo]
+    x0, y0 = below[0][0], sum(y for _, y in below) / len(below)
+    x1, y1 = above[0][0], sum(y for _, y in above) / len(above)
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
+def grams_from_guide(rows, snap, product):
+    """官網餵食表的每日份量（公克）；不適用或超出表格範圍回傳 None。"""
+    category = product["category"]
+    rows = _guide_rows(rows, snap, category)
+    if not rows:
+        return None
+    if rows[0]["age_month_min"] is not None:
+        rows = _age_bucket(rows, snap["age_months"])
+    if any(r["expected_adult_weight_kg_min"] is not None for r in rows):
+        dim = "expected_adult_weight_kg"
+        x = snap.get("expected_adult_weight_kg")
+        if x is None and snap["species"] == "DOG" and snap.get("adult_size"):
+            x = rules.size_range(snap["adult_size"])["expected"]
+        if x is None:
             return None
-        by_age = [r for r in rows if r["age_month"] > 0]
-        if not by_age:
-            return None
-        nearest = min({r["age_month"] for r in by_age}, key=lambda m: (abs(m - snap["age_months"]), m))
-        points = sorted((r["body_weight_kg"], r["daily_grams"]) for r in by_age if r["age_month"] == nearest)
-        return _interpolate(points, rules.size_range(snap["adult_size"])["expected"])
-    adult = [r for r in rows if r["age_month"] == 0]
-    for level in (activity, "NA", "MEDIUM"):
-        points = sorted((r["body_weight_kg"], r["daily_grams"]) for r in adult if r["activity_level"] == level)
-        if points:
-            return _interpolate(points, float(snap["weight_kg"]))
-    return None
+    elif any(r["body_weight_kg_min"] is not None for r in rows):
+        dim, x = "body_weight_kg", float(snap["weight_kg"])
+    else:  # 只依月齡的表：該月齡組的固定份量
+        ys = [y for y in (_portion_of_row(r, category, product.get("unit_weight_g")) for r in rows) if y]
+        return sum(ys) / len(ys) if ys else None
+    intervals = []
+    for r in rows:
+        lo = r[f"{dim}_min"]
+        y = _portion_of_row(r, category, product.get("unit_weight_g"))
+        if lo is None or y is None:
+            continue
+        hi = r[f"{dim}_max"] if r[f"{dim}_max"] is not None else lo
+        intervals.append((lo, hi, y))
+    return _interpolate(intervals, float(x))
 
 
 def grams_from_energy(snap, kcal_per_kg):
@@ -112,28 +180,21 @@ def grams_from_energy(snap, kcal_per_kg):
 
 
 def daily_grams(guide_rows, snap, product):
-    """回傳（每日公克數, 依據）；兩種方法都算不出來回傳 (None, None)。"""
-    guide = grams_from_guide(guide_rows, snap)
+    """回傳（每日公克數, 'GUIDE' | 'FORMULA'）；兩種方法都算不出來回傳 (None, None)。"""
+    guide = grams_from_guide(guide_rows, snap, product)
     energy = grams_from_energy(snap, product["kcal_per_kg"])
     tolerance = rules.load()["energy"]["cross_check_tolerance"]
     if guide and energy and abs(guide - energy) / energy > tolerance:
-        log.warning("份量交叉檢查差異過大：產品 %s、寵物 %s，指南 %.0f g、公式 %.0f g",
+        log.warning("份量交叉檢查差異過大：產品 %s、寵物 %s，餵食表 %.0f g、公式 %.0f g",
                     product["rc_item_code"], snap["pet_id"], guide, energy)
-    if guide:
-        return int(round(guide)), "guide"
-    if energy and round(energy) >= 1:
-        return int(round(energy)), "energy"
+    if guide and _round_half_up(guide) >= 1:
+        return _round_half_up(guide), "GUIDE"
+    if energy and _round_half_up(energy) >= 1:
+        return _round_half_up(energy), "FORMULA"
     return None, None
 
 
 # ---------------------------------------------------------------- 篩選、排序
-
-def _size_fits(product, size):
-    """犬的體型區間與產品適用體重區間是否重疊（產品空值表示不限）。"""
-    rng = rules.size_range(size)
-    lo, hi = product["weight_min_kg"], product["weight_max_kg"]
-    return (hi is None or hi > rng["min"]) and (lo is None or rng["max"] is None or lo < rng["max"])
-
 
 def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_category):
     """純計算：硬篩選、規則表、份量、預算、排序。回傳（前 N 名, 排除統計）。"""
@@ -141,18 +202,22 @@ def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_ca
     needs = {c["condition_code"] for c in conditions if not c["allergen_group"] and not c["vet_referral"]}
     names = {c["condition_code"]: c["condition_name"] for c in conditions}
     triggered = rules.matching_rules(snap["species"], needs)
-    excluded = {"size": 0, "allergy": 0, "rule": 0, "no_portion": 0, "no_price": 0, "over_budget": 0}
+    excluded = {"size": 0, "environment": 0, "allergy": 0, "rule": 0, "no_portion": 0, "no_price": 0,
+                "over_budget": 0}
     guide_by_product = {}
     for g in guides:
         guide_by_product.setdefault(g["product_id"], []).append(g)
 
     results = []
     for p in candidates:
-        if snap["species"] == "DOG" and not _size_fits(p, snap["size_used"]):
+        if snap["species"] == "DOG" and p["sizes"] and snap["size_used"] not in p["sizes"]:
             excluded["size"] += 1
             continue
-        if allergens & set(p["allergen_groups"]):
-            excluded["allergy"] += 1
+        if p["environment"] == "INDOOR" and snap.get("environment") != "INDOOR":
+            excluded["environment"] += 1  # 生活環境未知時不推薦室內專用配方
+            continue
+        if allergens and (allergens & set(p["allergen_groups"]) or not p["has_ingredients"]):
+            excluded["allergy"] += 1  # 含過敏原，或沒有成分資料無法確認
             continue
         selecting = [r for r in triggered if rules.rule_selects(r, p)]
         if not selecting:
@@ -160,7 +225,7 @@ def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_ca
             continue
         rule = selecting[0]
         matched_codes = sorted({c for r in selecting for c in r["when"].get("has_condition", [])})
-        grams, source = daily_grams(guide_by_product.get(p["product_id"], []), snap, p)
+        grams, basis = daily_grams(guide_by_product.get(p["product_id"], []), snap, p)
         if grams is None:
             excluded["no_portion"] += 1
             continue
@@ -175,7 +240,7 @@ def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_ca
         select_codes = rule["select"].get("product_condition", [])
         results.append({
             "product_id": p["product_id"], "product_name": p["product_name"], "category": p["category"],
-            "rule_code": rule["rule_code"], "daily_grams": grams, "monthly_cost": monthly,
+            "rule_code": rule["rule_code"], "daily_grams": grams, "portion_basis": basis, "monthly_cost": monthly,
             "sort_key": (
                 rule["priority"],
                 -len(matched_codes),
@@ -184,6 +249,7 @@ def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_ca
                 1 if p["own_acceptance"] is not None and p["own_acceptance"] <= 2 else 0,
                 monthly if monthly is not None else math.inf,
                 p["product_name"],
+                p["product_id"],
             ),
             "fact": {
                 "product_name": p["product_name"], "species": snap["species"],
@@ -192,9 +258,10 @@ def _evaluate(snap, conditions, candidates, guides, prices, budget, preferred_ca
                 "basis": "、".join(sorted({p["need_basis"].get(c, "") for c in select_codes} - {""})) or "官網產品頁標示",
                 "breed_match": p["breed_match"], "breed_name": snap["breed_name"],
                 "neutered_formula": p["neutered_target"] == "NEUTERED",
+                "indoor_formula": p["environment"] == "INDOOR",
                 "excluded_allergens": [ALLERGEN_LABEL[a] for a in sorted(allergens)],
                 "unknown_source_with_allergy": bool(allergens) and p["has_unknown_source"],
-                "is_current": p["is_current"], "daily_grams": grams, "grams_source": source,
+                "is_current": p["is_current"], "daily_grams": grams, "portion_basis": basis,
                 "monthly_cost": monthly,
             },
         })
@@ -223,6 +290,13 @@ def warnings_for(conn, rec, conditions):
         out.append("老年期的營養需求可能改變，建議向獸醫師確認飲食安排。")
     if any(c["condition_code"] == "pregnant" for c in conditions):
         out.append("孕期或哺乳期的營養需求特殊，建議向獸醫師確認飲食安排。")
+    items = rec.get("items") or []
+    if any(i.get("portion_basis") == "FORMULA" for i in items):
+        out.append("份量由熱量公式估算（係數暫定），建議向獸醫師確認。")
+    if any(c["allergen_group"] for c in conditions) and items:
+        unknown = repo.products_with_unknown_source(conn, [i["product_id"] for i in items])
+        if unknown:
+            out.append("部分推薦產品含來源未標示的成分（如「動物脂肪」），過敏寵物請留意並向獸醫師確認。")
     if rec["bcs_used"] in ("UNDER", "OVER"):
         out.append(f"體態評分為{'偏瘦' if rec['bcs_used'] == 'UNDER' else '偏胖'}，建議向獸醫師確認理想體重與份量。")
     cfg = rules.load()["warnings"]
@@ -261,11 +335,9 @@ def _prepare(account, pet_id):
             snap["size_used"] = None
         if any(c["vet_referral"] for c in conditions):
             return snap, conditions, None
-        keywords = rules.load()["warnings"]["unknown_source_keywords"]
         candidates = repo.candidates(conn, {
             "pet_id": pet_id, "species": snap["species"], "breed_id": snap["breed_id"],
             "age_months": snap["age_months"], "neutered": snap["neutered"],
-            "unknown_source": "|".join(keywords),
         })
         ids = [c["product_id"] for c in candidates]
         guides = repo.feeding_guides(conn, ids) if ids else []

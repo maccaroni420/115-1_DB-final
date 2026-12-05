@@ -4,7 +4,7 @@
 # 最新體重與最新體態分開取：一筆紀錄可能只量體重或只評體態。
 SNAPSHOT = """
 SELECT p.pet_id, p.pet_name, p.breed_id, b.breed_name, b.species, p.activity_level, p.neutered,
-       p.adult_size, p.status,
+       p.adult_size, p.environment, p.expected_adult_weight_kg::float AS expected_adult_weight_kg, p.status,
        (extract(year FROM age(current_date, p.birth_date)) * 12
         + extract(month FROM age(current_date, p.birth_date)))::int AS age_months,
        (SELECT r.weight_kg FROM pet_record r
@@ -38,23 +38,29 @@ def active_conditions(conn, pet_id):
 
 
 # 第一段硬篩選（只看產品本身）：上架、物種、月齡、絕育專用、品種專用。
-# 體型／體重、過敏、規則表與預算在程式中處理，才能統計「因為什麼被排除」。
+# 體型、生活環境、過敏、規則表與預算在程式中處理，才能統計「因為什麼被排除」。
 CANDIDATES = """
-SELECT p.product_id, p.rc_item_code, p.product_name, p.category, p.kcal_per_kg, p.neutered_target,
-       p.weight_min_kg::float AS weight_min_kg, p.weight_max_kg::float AS weight_max_kg,
+SELECT p.product_id, p.rc_item_code, p.product_name, p.category, p.kcal_per_kg::float AS kcal_per_kg,
+       p.neutered_target, p.environment,
+       COALESCE((SELECT array_agg(s.adult_size ORDER BY s.adult_size)
+                   FROM product_size s WHERE s.product_id = p.product_id), '{}') AS sizes,
        COALESCE((SELECT array_agg(c.condition_code ORDER BY c.condition_code)
                    FROM product_condition pc JOIN condition c ON c.condition_id = pc.condition_id
                   WHERE pc.product_id = p.product_id), '{}') AS need_codes,
        COALESCE((SELECT jsonb_object_agg(c.condition_code, pc.basis)
                    FROM product_condition pc JOIN condition c ON c.condition_id = pc.condition_id
                   WHERE pc.product_id = p.product_id), '{}'::jsonb) AS need_basis,
-       COALESCE((SELECT array_agg(DISTINCT i.allergen_group)
-                   FROM product_ingredient pi JOIN ingredient i ON i.ingredient_id = pi.ingredient_id
-                  WHERE pi.product_id = p.product_id AND i.allergen_group IS NOT NULL), '{}') AS allergen_groups,
-       -- 來源未標示的成分（如「動物脂肪」「肉及其相關產品」）：無法判斷是否含過敏原
+       -- 成分對應的過敏原類別（一個成分可對應多個類別，見 ingredient_allergen）
+       COALESCE((SELECT array_agg(DISTINCT ia.allergen_group ORDER BY ia.allergen_group)
+                   FROM product_ingredient pi
+                   JOIN ingredient_allergen ia ON ia.ingredient_id = pi.ingredient_id
+                  WHERE pi.product_id = p.product_id), '{}') AS allergen_groups,
+       EXISTS (SELECT 1 FROM product_ingredient pi WHERE pi.product_id = p.product_id) AS has_ingredients,
+       -- 來源未標示的成分（如「動物脂肪」）：無法判斷是否含過敏原，只提示不排除
        EXISTS (SELECT 1 FROM product_ingredient pi JOIN ingredient i ON i.ingredient_id = pi.ingredient_id
-                WHERE pi.product_id = p.product_id AND i.allergen_group IS NULL
-                  AND i.ingredient_name ~* %(unknown_source)s) AS has_unknown_source,
+                WHERE pi.product_id = p.product_id AND i.origin_unspecified) AS has_unknown_source,
+       -- 濕糧每包（罐）重量：同一產品的包裝單位重量相同，取最小值以防萬一
+       (SELECT min(k.unit_weight_g) FROM product_package k WHERE k.product_id = p.product_id) AS unit_weight_g,
        EXISTS (SELECT 1 FROM product_breed pb
                 WHERE pb.product_id = p.product_id AND pb.breed_id = %(breed_id)s) AS breed_match,
        EXISTS (SELECT 1 FROM diet_record d
@@ -71,6 +77,7 @@ SELECT p.product_id, p.rc_item_code, p.product_name, p.category, p.kcal_per_kg, 
    AND (NOT EXISTS (SELECT 1 FROM product_breed pb WHERE pb.product_id = p.product_id)
         OR EXISTS (SELECT 1 FROM product_breed pb
                     WHERE pb.product_id = p.product_id AND pb.breed_id = %(breed_id)s))
+ ORDER BY p.product_id
 """
 
 
@@ -81,17 +88,23 @@ def candidates(conn, params):
 def feeding_guides(conn, product_ids):
     return conn.execute(
         """
-        SELECT product_id, body_weight_kg::float AS body_weight_kg, activity_level, age_month, daily_grams
+        SELECT product_id, guide_no, feed_mode, body_condition, activity_level,
+               body_weight_kg_min::float AS body_weight_kg_min, body_weight_kg_max::float AS body_weight_kg_max,
+               expected_adult_weight_kg_min::float AS expected_adult_weight_kg_min,
+               expected_adult_weight_kg_max::float AS expected_adult_weight_kg_max,
+               age_month_min::float AS age_month_min, age_month_max::float AS age_month_max,
+               dry_g_min::float AS dry_g_min, dry_g_max::float AS dry_g_max, wet_pouch::float AS wet_pouch
           FROM feeding_guide
          WHERE product_id = ANY (%s)
-         ORDER BY product_id, age_month, body_weight_kg
+         ORDER BY product_id, guide_no
         """,
         (product_ids,),
     ).fetchall()
 
 
 def cheapest_price_per_gram(conn, product_ids):
-    """每項產品「上架中且有參考價格」的包裝裡，最低的每公克單價。沒有價格的產品不在結果中。"""
+    """每項產品「上架中且有參考價格」的包裝裡，最低的每公克單價。沒有價格的產品不在結果中。
+    DERIVED_PER_UNIT 的包裝已是單件價格（unit_count = 1），公式相同。"""
     rows = conn.execute(
         """
         SELECT product_id, min(list_price::float / net_weight_g) AS per_gram
@@ -102,6 +115,19 @@ def cheapest_price_per_gram(conn, product_ids):
         (product_ids,),
     ).fetchall()
     return {r["product_id"]: r["per_gram"] for r in rows}
+
+
+def products_with_unknown_source(conn, product_ids):
+    """含來源未標示成分（ingredient.origin_unspecified）的產品編號。"""
+    rows = conn.execute(
+        """
+        SELECT DISTINCT pi.product_id
+          FROM product_ingredient pi JOIN ingredient i ON i.ingredient_id = pi.ingredient_id
+         WHERE pi.product_id = ANY (%s) AND i.origin_unspecified
+        """,
+        (product_ids,),
+    ).fetchall()
+    return {r["product_id"] for r in rows}
 
 
 def weight_history(conn, pet_id, since_days, until=None):
@@ -145,9 +171,10 @@ def insert_conditions(conn, rec_id, condition_ids):
 
 def insert_items(conn, rec_id, items):
     conn.cursor().executemany(
-        "INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams, reason, rule_code)"
-        " VALUES (%s, %s, %s, %s, %s, %s)",
-        [(rec_id, i["product_id"], i["rank_no"], i["daily_grams"], i["reason"], i["rule_code"]) for i in items],
+        "INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams, portion_basis, reason,"
+        " rule_code) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        [(rec_id, i["product_id"], i["rank_no"], i["daily_grams"], i["portion_basis"], i["reason"],
+          i["rule_code"]) for i in items],
     )
 
 
@@ -177,7 +204,7 @@ def list_items(conn, rec_id):
     return conn.execute(
         """
         SELECT i.rank_no, i.product_id, p.product_name, p.category, p.image_url, p.status,
-               i.daily_grams, i.reason, i.rule_code,
+               i.daily_grams, i.portion_basis, i.reason, i.rule_code, p.source_url,
                (SELECT min(k.list_price::float / k.net_weight_g)
                   FROM product_package k
                  WHERE k.product_id = i.product_id AND k.status = 'ON_SALE'

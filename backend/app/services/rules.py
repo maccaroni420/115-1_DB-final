@@ -1,12 +1,13 @@
-"""讀取推薦規則表（app/rules/rules-v2.json）。
+"""讀取推薦規則表（app/rules/rules-v3.json）。
 
 規則放在資料裡而不是寫死在程式：規則可版本管理、單元測試；每次推薦記錄所用的版本。
 """
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
-RULES_FILE = Path(__file__).resolve().parents[1] / "rules" / "rules-v2.json"
+RULES_FILE = Path(__file__).resolve().parents[1] / "rules" / "rules-v3.json"
 
 
 @lru_cache
@@ -52,3 +53,20 @@ def size_of_weight(kg: float) -> str:
 
 def size_range(size: str) -> dict:
     return load()["dog_size_kg"][size]
+
+
+# ---------------------------------------------------------------- 官網產品特色（SPEC §10.3）
+
+@lru_cache
+def _benefit_deny():
+    return [re.compile(p) for p in load()["benefit_filter"]["deny_patterns"]]
+
+
+def benefit_allowed(label: str | None, description: str | None) -> bool:
+    """產品特色可否顯示：標題與內容都不符合任何排除規則。只整筆保留或整筆不顯示，不改寫原文。"""
+    text = f"{label or ''} {description or ''}"
+    return not any(p.search(text) for p in _benefit_deny())
+
+
+def filter_benefits(rows: list[dict]) -> list[dict]:
+    return [r for r in rows if benefit_allowed(r.get("label"), r.get("description"))]
