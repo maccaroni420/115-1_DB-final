@@ -72,6 +72,18 @@ def conn(_schema):
         c.rollback()
 
 
+KNOWN_BREED_CODES = {"米克斯犬": "mixed_dog", "米克斯貓": "mixed_cat", "柴犬": "shiba", "貴賓犬": "poodle",
+                     "波斯貓": "persian", "黃金獵犬": "golden_retriever"}
+
+
+def add_breed(conn, species, name):
+    """測試用：新增品種（v4 需要 breed_code；常見品種用官網代碼，其餘自動產生）。"""
+    code = KNOWN_BREED_CODES.get(name)
+    return one(conn, "INSERT INTO breed (breed_code, species, breed_name)"
+                     " VALUES (COALESCE(%s, 'b_' || substr(md5(%s), 1, 12)), %s, %s) RETURNING breed_id",
+               (code, name, species, name))
+
+
 def one(conn, sql, params=None):
     """執行並回傳第一列第一欄。"""
     row = conn.execute(sql, params).fetchone()

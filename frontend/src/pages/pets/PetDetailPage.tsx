@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../../api/client";
 import { petApi, staffApi } from "../../api/workflow";
 import { PetFormModal } from "../../components/PetFormModal";
-import { ACTIVITY, SEX, SPECIES, TFN } from "../../lib/labels";
+import { ACTIVITY, ADULT_SIZE, ENVIRONMENT, SEX, SPECIES, TFN } from "../../lib/labels";
 import { useApiError } from "../../lib/useApiError";
 import { ConditionsTab, DietsTab, FeedbackTab, RecordsTab } from "./HealthTabs";
 import { formatAge } from "./PetListPage";
@@ -86,6 +86,13 @@ export function PetDetailPage({ basePath, listTitle }: { basePath: string; listT
         <Descriptions.Item label="活動量">{ACTIVITY[pet.activity_level]}</Descriptions.Item>
         <Descriptions.Item label="最新體重">{pet.latest_weight_kg === null ? "尚未記錄" : `${pet.latest_weight_kg} kg`}</Descriptions.Item>
         <Descriptions.Item label="狀態">{pet.status === "DECEASED" ? "已過世" : "正常"}</Descriptions.Item>
+        <Descriptions.Item label="生活環境">{pet.environment ? ENVIRONMENT[pet.environment] : "未填"}</Descriptions.Item>
+        {pet.species === "DOG" && (
+          <Descriptions.Item label="成年後體型">{pet.adult_size ? ADULT_SIZE[pet.adult_size] : "未填"}</Descriptions.Item>
+        )}
+        <Descriptions.Item label="預期成年體重">
+          {pet.expected_adult_weight_kg === null ? "未填" : `${pet.expected_adult_weight_kg} kg`}
+        </Descriptions.Item>
       </Descriptions>
       <Tabs
         defaultActiveKey="records"

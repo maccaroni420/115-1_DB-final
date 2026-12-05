@@ -1,6 +1,6 @@
 import { api, cleanParams } from "./client";
 import type {
-  Account, AnimalDetail, AnimalSummary, Area, AuthResult, Breed, Category, Condition, Paged,
+  Account, AdultSize, AllergenGroup, AnimalDetail, AnimalSummary, Area, AuthResult, Breed, Category, Condition, Paged,
   ProductDetail, ProductSummary, Shelter, Species,
 } from "./types";
 
@@ -35,7 +35,9 @@ export interface ProductFilters {
   category?: Category;
   q?: string;
   age_month?: number;
-  weight_kg?: number;
+  size?: AdultSize;
+  environment?: "INDOOR" | "ANY";
+  exclude_allergens?: AllergenGroup[];
   neutered?: boolean;
   breed_id?: number;
   condition_ids?: number[];

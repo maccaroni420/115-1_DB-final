@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 def auth(token):
@@ -33,7 +33,7 @@ def ctx(client):
     db.execute(animal, (204, "B-204", 50, "狗", "混種犬", "OPEN", sync))
     db.execute(animal, (205, "A-205", 51, "狗", "柴犬", "NONE", sync))
     for species, name in [("DOG", "米克斯犬"), ("CAT", "米克斯貓")]:
-        c[name] = one(db, "INSERT INTO breed (species, breed_name) VALUES (%s, %s) RETURNING breed_id", (species, name))
+        c[name] = add_breed(db, species, name)
 
     def register(email, **over):
         r = client.post("/api/auth/register", json={"name": email.split("@")[0], "email": email,

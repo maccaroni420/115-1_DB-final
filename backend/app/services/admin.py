@@ -1,4 +1,10 @@
-"""管理者（系統管理者與飼料供應商）功能：帳號、產品維護、分類。"""
+"""管理者（系統管理者與飼料供應商）功能：帳號、產品維護、分類。
+
+D10：官網產品資料（成分、餵食表、產品特色、官方搭配、成分原文）由資料包載入，介面上唯讀；
+管理者只維護產品主檔、包裝的價格與上下架、適用需求、適用品種與上下架狀態。
+"""
+import datetime as dt
+
 from ..db import transaction
 from ..errors import conflict, invalid, not_found
 from ..repositories import admin as repo
@@ -33,9 +39,6 @@ def _validate_ranges(fields):
     age_min, age_max = fields.get("age_min_month"), fields.get("age_max_month")
     if age_min is not None and age_max is not None and age_max < age_min:
         raise invalid("適用最高月齡不可小於最低月齡")
-    w_min, w_max = fields.get("weight_min_kg"), fields.get("weight_max_kg")
-    if w_min is not None and w_max is not None and w_max < w_min:
-        raise invalid("適用最高體重不可小於最低體重")
 
 
 def create_product(data):
@@ -51,7 +54,7 @@ def update_product(product_id, data):
     with transaction() as conn:
         if repo.lock_product(conn, product_id) is None:
             raise not_found("產品")
-        # 上下限交叉檢查交給資料庫 CHECK（ck_product_age / ck_product_weight）
+        # 上下限交叉檢查交給資料庫 CHECK（ck_product_age）
         repo.update_product(conn, product_id, fields)
     return catalog.get_product(product_id, include_discontinued=True)
 
@@ -64,17 +67,32 @@ def set_product_status(product_id, status):
     return catalog.get_product(product_id, include_discontinued=True)
 
 
+def _price_fields(list_price, source, observed):
+    """價格四個欄位同有同無：有價格時補上依據（PACKAGE）、來源與日期（預設今天），沒價格時全部清空。"""
+    if list_price is None:
+        return {"list_price": None, "price_basis": None, "price_source": None, "price_observed_at": None}
+    return {"list_price": list_price, "price_basis": "PACKAGE", "price_source": source or "管理者輸入",
+            "price_observed_at": observed or dt.date.today()}
+
+
 def add_package(product_id, data):
+    fields = data.model_dump()
+    fields.update(_price_fields(fields.pop("list_price"), fields.pop("price_source"),
+                                fields.pop("price_observed_at")))
     with transaction() as conn:
         if repo.lock_product(conn, product_id) is None:
             raise not_found("產品")
-        repo.insert_package(conn, product_id, **data.model_dump())
+        repo.insert_package(conn, product_id, **fields)
     return catalog.get_product(product_id, include_discontinued=True)
 
 
 def update_package(product_id, package_id, data):
+    given = data.model_dump(exclude_unset=True)
+    fields = {k: v for k, v in given.items() if k == "status" and v is not None}
+    if "list_price" in given:
+        fields.update(_price_fields(given["list_price"], given.get("price_source"), given.get("price_observed_at")))
     with transaction() as conn:
-        if repo.update_package(conn, product_id, package_id, data.model_dump(exclude_unset=True)) == 0:
+        if repo.update_package(conn, product_id, package_id, fields) == 0:
             raise not_found("包裝")
     return catalog.get_product(product_id, include_discontinued=True)
 
@@ -96,13 +114,6 @@ def set_product_breeds(product_id, breed_ids):
         repo.replace_product_breeds(conn, product_id, list(dict.fromkeys(breed_ids)))
     return catalog.get_product(product_id, include_discontinued=True)
 
-
-def set_feeding_guide(product_id, rows):
-    with transaction() as conn:
-        if repo.lock_product(conn, product_id) is None:
-            raise not_found("產品")
-        repo.replace_feeding_guide(conn, product_id, [r.model_dump() for r in rows])
-    return catalog.get_product(product_id, include_discontinued=True)
 
 
 # ---------------------------------------------------------------- 分類
@@ -139,13 +150,6 @@ def delete_condition(condition_id):
         if repo.delete_condition(conn, condition_id) == 0:
             raise not_found("狀況")
 
-
-def set_ingredient_allergen(ingredient_id, allergen_group):
-    with transaction() as conn:
-        row = repo.update_ingredient_allergen(conn, ingredient_id, allergen_group)
-    if row is None:
-        raise not_found("成分")
-    return row
 
 
 # ---------------------------------------------------------------- 政府資料

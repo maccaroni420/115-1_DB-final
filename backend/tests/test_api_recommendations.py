@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 def auth(token):
@@ -19,7 +19,7 @@ def ctx(client):
     db = client.db
     c = {}
     for species, name in [("DOG", "米克斯犬"), ("DOG", "貴賓犬"), ("CAT", "米克斯貓")]:
-        c[name] = one(db, "INSERT INTO breed (species, breed_name) VALUES (%s, %s) RETURNING breed_id", (species, name))
+        c[name] = add_breed(db, species, name)
     cond = ("INSERT INTO condition (condition_code, condition_name, category, allergen_group, vet_referral)"
             " VALUES (%s, %s, %s, %s, %s) RETURNING condition_id")
     for key, row in {
@@ -32,50 +32,65 @@ def ctx(client):
         "obesity": ("obesity", "肥胖", "HEALTH", None, False),
     }.items():
         c[key] = one(db, cond, row)
-    chicken = one(db, "INSERT INTO ingredient (ingredient_name, allergen_group) VALUES ('脫水禽肉蛋白', 'POULTRY') RETURNING ingredient_id")
+    chicken = one(db, "INSERT INTO ingredient (ingredient_name) VALUES ('脫水禽肉蛋白') RETURNING ingredient_id")
+    db.execute("INSERT INTO ingredient_allergen VALUES (%s, 'POULTRY')", (chicken,))
     rice = one(db, "INSERT INTO ingredient (ingredient_name) VALUES ('米') RETURNING ingredient_id")
-    fat = one(db, "INSERT INTO ingredient (ingredient_name) VALUES ('動物脂肪') RETURNING ingredient_id")
+    fat = one(db, "INSERT INTO ingredient (ingredient_name, origin_unspecified) VALUES ('動物脂肪', true)"
+                  " RETURNING ingredient_id")
 
-    adult_guide = [(4, "LOW", 0, 70), (4, "MEDIUM", 0, 80), (4, "HIGH", 0, 92),
-                   (8, "LOW", 0, 120), (8, "MEDIUM", 0, 140), (8, "HIGH", 0, 160)]
-    puppy_guide = [(3, "NA", 3, 60), (7, "NA", 3, 100), (18, "NA", 3, 200),
-                   (3, "NA", 6, 70), (7, "NA", 6, 120), (18, "NA", 6, 230)]
+    # 餵食表（v4：一格一列）。成犬：（體重, 活動量, 公克）；幼犬：（月齡, 預期成年體重, 公克）
+    adult_guide = [(4, "LOW", 70), (4, "MEDIUM", 80), (4, "HIGH", 92),
+                   (8, "LOW", 120), (8, "MEDIUM", 140), (8, "HIGH", 160)]
+    puppy_guide = [(3, 3, 60), (3, 7, 100), (3, 18, 200),
+                   (6, 3, 70), (6, 7, 120), (6, 18, 230)]
 
-    def product(code_, name, species="DOG", category="DRY", age=(12, None), weight=(None, None),
+    def product(code_, name, species="DOG", category="DRY", age=(12, None), sizes=(), environment="ANY",
                 neutered="ANY", kcal=4000, status="ON_SALE", ingredients=(rice,), needs=(),
-                breeds=(), guide=(), packages=((2000, 800),)):
+                breeds=(), guide=None, packages=((2000, 1, 800),)):
         pid = one(db,
                   "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
-                  " age_max_month, weight_min_kg, weight_max_kg, neutered_target, kcal_per_kg, status)"
-                  " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING product_id",
-                  (code_, name, species, category, age[0], age[1], weight[0], weight[1], neutered, kcal, status))
+                  " age_max_month, neutered_target, environment, kcal_per_kg, status)"
+                  " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING product_id",
+                  (code_, name, species, category, age[0], age[1], neutered, environment, kcal, status))
+        for size in sizes:
+            db.execute("INSERT INTO product_size VALUES (%s, %s)", (pid, size))
         for seq, ing in enumerate(ingredients, 1):
             db.execute("INSERT INTO product_ingredient VALUES (%s, %s, %s)", (pid, ing, seq))
         for need in needs:
             db.execute("INSERT INTO product_condition VALUES (%s, %s, '官網產品頁標示')", (pid, c[need]))
         for breed in breeds:
             db.execute("INSERT INTO product_breed VALUES (%s, %s)", (pid, breed))
-        for no, (w, act, age_m, grams) in enumerate(guide, 1):
-            db.execute("INSERT INTO feeding_guide VALUES (%s, %s, %s, %s, %s, %s)", (pid, no, w, act, age_m, grams))
-        for i, (grams, price) in enumerate(packages):
-            db.execute("INSERT INTO product_package (product_id, sku, net_weight_g, list_price) VALUES (%s, %s, %s, %s)",
-                       (pid, f"{code_}-{i}", grams, price))
+        for no, (kg, act, grams) in enumerate(guide == "adult" and adult_guide or (), 1):
+            db.execute("INSERT INTO feeding_guide (product_id, guide_no, feed_mode, activity_level,"
+                       " body_weight_kg_min, dry_g_min) VALUES (%s, %s, 'DRY_ONLY', %s, %s, %s)",
+                       (pid, no, act, kg, grams))
+        for no, (month, kg, grams) in enumerate(guide == "puppy" and puppy_guide or (), 1):
+            db.execute("INSERT INTO feeding_guide (product_id, guide_no, feed_mode, age_month_min,"
+                       " expected_adult_weight_kg_min, dry_g_min) VALUES (%s, %s, 'DRY_ONLY', %s, %s, %s)",
+                       (pid, no, month, kg, grams))
+        for i, (unit_g, count, price) in enumerate(packages):
+            db.execute("INSERT INTO product_package (product_id, sku, unit_weight_g, unit_count, list_price,"
+                       " price_basis, price_source, price_observed_at) VALUES (%s, %s, %s, %s, %s,"
+                       " CASE WHEN %s::numeric IS NULL THEN NULL ELSE 'PACKAGE' END,"
+                       " CASE WHEN %s::numeric IS NULL THEN NULL ELSE 'PChome 24h' END,"
+                       " CASE WHEN %s::numeric IS NULL THEN NULL ELSE DATE '2026-12-01' END)",
+                       (pid, f"{code_}-{i}", unit_g, count, price, price, price, price))
         c[name] = pid
 
-    product("B1", "基本成犬糧", guide=adult_guide)
-    product("B2", "腸胃保健成犬糧", needs=("digest",), guide=adult_guide, packages=((3000, 1500),))
-    product("B3", "腸胃皮膚雙效成犬糧", needs=("digest", "skin"), packages=((2000, 2400),))
+    product("B1", "基本成犬糧", guide="adult")
+    product("B2", "腸胃保健成犬糧", needs=("digest",), guide="adult", packages=((3000, 1, 1500),))
+    product("B3", "腸胃皮膚雙效成犬糧", needs=("digest", "skin"), packages=((2000, 1, 2400),))
     product("B4", "禽肉配方成犬糧", ingredients=(chicken, rice), needs=("digest", "skin"))
     product("B5", "貴賓成犬專用糧", breeds=(c["貴賓犬"],))
     product("B6", "絕育成犬糧", neutered="NEUTERED")
-    product("B7", "幼犬糧", age=(2, 10), guide=puppy_guide)
-    product("B8", "大型成犬糧", weight=(26, 44))
-    product("B9", "成犬主食濕糧", category="WET", kcal=1000, packages=((85, 55), (1020, 620)))
-    product("B10", "無熱量資料糧", kcal=None)
+    product("B7", "幼犬糧", age=(2, 10), guide="puppy")
+    product("B8", "大型成犬糧", sizes=("LARGE", "GIANT"))
+    product("B9", "成犬主食濕糧", category="WET", kcal=1000, packages=((85, 1, 55), (85, 12, 620)))
+    product("B10", "室內成犬糧", environment="INDOOR")
     product("B11", "已停產成犬糧", status="DISCONTINUED")
-    product("B12", "無價格成犬糧", packages=((2000, None),))
+    product("B12", "無價格成犬糧", packages=((2000, 1, None),))
     product("B13", "懷孕哺乳犬糧", needs=("pregnant",), age=(0, None))
-    product("B14", "含動物脂肪糧", ingredients=(rice, fat), packages=((2000, 900),))
+    product("B14", "含動物脂肪糧", ingredients=(rice, fat), packages=((2000, 1, 900),))
     product("B15", "體重管理成犬糧", needs=("weight_mgmt",))
     product("C1", "成貓糧", species="CAT")
 
@@ -131,7 +146,7 @@ def all_candidates(monkeypatch):
 
 def test_top3_general_formulas_for_pet_without_needs(client, ctx, pet):
     rec = recommend(client, *pet)
-    assert rec["outcome"] == "OK" and rec["model_version"] == "rules-v2"
+    assert rec["outcome"] == "OK" and rec["model_version"] == "rules-v3"
     # 沒有特殊需求：只考慮通用產品，依每月費用排序取前 3 名
     assert names(rec) == ["絕育成犬糧", "基本成犬糧", "含動物脂肪糧"]
     assert [i["rank_no"] for i in rec["items"]] == [1, 2, 3]
@@ -144,9 +159,10 @@ def test_top3_general_formulas_for_pet_without_needs(client, ctx, pet):
 def test_hard_filters_and_rule_table(client, ctx, pet, all_candidates):
     rec = recommend(client, *pet)
     assert set(names(rec)) == {"基本成犬糧", "絕育成犬糧", "成犬主食濕糧", "無價格成犬糧", "含動物脂肪糧"}
-    # 貴賓專用（品種）、幼犬糧（月齡）、大型犬糧（體型）、無熱量資料（份量）、已停產、貓糧（物種）、
+    # 貴賓專用（品種）、幼犬糧（月齡）、大型犬糧（體型）、室內專用（環境未知）、已停產、貓糧（物種）、
     # 以及標示特定需求的配方（腸胃、懷孕…）都不在其中
-    assert rec["excluded"]["size"] == 1 and rec["excluded"]["no_portion"] == 1
+    assert rec["excluded"]["size"] == 1 and rec["excluded"]["environment"] == 1
+    assert rec["excluded"]["no_portion"] == 0
     assert rec["excluded"]["rule"] == 5
 
 
@@ -208,11 +224,12 @@ def test_unknown_source_ingredient_flagged_for_allergic_pet(client, ctx, pet):
     assert "含來源未標示的成分" in item["reason"]
 
 
-def test_health_condition_maps_to_general_nutrition_need_and_warns(client, ctx, pet):
+def test_health_condition_gives_general_formulas_and_warns(client, ctx, pet):
+    """rules-v3 沒有健康狀況的規則（官網沒有對應代碼）：只推薦一般營養配方並提示看獸醫。"""
     pet_id, h = pet
     add_condition(client, pet_id, h, ctx, "obesity")
     rec = recommend(client, pet_id, h)
-    assert names(rec)[0] == "體重管理成犬糧" and rec["items"][0]["rule_code"] == "DOG_OBESITY_01"
+    assert {i["rule_code"] for i in rec["items"]} == {"DOG_GENERAL"} and "體重管理成犬糧" not in names(rec)
     assert any("健康狀況（肥胖）" in w and "獸醫" in w for w in rec["warnings"])
 
 
@@ -257,7 +274,7 @@ def test_puppy_needs_adult_size_then_uses_puppy_guide(client, ctx):
     assert names(rec) == ["幼犬糧"]                                          # 懷孕配方不給一般幼犬
     item = next(i for i in rec["items"] if i["product_name"] == "幼犬糧")
     # 約 5 個月大 -> 最接近的指南月齡為 6；小型犬預期成年體重 7 公斤 -> 120 公克
-    assert item["daily_grams"] == 120 and "依官網餵食指南" in item["reason"]
+    assert item["daily_grams"] == 120 and "依官網餵食表" in item["reason"]
     assert rec["adult_size_used"] == "SMALL" and any("幼年" in w for w in rec["warnings"])
 
 
@@ -268,6 +285,13 @@ def test_adult_size_only_for_dogs(client, ctx):
     assert code(r) == "ADULT_SIZE_DOG_ONLY"
 
 
+def test_indoor_pet_gets_indoor_formula(client, ctx, all_candidates):
+    pet_id, h = make_pet(client, ctx, environment="INDOOR")
+    rec = recommend(client, pet_id, h)
+    assert "室內成犬糧" in names(rec) and rec["excluded"]["environment"] == 0
+    assert "室內飼養專用" in item_of(rec, "室內成犬糧")["reason"]
+
+
 # ---------------------------------------------------------------- 份量與費用
 
 def item_of(rec, name):
@@ -275,9 +299,19 @@ def item_of(rec, name):
 
 
 def test_guide_interpolation_and_cost(client, ctx, pet):
-    item = item_of(recommend(client, *pet), "基本成犬糧")
+    rec = recommend(client, *pet)
+    item = item_of(rec, "基本成犬糧")
     # 指南：4kg→80g、8kg→140g（活動量中），6kg 內插 = 110g；每公克 0.4 元
-    assert item["daily_grams"] == 110 and item["monthly_cost"] == 1320 and "依官網餵食指南" in item["reason"]
+    assert item["daily_grams"] == 110 and item["monthly_cost"] == 1320 and "依官網餵食表" in item["reason"]
+    assert item["portion_basis"] == "GUIDE" and item_of(rec, "絕育成犬糧")["portion_basis"] == "FORMULA"
+    assert "Royal Canin" in rec["attribution"] and any("熱量公式" in w for w in rec["warnings"])
+
+
+def test_puppy_guide_uses_owner_expected_adult_weight(client, ctx):
+    pet_id, h = make_pet(client, ctx, weight=3.0, birth_date=puppy_birth(), neutered="F",
+                         adult_size="SMALL", expected_adult_weight_kg=9)
+    # 飼主填的 9 公斤優先於體型預設值（小型 7 公斤）：6 月齡組 7kg→120g、18kg→230g 內插 = 140g
+    assert item_of(recommend(client, pet_id, h), "幼犬糧")["daily_grams"] == 140
 
 
 @pytest.mark.parametrize("activity,weight,expected", [("LOW", 6.0, 95), ("HIGH", 8.0, 160)])
@@ -290,7 +324,7 @@ def test_outside_guide_range_falls_back_to_energy_formula(client, ctx, all_candi
     pet_id, h = make_pet(client, ctx, weight=2.0, neutered="F")
     item = item_of(recommend(client, pet_id, h), "基本成犬糧")
     # 70 × 2^0.75 × 1.8（未絕育成犬）÷ 4000 × 1000 ≈ 53
-    assert item["daily_grams"] == 53 and "依熱量公式推算" in item["reason"]
+    assert item["daily_grams"] == 53 and "依熱量公式估算" in item["reason"]
 
 
 def test_energy_formula_with_body_condition(client, ctx, all_candidates):
@@ -389,7 +423,7 @@ def test_llm_reasons_used_when_available(client, ctx, pet, monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     monkeypatch.setattr(reason_writer, "_llm_reasons", lambda facts: [f"適合，每日 {f['daily_grams']} 公克。" for f in facts])
     rec = recommend(client, *pet)
-    assert rec["model_version"] == "rules-v2+llm" and rec["items"][0]["reason"].startswith("適合")
+    assert rec["model_version"] == "rules-v3+llm" and rec["items"][0]["reason"].startswith("適合")
 
 
 def test_falls_back_to_template_when_llm_fails(client, ctx, pet, monkeypatch):
@@ -398,7 +432,7 @@ def test_falls_back_to_template_when_llm_fails(client, ctx, pet, monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     monkeypatch.setattr(reason_writer, "_llm_reasons", lambda facts: None)
     rec = recommend(client, *pet)
-    assert rec["model_version"] == "rules-v2" and "每日約" in rec["items"][0]["reason"]
+    assert rec["model_version"] == "rules-v3" and "每日約" in rec["items"][0]["reason"]
 
 
 def fake_sdk(monkeypatch, replies, stop_reason="end_turn"):
@@ -423,8 +457,8 @@ def fake_sdk(monkeypatch, replies, stop_reason="end_turn"):
     return calls
 
 
-FACTS = [{"species": "DOG", "daily_grams": 110, "grams_source": "guide", "product_name": "x"},
-         {"species": "DOG", "daily_grams": 95, "grams_source": "energy", "product_name": "y"}]
+FACTS = [{"species": "DOG", "daily_grams": 110, "portion_basis": "GUIDE", "product_name": "x"},
+         {"species": "DOG", "daily_grams": 95, "portion_basis": "FORMULA", "product_name": "y"}]
 
 
 def test_llm_output_is_validated(monkeypatch):
@@ -472,8 +506,8 @@ def test_rule_table_is_consistent():
 def test_helpers():
     from app.services import recommendation as r
     from app.services import rules
-    assert r._interpolate([(4, 80), (8, 140)], 6) == 110
-    assert r._interpolate([(4, 80), (8, 140)], 2) is None and r._interpolate([(4, 80), (8, 140)], 9) is None
+    assert r._interpolate([(4, 4, 80), (8, 8, 140)], 6) == 110
+    assert r._interpolate([(4, 4, 80), (8, 8, 140)], 2) is None and r._interpolate([(4, 4, 80), (8, 8, 140)], 9) is None
     assert [rules.size_of_weight(w) for w in (2, 4, 10, 10.5, 25, 30, 60)] == [
         "XSMALL", "XSMALL", "SMALL", "MEDIUM", "MEDIUM", "LARGE", "GIANT"]
     snap = {"species": "CAT", "age_months": 36, "neutered": "T", "activity_level": "MEDIUM", "bcs": None, "weight_kg": 4}

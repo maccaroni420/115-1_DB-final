@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 def auth(token):
@@ -34,12 +34,12 @@ def ctx(client):
     db.execute(animal, (105, "N-105", 50, "狗", "混種犬", "M", "ADULT", "F", sync))
 
     for species, name in [("DOG", "米克斯犬"), ("DOG", "柴犬"), ("CAT", "米克斯貓"), ("CAT", "波斯貓")]:
-        c[name] = one(db, "INSERT INTO breed (species, breed_name) VALUES (%s, %s) RETURNING breed_id", (species, name))
+        c[name] = add_breed(db, species, name)
     c["digest"] = one(db, "INSERT INTO condition (condition_code, condition_name, category) VALUES ('digestive_support', '消化系統敏感', 'SPECIAL_NEED') RETURNING condition_id")
     c["poultry"] = one(db, "INSERT INTO condition (condition_code, condition_name, category, allergen_group)"
                            " VALUES ('allergy_poultry', '禽肉過敏', 'ALLERGY', 'POULTRY') RETURNING condition_id")
-    product = ("INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-               " VALUES (%s, %s, %s, 'DRY', 12) RETURNING product_id")
+    product = ("INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+               " VALUES (%s, %s, %s, 'DRY', 12, 3800) RETURNING product_id")
     c["dog_food"] = one(db, product, ("D1", "成犬乾糧", "DOG"))
     c["dog_food2"] = one(db, product, ("D2", "腸胃保健犬糧", "DOG"))
     c["cat_food"] = one(db, product, ("C1", "成貓乾糧", "CAT"))
@@ -127,6 +127,25 @@ def test_update_pet(client, ctx, pet):
     r = client.patch(f"/api/pets/{pet}", headers=auth(ctx["alice"]), json={"breed_id": 99999})
     assert code(r) == "BREED_NOT_FOUND"
     assert client.patch(f"/api/pets/{pet}", headers=auth(ctx["alice"]), json={"status": "DELETED"}).status_code == 422
+
+
+def test_environment_and_expected_adult_weight(client, ctx, pet):
+    """v4：生活環境與預期成年體重（選填，可清除）；犬同時填體型時體重須落在體型範圍內。"""
+    h = auth(ctx["alice"])
+    p = client.patch(f"/api/pets/{pet}", headers=h, json={
+        "environment": "INDOOR", "adult_size": "SMALL", "expected_adult_weight_kg": 8.5}).json()
+    assert (p["environment"], p["adult_size"], p["expected_adult_weight_kg"]) == ("INDOOR", "SMALL", 8.5)
+    r = client.patch(f"/api/pets/{pet}", headers=h, json={"expected_adult_weight_kg": 30})
+    assert (r.status_code, code(r)) == (422, "EXPECTED_WEIGHT_SIZE_MISMATCH")
+    r = client.patch(f"/api/pets/{pet}", headers=h, json={"adult_size": "LARGE"})      # 8.5 不在大型範圍
+    assert code(r) == "EXPECTED_WEIGHT_SIZE_MISMATCH"
+    p = client.patch(f"/api/pets/{pet}", headers=h, json={"environment": None, "expected_adult_weight_kg": None}).json()
+    assert (p["environment"], p["expected_adult_weight_kg"], p["adult_size"]) == (None, None, "SMALL")
+    for bad in ({"environment": "BARN"}, {"expected_adult_weight_kg": 0}, {"expected_adult_weight_kg": 120}):
+        assert client.patch(f"/api/pets/{pet}", headers=h, json=bad).status_code == 422
+    # 貓也可以填預期成年體重（幼貓餵食表用），但不能填體型
+    cat = new_pet(client, ctx["alice"], breed_id=ctx["米克斯貓"], environment="INDOOR", expected_adult_weight_kg=4.5)
+    assert cat.status_code == 201 and cat.json()["expected_adult_weight_kg"] == 4.5
 
 
 def test_delete_pet_is_soft_and_keeps_history(client, ctx, pet):

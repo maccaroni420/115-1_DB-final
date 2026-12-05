@@ -31,38 +31,86 @@ export interface Paged<T> {
   page_size: number;
 }
 
+export type Environment = "INDOOR" | "OUTDOOR";
+export type AllergenGroup = "POULTRY" | "BEEF" | "PORK" | "FISH" | "DAIRY" | "EGG" | "WHEAT" | "SOY" | "CORN";
+
 export interface ProductSummary {
   product_id: number;
   rc_item_code: string;
+  model_code: string | null;
   product_name: string;
   species: Species;
   category: Category;
   age_min_month: number;
   age_max_month: number | null;
-  weight_min_kg: number | null;
-  weight_max_kg: number | null;
   neutered_target: "ANY" | "NEUTERED";
+  /** INDOOR = 官網標示室內專用 */
+  environment: "ANY" | "INDOOR";
   protein_pct: number | null;
   fat_pct: number | null;
-  kcal_per_kg: number | null;
+  kcal_per_kg: number;
   image_url: string | null;
   status: "ON_SALE" | "DISCONTINUED";
   min_price: number | null;
   package_count: number;
+  /** 犬產品適用的成犬體型；空陣列 = 不限體型 */
+  sizes: AdultSize[];
   breed_specific: boolean;
   conditions: string[];
+}
+
+export interface ProductPackage {
+  package_id: number;
+  sku: string;
+  unit_weight_g: number;
+  unit_count: number;
+  net_weight_g: number;
+  list_price: number | null;
+  price_basis: "PACKAGE" | "DERIVED_PER_UNIT" | null;
+  price_source: string | null;
+  price_observed_at: string | null;
+  status: "ON_SALE" | "OFF_SHELF";
+}
+
+export interface FeedingGuideRow {
+  guide_no: number;
+  feed_mode: "DRY_ONLY" | "MIXED" | "WET_ONLY";
+  body_condition: "IDEAL" | "OVERWEIGHT" | "NA";
+  activity_level: Activity;
+  body_weight_kg_min: number | null;
+  body_weight_kg_max: number | null;
+  expected_adult_weight_kg_min: number | null;
+  expected_adult_weight_kg_max: number | null;
+  age_month_min: number | null;
+  age_month_max: number | null;
+  dry_g_min: number | null;
+  dry_g_max: number | null;
+  wet_pouch: number | null;
+  source_text: string | null;
 }
 
 export interface ProductDetail extends Omit<ProductSummary, "min_price" | "package_count" | "breed_specific" | "conditions"> {
   fiber_pct: number | null;
   ash_pct: number | null;
   moisture_pct: number | null;
+  nfe_pct: number | null;
+  /** 官網成分與添加劑原文（不改寫） */
+  composition_raw: string | null;
+  additives_text: string | null;
   description: string | null;
-  packages: { package_id: number; sku: string; net_weight_g: number; list_price: number | null; status: "ON_SALE" | "OFF_SHELF" }[];
-  ingredients: { seq_no: number; ingredient_id: number; ingredient_name: string; allergen_group: string | null }[];
-  conditions: { condition_id: number; condition_name: string; category: string; basis: string }[];
+  source_url: string | null;
+  packages: ProductPackage[];
+  ingredients: { seq_no: number; ingredient_id: number; ingredient_name: string; origin_unspecified: boolean;
+                 allergen_groups: AllergenGroup[] }[];
+  /** 官網「產品特色」原文（已依規則表排除療效、統計等內容） */
+  benefits: { seq_no: number; label: string; description: string }[];
+  /** 官方建議搭配（乾濕糧） */
+  official_pairs: { product_id: number; product_name: string; category: Category; status: string }[];
+  conditions: { condition_id: number; condition_code: string; condition_name: string; category: string; basis: string }[];
   breeds: Breed[];
-  feeding_guide: { guide_no: number; body_weight_kg: number; activity_level: Activity; age_month: number; daily_grams: number }[];
+  feeding_guide: FeedingGuideRow[];
+  /** Royal Canin 要求的出處標示 */
+  attribution: string;
 }
 
 export interface AnimalSummary {
@@ -103,6 +151,7 @@ export interface AnimalDetail extends Omit<AnimalSummary, "has_pet_profile"> {
 
 export interface Breed {
   breed_id: number;
+  breed_code: string;
   species: Species;
   breed_name: string;
 }

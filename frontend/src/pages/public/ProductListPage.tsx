@@ -7,14 +7,15 @@ import { Link } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { productApi, ProductFilters, referenceApi } from "../../api/endpoints";
-import type { Category, ProductSummary, Species } from "../../api/types";
-import { CATEGORY, formatAgeRange, formatPrice, formatWeightRange, SPECIES } from "../../lib/labels";
+import type { AdultSize, AllergenGroup, Category, ProductSummary, Species } from "../../api/types";
+import {
+  ADULT_SIZE, ALLERGEN, ATTRIBUTION, CATEGORY, formatAgeRange, formatPrice, formatSizes, SPECIES,
+} from "../../lib/labels";
 import { useUrlParams } from "../../lib/useUrlParams";
 
 const PAGE_SIZE = 12;
 
 function ProductCard({ product }: { product: ProductSummary }) {
-  const weight = formatWeightRange(product.weight_min_kg, product.weight_max_kg);
   return (
     <Link to={`/products/${product.product_id}`}>
       <Card
@@ -44,10 +45,11 @@ function ProductCard({ product }: { product: ProductSummary }) {
           <Tag>{CATEGORY[product.category]}</Tag>
           {product.breed_specific && <Tag color="gold">品種專用</Tag>}
           {product.neutered_target === "NEUTERED" && <Tag color="cyan">絕育專用</Tag>}
+          {product.environment === "INDOOR" && <Tag color="green">室內專用</Tag>}
         </Space>
         <div style={{ fontSize: 13, color: "rgba(0,0,0,.65)" }}>
           <div>適用年齡：{formatAgeRange(product.age_min_month, product.age_max_month)}</div>
-          {weight && <div>成年體重：{weight}</div>}
+          {product.species === "DOG" && <div>適用體型：{formatSizes(product.sizes)}</div>}
           {product.conditions.length > 0 && <div>特殊需求：{product.conditions.join("、")}</div>}
         </div>
         <div style={{ marginTop: 8, fontWeight: 600 }}>
@@ -72,7 +74,9 @@ export function ProductListPage() {
     category: url.str("category") as Category | undefined,
     q: url.str("q"),
     age_month: url.num("age_month"),
-    weight_kg: url.num("weight_kg"),
+    size: url.str("size") as AdultSize | undefined,
+    environment: url.str("environment") as ProductFilters["environment"],
+    exclude_allergens: url.strs("exclude_allergens") as AllergenGroup[],
     neutered: url.bool("neutered"),
     breed_id: url.num("breed_id"),
     condition_ids: url.nums("condition_ids"),
@@ -166,15 +170,26 @@ export function ProductListPage() {
             />
           </Col>
           <Col xs={12} md={4}>
-            <InputNumber
-              placeholder="體重"
-              min={0.1}
-              max={150}
-              step={0.5}
+            <Select
+              allowClear
+              placeholder="犬的成年體型"
               style={{ width: "100%" }}
-              suffix="公斤"
-              value={filters.weight_kg}
-              onChange={(v) => url.set({ weight_kg: v ?? undefined })}
+              value={filters.size}
+              onChange={(v) => url.set({ size: v })}
+              options={Object.entries(ADULT_SIZE).map(([value, label]) => ({ value, label }))}
+            />
+          </Col>
+          <Col xs={12} md={4}>
+            <Select
+              allowClear
+              placeholder="生活環境"
+              style={{ width: "100%" }}
+              value={filters.environment}
+              onChange={(v) => url.set({ environment: v })}
+              options={[
+                { value: "INDOOR", label: "室內專用配方" },
+                { value: "ANY", label: "一般配方" },
+              ]}
             />
           </Col>
           <Col xs={12} md={4}>
@@ -201,6 +216,17 @@ export function ProductListPage() {
               loading={needs.isLoading}
               onChange={(v) => url.set({ condition_ids: v })}
               options={needs.data?.map((c) => ({ value: c.condition_id, label: c.condition_name }))}
+            />
+          </Col>
+          <Col xs={24} md={12}>
+            <Select
+              mode="multiple"
+              allowClear
+              placeholder="排除過敏原（只顯示有成分資料且成分表未見這些類別的產品）"
+              style={{ width: "100%" }}
+              value={filters.exclude_allergens}
+              onChange={(v) => url.set({ exclude_allergens: v })}
+              options={Object.entries(ALLERGEN).map(([value, label]) => ({ value, label }))}
             />
           </Col>
           <Col xs={24} md={10}>
@@ -250,7 +276,7 @@ export function ProductListPage() {
       ) : (
         <Spin spinning={products.isFetching}>
           <Typography.Paragraph type="secondary">
-            共 {products.data?.total ?? 0} 項產品。價格為依包裝重量估算的參考價，非實際售價。
+            共 {products.data?.total ?? 0} 項產品。價格為第三方電商（PChome 24h）的參考價，非實際售價。
           </Typography.Paragraph>
           {products.data && products.data.items.length === 0 ? (
             <Empty description="沒有符合條件的產品，試著放寬條件。" style={{ padding: 48 }} />
@@ -276,6 +302,9 @@ export function ProductListPage() {
               window.scrollTo({ top: 0 });
             }}
           />
+          <Typography.Paragraph type="secondary" style={{ marginTop: 16, fontSize: 12, textAlign: "center" }}>
+            {ATTRIBUTION}
+          </Typography.Paragraph>
         </Spin>
       )}
     </>

@@ -15,6 +15,7 @@ export function useUrlParams() {
     return Number.isFinite(n) ? n : undefined;
   };
   const nums = (key: string) => params.getAll(key).map(Number).filter(Number.isFinite);
+  const strs = (key: string) => params.getAll(key).filter((v) => v !== "");
   const bool = (key: string) => {
     const v = params.get(key);
     return v === null ? undefined : v === "true";
@@ -22,7 +23,7 @@ export function useUrlParams() {
 
   /** 更新一或多個參數；除非明確指定，否則回到第一頁。 */
   const set = useCallback(
-    (patch: Record<string, string | number | boolean | number[] | undefined | null>) => {
+    (patch: Record<string, string | number | boolean | number[] | string[] | undefined | null>) => {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -42,5 +43,5 @@ export function useUrlParams() {
 
   const clear = useCallback(() => setParams({}, { replace: true }), [setParams]);
 
-  return { str, num, nums, bool, set, clear, hasAny: [...params.keys()].some((k) => k !== "page") };
+  return { str, num, nums, strs, bool, set, clear, hasAny: [...params.keys()].some((k) => k !== "page") };
 }

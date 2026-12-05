@@ -43,10 +43,11 @@ def set_account_status(conn, account_id, status):
 
 # ---------------------------------------------------------------- 產品
 
+# 管理者可維護的產品主檔欄位（白名單）。官網原文（composition_raw、additives_text）不在其中（D10）。
 PRODUCT_FIELDS = (
-    "rc_item_code", "product_name", "species", "category", "age_min_month", "age_max_month",
-    "weight_min_kg", "weight_max_kg", "neutered_target", "protein_pct", "fat_pct", "fiber_pct",
-    "ash_pct", "moisture_pct", "kcal_per_kg", "description", "image_url", "status",
+    "rc_item_code", "model_code", "product_name", "species", "category", "age_min_month", "age_max_month",
+    "neutered_target", "environment", "protein_pct", "fat_pct", "fiber_pct", "ash_pct", "moisture_pct",
+    "nfe_pct", "kcal_per_kg", "description", "image_url", "source_url", "status",
 )
 
 
@@ -75,16 +76,25 @@ def lock_product(conn, product_id):
     ).fetchone()
 
 
-def insert_package(conn, product_id, *, sku, net_weight_g, list_price):
+PACKAGE_FIELDS = ("list_price", "price_basis", "price_source", "price_observed_at", "status")
+
+
+def insert_package(conn, product_id, *, sku, unit_weight_g, unit_count, list_price, price_basis,
+                   price_source, price_observed_at):
     return conn.execute(
-        "INSERT INTO product_package (product_id, sku, net_weight_g, list_price) VALUES (%s, %s, %s, %s)"
-        " RETURNING package_id",
-        (product_id, sku, net_weight_g, list_price),
+        """
+        INSERT INTO product_package (product_id, sku, unit_weight_g, unit_count, list_price, price_basis,
+                                     price_source, price_observed_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        RETURNING package_id
+        """,
+        (product_id, sku, unit_weight_g, unit_count, list_price, price_basis, price_source, price_observed_at),
     ).fetchone()["package_id"]
 
 
 def update_package(conn, product_id, package_id, fields: dict):
-    cols = [c for c in ("net_weight_g", "list_price", "status") if c in fields]
+    """價格四個欄位同有同無（ck_package_price_fields），由 service 一起給。"""
+    cols = [c for c in PACKAGE_FIELDS if c in fields]
     if not cols:
         return 1
     return conn.execute(
@@ -111,15 +121,6 @@ def replace_product_breeds(conn, product_id, breed_ids):
         [(product_id, b) for b in breed_ids],
     )
 
-
-def replace_feeding_guide(conn, product_id, rows):
-    conn.execute("DELETE FROM feeding_guide WHERE product_id = %s", (product_id,))
-    conn.cursor().executemany(
-        "INSERT INTO feeding_guide (product_id, guide_no, body_weight_kg, activity_level, age_month, daily_grams)"
-        " VALUES (%s, %s, %s, %s, %s, %s)",
-        [(product_id, no, r["body_weight_kg"], r["activity_level"], r["age_month"], r["daily_grams"])
-         for no, r in enumerate(rows, start=1)],
-    )
 
 
 # ---------------------------------------------------------------- 分類
@@ -160,13 +161,6 @@ def condition_usage(conn):
         """
     ).fetchall()
 
-
-def update_ingredient_allergen(conn, ingredient_id, allergen_group):
-    return conn.execute(
-        "UPDATE ingredient SET allergen_group = %s WHERE ingredient_id = %s"
-        " RETURNING ingredient_id, ingredient_name, allergen_group",
-        (allergen_group, ingredient_id),
-    ).fetchone()
 
 
 # ---------------------------------------------------------------- 政府資料同步

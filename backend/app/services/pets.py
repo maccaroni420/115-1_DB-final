@@ -12,15 +12,24 @@ from ..db import transaction
 from ..deps import require_active_staff
 from ..errors import conflict, forbidden, invalid, not_found
 from ..repositories import animals, pets
+from . import rules
 
 SPECIES_BY_KIND = {"狗": "DOG", "貓": "CAT"}
 # 政府資料的體型只有小、中、大；建檔時作為成年後體型的預設值，由員工或飼主確認
 SIZE_BY_BODYTYPE = {"SMALL": "SMALL", "MEDIUM": "MEDIUM", "BIG": "LARGE"}
 
 
-def _check_adult_size(species, adult_size):
+def _check_adult_size(species, adult_size, expected_kg=None):
+    """成年後體型只有犬可填；犬同時填了體型與預期成年體重時，體重須落在該體型的範圍內
+    （範圍是規則表的參數 dog_size_kg，所以在程式檢查，不用 trigger）。"""
     if adult_size is not None and species != "DOG":
         raise invalid("只有犬需要填寫成年後體型", "ADULT_SIZE_DOG_ONLY")
+    if species == "DOG" and adult_size and expected_kg is not None:
+        rng = rules.size_range(adult_size)
+        if expected_kg < rng["min"] or (rng["max"] is not None and expected_kg > rng["max"]):
+            upper = f"{rng['max']:g}" if rng["max"] is not None else "以上"
+            raise invalid(f"預期成年體重 {expected_kg:g} 公斤與所選體型不符（{rng['min']:g}–{upper} 公斤）",
+                          "EXPECTED_WEIGHT_SIZE_MISMATCH")
 
 
 def _authorize(conn, account, pet_id, *, for_update=False):
@@ -69,7 +78,7 @@ def create(account, data):
     else:
         raise forbidden()
     with transaction() as conn:
-        _check_adult_size(_check_breed(conn, data.breed_id), data.adult_size)
+        _check_adult_size(_check_breed(conn, data.breed_id), data.adult_size, data.expected_adult_weight_kg)
         pet_id = pets.insert(conn, owner_id=owner_id, shelter_id=shelter_id, source_animal_id=None,
                              **data.model_dump())
         return pets.get(conn, pet_id)
@@ -81,12 +90,14 @@ def get(account, pet_id):
 
 
 def update(account, pet_id, data):
-    # 未提供的欄位不改；明確送出 null 只對成年後體型有意義（清除）
-    fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None or k == "adult_size"}
+    # 未提供的欄位不改；明確送出 null 只對選填欄位有意義（清除）
+    nullable = {"adult_size", "environment", "expected_adult_weight_kg"}
+    fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None or k in nullable}
     with transaction() as conn:
         pet = _authorize(conn, account, pet_id, for_update=True)
         species = _check_breed(conn, fields["breed_id"]) if "breed_id" in fields else pet["species"]
-        _check_adult_size(species, fields.get("adult_size", pet["adult_size"]))
+        _check_adult_size(species, fields.get("adult_size", pet["adult_size"]),
+                          fields.get("expected_adult_weight_kg", pet["expected_adult_weight_kg"]))
         pets.update(conn, pet_id, fields)
         return pets.get(conn, pet_id)
 
@@ -131,14 +142,18 @@ def import_from_animal(account, data):
             pet_name=data.pet_name or (animal["variety"] or animal["kind"])[:30],
             sex=animal["sex"], birth_date=birth_date, birth_estimated=data.birth_date is None,
             neutered=animal["sterilization"], activity_level=data.activity_level,
-            adult_size=_default_size(species, data.adult_size, animal["bodytype"]),
+            adult_size=_default_size(species, data.adult_size, animal["bodytype"], data.expected_adult_weight_kg),
+            environment=data.environment, expected_adult_weight_kg=data.expected_adult_weight_kg,
         )
         return pets.get(conn, pet_id)
 
 
-def _default_size(species, given, bodytype):
-    _check_adult_size(species, given)
-    return given or (SIZE_BY_BODYTYPE.get(bodytype) if species == "DOG" else None)
+def _default_size(species, given, bodytype, expected_kg=None):
+    _check_adult_size(species, given, expected_kg)
+    if given or species != "DOG":
+        return given
+    # 有填預期成年體重時以體重推得體型，否則用政府資料的體型
+    return rules.size_of_weight(expected_kg) if expected_kg is not None else SIZE_BY_BODYTYPE.get(bodytype)
 
 
 def create_from_shelter_animal(account, data):
@@ -162,7 +177,8 @@ def create_from_shelter_animal(account, data):
             pet_name=data.pet_name or animal["animal_subid"][:30],
             sex=animal["sex"], birth_date=birth_date, birth_estimated=data.birth_date is None,
             neutered=animal["sterilization"], activity_level=data.activity_level,
-            adult_size=_default_size(species, data.adult_size, animal["bodytype"]),
+            adult_size=_default_size(species, data.adult_size, animal["bodytype"], data.expected_adult_weight_kg),
+            environment=data.environment, expected_adult_weight_kg=data.expected_adult_weight_kg,
         )
         return pets.get(conn, pet_id)
 

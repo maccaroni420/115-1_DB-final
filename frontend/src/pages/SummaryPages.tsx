@@ -112,7 +112,8 @@ function SummaryView({ s, scope }: { s: GroupSummary; scope: ReturnType<typeof u
         <Col xs={12} md={4}><Card size="small"><Statistic title="待補資料" value={s.pending} /></Card></Col>
         <Col xs={12} md={4}><Card size="small"><Statistic title="使用產品" value={s.products.length} suffix="種" /></Card></Col>
         <Col xs={12} md={4}><Card size="small">
-          <Statistic title="每月參考花費" value={s.monthly_cost ?? "—"} prefix={s.monthly_cost !== null ? "NT$" : undefined} />
+          <Statistic title={s.price_partial ? "每月參考花費（部分）" : "每月參考花費"} value={s.monthly_cost ?? "—"}
+            prefix={s.monthly_cost !== null ? "NT$" : undefined} />
         </Card></Col>
       </Row>
 
@@ -140,7 +141,9 @@ function SummaryView({ s, scope }: { s: GroupSummary; scope: ReturnType<typeof u
           ]}
         />
         {s.unknown_price_products > 0 && (
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{s.unknown_price_products} 種產品價格未知，未計入合計。</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {s.unknown_price_products} 種產品價格未知，未計入合計。{s.price_note}
+          </Typography.Text>
         )}
       </Card>
 

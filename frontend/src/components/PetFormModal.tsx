@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Checkbox, DatePicker, Form, Input, Modal, Radio, Select } from "antd";
+import { Checkbox, DatePicker, Form, Input, InputNumber, Modal, Radio, Select } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import { useEffect } from "react";
 
 import { referenceApi } from "../api/endpoints";
 import type { Species } from "../api/types";
 import { Pet, petApi, PetInput } from "../api/workflow";
-import { ADULT_SIZE, SPECIES } from "../lib/labels";
+import { ADULT_SIZE, ENVIRONMENT, SPECIES } from "../lib/labels";
 import { useApiError } from "../lib/useApiError";
 
 type FormValues = Omit<PetInput, "birth_date"> & { birth_date: Dayjs; species: Species };
@@ -38,7 +38,10 @@ export function PetFormModal({ open, pet, onClose }: { open: boolean; pet?: Pet;
   const save = useMutation({
     mutationFn: ({ species: _species, birth_date, ...rest }: FormValues) => {
       // 成年後體型只有犬需要；貓一律送出空值
+      // 選填欄位清空時送出 null（後端會清除原本的值）
       const body = { ...rest, adult_size: species === "DOG" ? rest.adult_size ?? null : null,
+                     environment: rest.environment ?? null,
+                     expected_adult_weight_kg: rest.expected_adult_weight_kg ?? null,
                      birth_date: birth_date.format("YYYY-MM-DD") };
       return pet ? petApi.update(pet.pet_id, body) : petApi.create(body);
     },
@@ -100,8 +103,18 @@ export function PetFormModal({ open, pet, onClose }: { open: boolean; pet?: Pet;
               options={Object.entries(ADULT_SIZE).map(([value, label]) => ({ value, label }))} />
           </Form.Item>
         )}
+        <Form.Item name="expected_adult_weight_kg" label="預期成年體重（選填）"
+          extra="幼犬、幼貓查官網餵食表時使用；犬同時填了成年後體型時，體重須落在該體型範圍內。">
+          <InputNumber min={0.1} max={99.9} step={0.5} precision={1} suffix="公斤" style={{ width: "100%" }}
+            placeholder="不確定可留空" />
+        </Form.Item>
         <Form.Item name="activity_level" label="活動量">
           <Radio.Group options={[{ value: "LOW", label: "低" }, { value: "MEDIUM", label: "中" }, { value: "HIGH", label: "高" }]} />
+        </Form.Item>
+        <Form.Item name="environment" label="生活環境"
+          extra="室內專用配方只推薦給室內飼養的寵物；未填寫時不推薦室內專用配方。">
+          <Select allowClear placeholder="未知"
+            options={Object.entries(ENVIRONMENT).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
       </Form>
     </Modal>

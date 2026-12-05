@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 def auth(token):
@@ -29,8 +29,8 @@ def ctx(client):
     register("user1")
     register("user2")
     c["admin"] = auth(c["root"])
-    c["dog"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '柴犬') RETURNING breed_id")
-    c["cat"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('CAT', '波斯貓') RETURNING breed_id")
+    c["dog"] = add_breed(db, "DOG", "柴犬")
+    c["cat"] = add_breed(db, "CAT", "波斯貓")
     return c
 
 
@@ -110,28 +110,36 @@ def test_update_product_partial_and_db_check(client, ctx, product):
 def test_packages(client, ctx, product):
     admin = ctx["admin"]
     p = client.post(f"/api/admin/products/{product}/packages", headers=admin,
-                    json={"sku": "4710000000011", "net_weight_g": 2000, "list_price": 780}).json()
+                    json={"sku": "4710000000011", "unit_weight_g": 2000, "list_price": 780}).json()
     package_id = p["packages"][0]["package_id"]
-    assert p["packages"][0]["status"] == "ON_SALE"
+    first = p["packages"][0]
+    assert (first["status"], first["unit_count"], first["net_weight_g"], first["price_basis"], first["price_source"]) == (
+        "ON_SALE", 1, 2000, "PACKAGE", "管理者輸入")                      # 價格四個欄位一起補上
     assert client.post(f"/api/admin/products/{product}/packages", headers=admin,
-                       json={"sku": "4710000000011", "net_weight_g": 8000, "list_price": 2400}).status_code == 409
+                       json={"sku": "4710000000011", "unit_weight_g": 8000, "list_price": 2400}).status_code == 409
     assert client.post(f"/api/admin/products/{product}/packages", headers=admin,
-                       json={"sku": "abc", "net_weight_g": 8000, "list_price": 2400}).status_code == 422
+                       json={"sku": "abc", "unit_weight_g": 8000, "list_price": 2400}).status_code == 422
     assert client.post(f"/api/admin/products/{product}/packages", headers=admin,
-                       json={"sku": "4710000000099", "net_weight_g": 8000, "list_price": 0}).status_code == 422
+                       json={"sku": "4710000000099", "unit_weight_g": 8000, "list_price": 0}).status_code == 422
     no_price = client.post(f"/api/admin/products/{product}/packages", headers=admin,
-                           json={"sku": "4710000000098", "net_weight_g": 15000}).json()
-    assert [k["list_price"] for k in no_price["packages"] if k["sku"] == "4710000000098"] == [None]   # 未提供價格
+                           json={"sku": "4710000000098", "unit_weight_g": 85, "unit_count": 24}).json()
+    wet = next(k for k in no_price["packages"] if k["sku"] == "4710000000098")
+    assert (wet["list_price"], wet["price_source"], wet["net_weight_g"]) == (None, None, 85 * 24)   # 未提供價格
     p = client.patch(f"/api/admin/products/{product}/packages/{package_id}", headers=admin,
                      json={"list_price": 820, "status": "OFF_SHELF"}).json()
     assert (p["packages"][0]["list_price"], p["packages"][0]["status"], p["packages"][0]["net_weight_g"]) == (820, "OFF_SHELF", 2000)
     assert client.patch(f"/api/admin/products/{product}/packages/999999", headers=admin, json={"list_price": 1}).status_code == 404
+    # 清除價格：四個欄位一起清空（ck_package_price_fields）
+    cleared = client.patch(f"/api/admin/products/{product}/packages/{package_id}", headers=admin,
+                           json={"list_price": None}).json()["packages"]
+    k = next(k for k in cleared if k["package_id"] == package_id)
+    assert (k["list_price"], k["price_basis"], k["price_source"], k["price_observed_at"]) == (None, None, None, None)
     # 下架的包裝不計入目錄的最低價
     listed = client.get("/api/products?q=測試成犬糧").json()["items"][0]
     assert listed["min_price"] is None and listed["package_count"] == 1   # 只剩沒有價格的上架包裝
 
 
-def test_product_conditions_breeds_and_guide_enforce_db_rules(client, ctx, product):
+def test_product_conditions_and_breeds_enforce_db_rules(client, ctx, product):
     admin = ctx["admin"]
     need = client.post("/api/admin/conditions", headers=admin, json={"condition_code": "joint_support", "condition_name": "關節保健", "category": "SPECIAL_NEED"}).json()
     allergy = client.post("/api/admin/conditions", headers=admin,
@@ -156,14 +164,7 @@ def test_product_conditions_breeds_and_guide_enforce_db_rules(client, ctx, produ
     assert (r.status_code, r.json()["error"]["message"]) == (422, "產品適用品種的物種必須與產品物種相同")
     # 已設定適用品種的產品不可改物種（trigger）
     r = client.patch(f"/api/admin/products/{product}", headers=admin, json={"species": "CAT"})
-    assert r.json()["error"]["message"] == "產品已設定適用品種，不可變更物種"
-
-    guide = [{"body_weight_kg": 5, "activity_level": "MEDIUM", "daily_grams": 90},
-             {"body_weight_kg": 10, "activity_level": "MEDIUM", "daily_grams": 150}]
-    assert len(client.put(f"/api/admin/products/{product}/feeding-guide", headers=admin, json=guide).json()["feeding_guide"]) == 2
-    r = client.put(f"/api/admin/products/{product}/feeding-guide", headers=admin, json=[guide[0], guide[0]])
-    assert r.status_code == 409                                            # 同一組體重／活動量／月齡不可重複
-    assert len(client.get(f"/api/admin/products/{product}", headers=admin).json()["feeding_guide"]) == 2
+    assert r.json()["error"]["message"] == "產品已設定適用品種／體型／搭配，不可變更物種"
 
 
 def test_discontinue_hides_from_catalog_but_keeps_history(client, ctx, product):
@@ -210,13 +211,13 @@ def test_condition_crud_and_delete_restricted_when_in_use(client, ctx, product):
     assert r.json()["error"]["message"] == "此狀況已被產品引用，不可改為過敏類別或轉介獸醫"
 
 
-def test_ingredient_allergen_can_be_corrected(client, ctx):
-    ing = one(client.db, "INSERT INTO ingredient (ingredient_name) VALUES ('水解動物蛋白') RETURNING ingredient_id")
-    r = client.patch(f"/api/admin/ingredients/{ing}", headers=ctx["admin"], json={"allergen_group": "POULTRY"})
-    assert r.json()["allergen_group"] == "POULTRY"
-    assert client.patch(f"/api/admin/ingredients/{ing}", headers=ctx["admin"], json={"allergen_group": None}).json()["allergen_group"] is None
-    assert client.patch(f"/api/admin/ingredients/{ing}", headers=ctx["admin"], json={"allergen_group": "PEANUT"}).status_code == 422
-    assert client.patch("/api/admin/ingredients/999999", headers=ctx["admin"], json={"allergen_group": None}).status_code == 404
+def test_official_product_data_is_read_only(client, ctx, product):
+    """D10：餵食表、成分（含過敏原對照）等官網資料由資料包載入，管理者沒有修改的端點。"""
+    admin = ctx["admin"]
+    assert client.put(f"/api/admin/products/{product}/feeding-guide", headers=admin, json=[]).status_code in (404, 405)
+    assert client.patch("/api/admin/ingredients/1", headers=admin, json={"allergen_group": None}).status_code in (404, 405)
+    r = client.patch(f"/api/admin/products/{product}", headers=admin, json={"composition_raw": "改寫的成分"})
+    assert r.status_code == 200 and r.json()["composition_raw"] is None     # 不在可修改欄位中，被忽略
 
 
 # ---------------------------------------------------------------- 政府資料同步
@@ -245,7 +246,7 @@ def wait_for_sync(db, sync_id):
 
 def test_manual_sync_runs_in_background_and_is_logged(client, ctx, monkeypatch):
     from app.services import sync
-    monkeypatch.setattr(sync.gov_sync, "fetch_all", lambda: [raw(1), raw(2, animal_kind="貓", animal_Variety=""), raw(3, animal_sex="X")])
+    monkeypatch.setattr(sync.gov_sync, "fetch_all", lambda: [raw(1), raw(2, animal_kind="貓", animal_Variety=""), raw(3, animal_bodytype="HUGE")])
     r = client.post("/api/admin/sync/run", headers=ctx["admin"])
     assert r.status_code == 202, r.text
     sync_id = r.json()["sync_id"]

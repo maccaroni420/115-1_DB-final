@@ -1,7 +1,7 @@
 """WP3：公開的唯讀 API（產品目錄、待領養動物、參考資料）與行為事件上報。"""
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -27,45 +27,54 @@ def data(client):
     ]:
         db.execute(animal, (*row, sync))
 
-    d["mix"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '米克斯犬') RETURNING breed_id")
-    d["poodle"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '貴賓犬') RETURNING breed_id")
-    d["shiba"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '柴犬') RETURNING breed_id")
-    db.execute("INSERT INTO breed (species, breed_name) VALUES ('CAT', '米克斯貓')")
+    d["mix"] = add_breed(db, "DOG", "米克斯犬")
+    d["poodle"] = add_breed(db, "DOG", "貴賓犬")
+    d["shiba"] = add_breed(db, "DOG", "柴犬")
+    add_breed(db, "CAT", "米克斯貓")
     d["digest"] = one(db, "INSERT INTO condition (condition_code, condition_name, category) VALUES ('digestive_support', '消化系統敏感', 'SPECIAL_NEED') RETURNING condition_id")
     d["skin"] = one(db, "INSERT INTO condition (condition_code, condition_name, category) VALUES ('skin_and_coat_support', '皮膚毛髮敏感', 'SPECIAL_NEED') RETURNING condition_id")
     db.execute("INSERT INTO condition (condition_code, condition_name, category, allergen_group) VALUES ('allergy_poultry', '禽肉過敏', 'ALLERGY', 'POULTRY')")
-    corn = one(db, "INSERT INTO ingredient (ingredient_name, allergen_group) VALUES ('玉米', 'CORN') RETURNING ingredient_id")
-    poultry = one(db, "INSERT INTO ingredient (ingredient_name, allergen_group) VALUES ('脫水禽肉蛋白', 'POULTRY') RETURNING ingredient_id")
+    corn = one(db, "INSERT INTO ingredient (ingredient_name) VALUES ('玉米') RETURNING ingredient_id")
+    poultry = one(db, "INSERT INTO ingredient (ingredient_name) VALUES ('脫水禽肉蛋白') RETURNING ingredient_id")
+    rice = one(db, "INSERT INTO ingredient (ingredient_name, origin_unspecified) VALUES ('動物脂肪', true) RETURNING ingredient_id")
+    db.execute("INSERT INTO ingredient_allergen VALUES (%s, 'CORN'), (%s, 'POULTRY')", (corn, poultry))
 
     product = (
         "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
-        " age_max_month, weight_min_kg, weight_max_kg, neutered_target, protein_pct, status)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING product_id")
-    d["mini_adult"] = one(db, product, ("P1", "小型成犬乾糧", "DOG", "DRY", 10, 96, 4, 10, "ANY", 27, "ON_SALE"))
-    d["puppy"] = one(db, product, ("P2", "中型幼犬乾糧", "DOG", "DRY", 2, 12, 11, 25, "ANY", 30, "ON_SALE"))
-    d["poodle_food"] = one(db, product, ("P3", "貴賓成犬專用乾糧", "DOG", "DRY", 10, None, None, None, "ANY", 28, "ON_SALE"))
-    d["cat_neutered"] = one(db, product, ("P4", "絕育成貓乾糧", "CAT", "DRY", 12, 84, None, None, "NEUTERED", 37, "ON_SALE"))
-    d["cat_wet"] = one(db, product, ("P5", "成貓主食濕糧", "CAT", "WET", 12, None, None, None, "ANY", None, "ON_SALE"))
-    d["old"] = one(db, product, ("P6", "已停產犬糧", "DOG", "DRY", 12, None, None, None, "ANY", 25, "DISCONTINUED"))
+        " age_max_month, neutered_target, environment, protein_pct, kcal_per_kg, status)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 3800, %s) RETURNING product_id")
+    d["mini_adult"] = one(db, product, ("P1", "小型成犬乾糧", "DOG", "DRY", 10, 96, "ANY", "ANY", 27, "ON_SALE"))
+    d["puppy"] = one(db, product, ("P2", "中型幼犬乾糧", "DOG", "DRY", 2, 12, "ANY", "ANY", 30, "ON_SALE"))
+    d["poodle_food"] = one(db, product, ("P3", "貴賓成犬專用乾糧", "DOG", "DRY", 10, None, "ANY", "ANY", 28, "ON_SALE"))
+    d["cat_neutered"] = one(db, product, ("P4", "絕育成貓乾糧", "CAT", "DRY", 12, 84, "NEUTERED", "INDOOR", 37, "ON_SALE"))
+    d["cat_wet"] = one(db, product, ("P5", "成貓主食濕糧", "CAT", "WET", 12, None, "ANY", "ANY", None, "ON_SALE"))
+    d["old"] = one(db, product, ("P6", "已停產犬糧", "DOG", "DRY", 12, None, "ANY", "ANY", 25, "DISCONTINUED"))
+    db.execute("INSERT INTO product_size (product_id, adult_size) VALUES (%s, 'SMALL'), (%s, 'XSMALL'), (%s, 'MEDIUM')",
+               (d["mini_adult"], d["mini_adult"], d["puppy"]))
 
-    pkg = "INSERT INTO product_package (product_id, sku, net_weight_g, list_price, status) VALUES (%s, %s, %s, %s, %s)"
+    pkg = ("INSERT INTO product_package (product_id, sku, unit_weight_g, unit_count, list_price, price_basis,"
+           " price_source, price_observed_at, status) VALUES (%s, %s, %s, %s, %s, 'PACKAGE', 'PChome 24h', '2026-12-03', %s)")
     for row in [
-        (d["mini_adult"], "1000000000001", 2000, 760, "ON_SALE"),
-        (d["mini_adult"], "1000000000002", 8000, 2460, "ON_SALE"),
-        (d["mini_adult"], "1000000000003", 500, 100, "OFF_SHELF"),     # 下架包裝不計入最低價
-        (d["puppy"], "1000000000004", 4000, 1360, "ON_SALE"),
-        (d["poodle_food"], "1000000000005", 1500, 640, "ON_SALE"),
-        (d["cat_neutered"], "1000000000006", 2000, 870, "ON_SALE"),
-        (d["cat_wet"], "1000000000007", 85, 50, "ON_SALE"),
+        (d["mini_adult"], "1000000000001", 2000, 1, 760, "ON_SALE"),
+        (d["mini_adult"], "1000000000002", 8000, 1, 2460, "ON_SALE"),
+        (d["mini_adult"], "1000000000003", 500, 1, 100, "OFF_SHELF"),     # 下架包裝不計入最低價
+        (d["puppy"], "1000000000004", 4000, 1, 1360, "ON_SALE"),
+        (d["poodle_food"], "1000000000005", 1500, 1, 640, "ON_SALE"),
+        (d["cat_neutered"], "1000000000006", 2000, 1, 870, "ON_SALE"),
+        (d["cat_wet"], "1000000000007", 85, 12, 50, "ON_SALE"),
     ]:
         db.execute(pkg, row)
     db.execute("INSERT INTO product_breed VALUES (%s, %s)", (d["poodle_food"], d["poodle"]))
     db.execute("INSERT INTO product_condition VALUES (%s, %s, '官網標示'), (%s, %s, '官網標示'), (%s, %s, '官網標示')",
                (d["mini_adult"], d["digest"], d["mini_adult"], d["skin"], d["puppy"], d["digest"]))
-    db.execute("INSERT INTO product_ingredient VALUES (%s, %s, 2), (%s, %s, 1)",
-               (d["mini_adult"], corn, d["mini_adult"], poultry))
-    db.execute("INSERT INTO feeding_guide VALUES (%s, 1, 8, 'MEDIUM', 0, 136), (%s, 2, 4, 'MEDIUM', 0, 81)",
-               (d["mini_adult"], d["mini_adult"]))
+    db.execute("INSERT INTO product_ingredient VALUES (%s, %s, 2), (%s, %s, 1), (%s, %s, 1), (%s, %s, 1)",
+               (d["mini_adult"], corn, d["mini_adult"], poultry, d["poodle_food"], corn, d["puppy"], rice))
+    db.execute("INSERT INTO feeding_guide (product_id, guide_no, feed_mode, activity_level, body_weight_kg_min,"
+               " dry_g_min, source_text) VALUES (%s, 1, 'DRY_ONLY', 'MEDIUM', 4, 81, '81 g'),"
+               " (%s, 2, 'DRY_ONLY', 'MEDIUM', 8, 136, '136 g')", (d["mini_adult"], d["mini_adult"]))
+    db.execute("INSERT INTO product_benefit VALUES (%s, 1, '消化健康', '幫助維持消化道健康'), (%s, 2, '適口性', %s)",
+               (d["mini_adult"], d["mini_adult"], "98% 的狗狗喜愛"))
+    db.execute("INSERT INTO product_pair VALUES (%s, %s, 'BEST_MATCH')", (d["cat_neutered"], d["cat_wet"]))
 
     owner = one(db, "INSERT INTO account (name, email, password_hash, role, status)"
                     " VALUES ('u', 'u@example.com', 'x', 'USER', 'ACTIVE') RETURNING account_id")
@@ -95,6 +104,7 @@ def test_product_list_item_shape(client, data):
     assert item["min_price"] == 760 and item["package_count"] == 2      # 不含下架包裝
     assert item["conditions"] == ["消化系統敏感", "皮膚毛髮敏感"]
     assert item["breed_specific"] is False
+    assert item["sizes"] == ["XSMALL", "SMALL"] and item["environment"] == "ANY"
 
 
 @pytest.mark.parametrize("query,expected", [
@@ -103,7 +113,12 @@ def test_product_list_item_shape(client, data):
     ("q=幼犬", {"中型幼犬乾糧"}),
     ("species=DOG&age_month=6", {"中型幼犬乾糧"}),
     ("species=DOG&age_month=120", {"貴賓成犬專用乾糧"}),            # 上限 NULL = 無上限
-    ("species=DOG&weight_kg=8", {"小型成犬乾糧", "貴賓成犬專用乾糧"}),  # 體重範圍 NULL = 不限
+    ("species=DOG&size=SMALL", {"小型成犬乾糧", "貴賓成犬專用乾糧"}),   # 沒有體型資料 = 不限
+    ("species=DOG&size=GIANT", {"貴賓成犬專用乾糧"}),
+    ("environment=INDOOR", {"絕育成貓乾糧"}),
+    ("species=CAT&environment=ANY", {"成貓主食濕糧"}),
+    ("species=DOG&exclude_allergens=POULTRY", {"中型幼犬乾糧", "貴賓成犬專用乾糧"}),   # 沒有成分資料的不列出
+    ("species=DOG&exclude_allergens=POULTRY&exclude_allergens=CORN", {"中型幼犬乾糧"}),
     ("species=CAT&neutered=false", {"成貓主食濕糧"}),              # 未絕育不顯示絕育專用
     ("species=CAT&neutered=true", {"絕育成貓乾糧", "成貓主食濕糧"}),
     ("price_max=700", {"貴賓成犬專用乾糧", "成貓主食濕糧"}),
@@ -134,7 +149,8 @@ def test_product_sort_and_pagination(client):
     assert names(client.get("/api/products?sort=price_desc&page_size=1")) == ["中型幼犬乾糧"]
 
 
-@pytest.mark.parametrize("query", ["species=PIG", "page=0", "page_size=101", "weight_kg=-1", "sort=random"])
+@pytest.mark.parametrize("query", ["species=PIG", "page=0", "page_size=101", "size=HUGE", "sort=random",
+                                   "exclude_allergens=PEANUT"])
 def test_product_list_rejects_bad_params(client, query):
     r = client.get(f"/api/products?{query}")
     assert r.status_code == 422 and r.json()["error"]["code"] == "INVALID"
@@ -152,12 +168,30 @@ def test_product_detail(client, data):
     p = client.get(f"/api/products/{data['mini_adult']}").json()
     assert p["product_name"] == "小型成犬乾糧" and p["moisture_pct"] is None
     assert [k["net_weight_g"] for k in p["packages"]] == [500, 2000, 8000]
-    assert [(i["seq_no"], i["ingredient_name"], i["allergen_group"]) for i in p["ingredients"]] == [
-        (1, "脫水禽肉蛋白", "POULTRY"), (2, "玉米", "CORN")]              # 依成分表順序
+    assert p["packages"][1] | {"package_id": None} == {
+        "package_id": None, "sku": "1000000000001", "unit_weight_g": 2000, "unit_count": 1, "net_weight_g": 2000,
+        "list_price": 760, "price_basis": "PACKAGE", "price_source": "PChome 24h",
+        "price_observed_at": "2026-12-03", "status": "ON_SALE"}
+    assert [(i["seq_no"], i["ingredient_name"], i["allergen_groups"]) for i in p["ingredients"]] == [
+        (1, "脫水禽肉蛋白", ["POULTRY"]), (2, "玉米", ["CORN"])]           # 依成分表順序
     assert {c["condition_name"] for c in p["conditions"]} == {"消化系統敏感", "皮膚毛髮敏感"}
     assert p["conditions"][0]["basis"] == "官網標示"
-    assert [(g["body_weight_kg"], g["daily_grams"]) for g in p["feeding_guide"]] == [(4, 81), (8, 136)]
-    assert p["breeds"] == []
+    assert [(g["body_weight_kg_min"], g["dry_g_min"], g["source_text"]) for g in p["feeding_guide"]] == [
+        (4, 81, "81 g"), (8, 136, "136 g")]
+    assert p["breeds"] == [] and p["sizes"] == ["XSMALL", "SMALL"]
+    # 產品特色原文顯示，但含百分比等宣稱的整筆不回傳（SPEC §10.3）
+    assert p["benefits"] == [{"seq_no": 1, "label": "消化健康", "description": "幫助維持消化道健康"}]
+    assert "Royal Canin" in p["attribution"]
+
+
+def test_product_detail_official_pairs_both_directions(client, data):
+    dry = client.get(f"/api/products/{data['cat_neutered']}").json()
+    wet = client.get(f"/api/products/{data['cat_wet']}").json()
+    assert [(q["product_name"], q["category"]) for q in dry["official_pairs"]] == [("成貓主食濕糧", "WET")]
+    assert [q["product_name"] for q in wet["official_pairs"]] == ["絕育成貓乾糧"]
+    assert wet["packages"][0]["net_weight_g"] == 85 * 12 and dry["environment"] == "INDOOR"
+    puppy = client.get(f"/api/products/{data['puppy']}").json()
+    assert puppy["ingredients"][0]["origin_unspecified"] is True and puppy["ingredients"][0]["allergen_groups"] == []
 
 
 def test_product_detail_breeds(client, data):
@@ -223,7 +257,9 @@ def test_reference_lists(client):
     allergy = client.get("/api/conditions?category=ALLERGY").json()
     assert [(c["condition_name"], c["allergen_group"]) for c in allergy] == [("禽肉過敏", "POULTRY")]
     assert len(client.get("/api/conditions").json()) == 3
-    assert len(client.get("/api/ingredients").json()) == 2
+    ingredients = {i["ingredient_name"]: i for i in client.get("/api/ingredients").json()}
+    assert len(ingredients) == 3 and ingredients["玉米"]["allergen_groups"] == ["CORN"]
+    assert client.get("/api/breeds?species=DOG").json()[0]["breed_code"] == "mixed_dog"
     assert [a["area_name"] for a in client.get("/api/areas").json()] == ["臺北市", "新北市"]
     assert [s["shelter_id"] for s in client.get("/api/shelters").json()] == [49, 50]
     assert [s["shelter_id"] for s in client.get("/api/shelters?area_id=3").json()] == [50]

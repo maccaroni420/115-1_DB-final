@@ -4,10 +4,10 @@
 def list_breeds(conn, species=None):
     return conn.execute(
         """
-        SELECT breed_id, species, breed_name
+        SELECT breed_id, breed_code, species, breed_name
           FROM breed
          WHERE %(species)s::text IS NULL OR species = %(species)s
-         ORDER BY species, (breed_name LIKE '米克斯%%') DESC, breed_name
+         ORDER BY species, (breed_code LIKE 'mixed%%') DESC, breed_name
         """,
         {"species": species},
     ).fetchall()
@@ -27,7 +27,14 @@ def list_conditions(conn, category=None):
 
 def list_ingredients(conn):
     return conn.execute(
-        "SELECT ingredient_id, ingredient_name, allergen_group FROM ingredient ORDER BY ingredient_name"
+        """
+        SELECT i.ingredient_id, i.ingredient_name, i.origin_unspecified,
+               COALESCE((SELECT array_agg(ia.allergen_group ORDER BY ia.allergen_group)
+                           FROM ingredient_allergen ia WHERE ia.ingredient_id = i.ingredient_id),
+                        '{}') AS allergen_groups
+          FROM ingredient i
+         ORDER BY i.ingredient_name
+        """
     ).fetchall()
 
 

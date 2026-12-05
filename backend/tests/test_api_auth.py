@@ -141,7 +141,7 @@ def test_delete_account_is_soft_and_blocks_login(client):
 
 def test_delete_account_blocked_while_owning_pets(client):
     r = register(client, "owner@example.com").json()
-    breed = one(client.db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '米克斯犬') RETURNING breed_id")
+    breed = one(client.db, "INSERT INTO breed (breed_code, species, breed_name) VALUES ('mixed_dog', 'DOG', '米克斯犬') RETURNING breed_id")
     client.db.execute(
         "INSERT INTO pet (breed_id, owner_id, pet_name, sex, birth_date, neutered, activity_level)"
         " VALUES (%s, %s, '阿福', 'M', '2022-01-01', 'T', 'LOW')", (breed, r["account"]["account_id"]))

@@ -1,7 +1,7 @@
 """收容所與家戶飼料總結（GROUP_SUMMARY、GROUP_SUMMARY_PET）。"""
 import pytest
 
-from conftest import one
+from conftest import add_breed, one
 
 
 def auth(token):
@@ -19,8 +19,8 @@ def ctx(client):
     db.execute("INSERT INTO area VALUES (2, '臺北市')")
     db.execute("INSERT INTO shelter (shelter_id, shelter_name, area_id, partner_status) VALUES"
                " (49, '甲收容所', 2, 'APPROVED'), (50, '乙收容所', 2, 'APPROVED')")
-    c["dog"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '米克斯犬') RETURNING breed_id")
-    c["cat"] = one(db, "INSERT INTO breed (species, breed_name) VALUES ('CAT', '米克斯貓') RETURNING breed_id")
+    c["dog"] = add_breed(db, "DOG", "米克斯犬")
+    c["cat"] = add_breed(db, "CAT", "米克斯貓")
     cond = "INSERT INTO condition (condition_code, condition_name, category, vet_referral) VALUES (%s, %s, %s, %s) RETURNING condition_id"
     c["digest"] = one(db, cond, ("digestive_support", "消化系統敏感", "SPECIAL_NEED", False))
     c["kidney"] = one(db, cond, ("kidney_support", "腎臟疾病", "HEALTH", True))
@@ -30,8 +30,11 @@ def ctx(client):
                       " VALUES (%s, %s, %s, 'DRY', 12, 4000) RETURNING product_id", (code_, name, species))
         for need in needs:
             db.execute("INSERT INTO product_condition VALUES (%s, %s, '官網產品頁標示')", (pid, need))
-        db.execute("INSERT INTO product_package (product_id, sku, net_weight_g, list_price) VALUES (%s, %s, 2000, %s)",
-                   (pid, code_, price))
+        db.execute("INSERT INTO product_package (product_id, sku, unit_weight_g, list_price, price_basis, price_source,"
+                   " price_observed_at) VALUES (%s, %s, 2000, %s, CASE WHEN %s::numeric IS NULL THEN NULL ELSE 'PACKAGE' END,"
+                   " CASE WHEN %s::numeric IS NULL THEN NULL ELSE 'PChome 24h' END,"
+                   " CASE WHEN %s::numeric IS NULL THEN NULL ELSE date '2026-12-03' END)",
+                   (pid, code_, price, price, price, price))
         c[name] = pid
 
     product("D1", "通用犬糧", price=800)
@@ -108,7 +111,7 @@ def test_shelter_summary_contents(client, ctx):
     assert by_name["小E"]["status"] == "PENDING" and by_name["小E"]["rec_id"] is None
     assert by_name["小D"]["status"] == "VET_REFERRAL" and by_name["小D"]["product_id"] is None
     assert any("腎臟疾病" in w for w in by_name["小D"]["warnings"])
-    assert s["summary_text"].startswith("・本次共 6 隻寵物") and s["model_version"] == "summary-rules-v2"
+    assert s["summary_text"].startswith("・本次共 6 隻寵物") and s["model_version"] == "summary-rules-v3"
     assert "不能取代獸醫師" in s["disclaimer"]
 
 
@@ -209,8 +212,8 @@ def test_llm_summary_is_validated(monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     fake(["3 隻寵物中 2 隻有推薦", "便宜犬糧涵蓋 2 隻，每月約 1500 元", "1 隻需轉介獸醫"])
     text, version = reason_writer.write_summary(facts)
-    assert version == "summary-rules-v2+llm" and text.count("・") == 3
+    assert version == "summary-rules-v3+llm" and text.count("・") == 3
     fake(["3 隻寵物", "可治療腎臟", "每月 1500 元"])                      # 禁用詞 -> 模板
-    assert reason_writer.write_summary(facts)[1] == "summary-rules-v2"
+    assert reason_writer.write_summary(facts)[1] == "summary-rules-v3"
     fake(["3 隻寵物", "每月 9999 元", "1 隻需轉介"])                       # 不在輸入中的數字 -> 模板
-    assert reason_writer.write_summary(facts)[1] == "summary-rules-v2"
+    assert reason_writer.write_summary(facts)[1] == "summary-rules-v3"

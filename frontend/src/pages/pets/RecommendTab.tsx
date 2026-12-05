@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, Descriptions, Empty, Form, InputNumber, List, Modal, Select, Space, Table, Tag, Typography } from "antd";
+import {
+  Alert, Button, Card, Descriptions, Empty, Form, InputNumber, List, Modal, Select, Space, Table, Tag, Tooltip, Typography,
+} from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Pet, petApi, recApi, Recommendation, RecSummary } from "../../api/workflow";
-import { ACTIVITY, ADULT_SIZE, BCS, CATEGORY, DISCLAIMER, formatPrice, OUTCOME, TFN } from "../../lib/labels";
+import {
+  ACTIVITY, ADULT_SIZE, ATTRIBUTION, BCS, CATEGORY, DISCLAIMER, formatPrice, OUTCOME, PORTION_BASIS, TFN,
+} from "../../lib/labels";
 import { track } from "../../lib/track";
 import { useApiError } from "../../lib/useApiError";
 import { formatAge } from "./PetListPage";
@@ -15,7 +19,7 @@ const FIELD_LABEL: Record<string, string> = {
   bcs_used: "體態", adult_size_used: "體型", budget: "每月預算", preferred_category: "偏好種類", outcome: "推薦結果",
 };
 const EXCLUDED_LABEL: Record<string, string> = {
-  size: "體型不符", allergy: "含過敏原類別成分", rule: "為其他需求設計", no_portion: "無法計算份量",
+  size: "體型不符", environment: "室內專用（生活環境不是室內或未填）", allergy: "含過敏原類別成分或沒有成分資料", rule: "為其他需求設計", no_portion: "無法計算份量",
   no_price: "沒有參考價格", over_budget: "超出預算",
 };
 
@@ -59,6 +63,7 @@ function Result({ rec }: { rec: Recommendation }) {
         <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="提示"
           description={<ul style={{ margin: 0, paddingLeft: 20 }}>{rec.warnings.map((w) => <li key={w}>{w}</li>)}</ul>} />
       )}
+      <Alert type="info" showIcon style={{ marginBottom: 12 }} message={rec.disclaimer || DISCLAIMER} />
       {rec.items.length > 0 && (
         <List
           dataSource={rec.items}
@@ -75,10 +80,23 @@ function Result({ rec }: { rec: Recommendation }) {
                     <Tag title="觸發的規則">規則 {item.rule_code}</Tag>
                   </Space>
                 }
-                description={item.reason}
+                description={
+                  <>
+                    {item.reason}
+                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                      份量與費用為估算，僅供參考，請依寵物實際體態調整並諮詢獸醫師。
+                      {item.source_url && <> <a href={item.source_url} target="_blank" rel="noreferrer">官網產品頁</a></>}
+                    </div>
+                  </>
+                }
               />
               <Space direction="vertical" size={0} style={{ textAlign: "right", minWidth: 130 }}>
-                <Typography.Text strong>每日 {item.daily_grams} g</Typography.Text>
+                <Typography.Text strong>
+                  每日 {item.daily_grams} g{item.portion_basis === "FORMULA" && <Typography.Text type="warning">（暫定）</Typography.Text>}
+                </Typography.Text>
+                <Tooltip title={PORTION_BASIS[item.portion_basis]?.tip}>
+                  <Tag color={PORTION_BASIS[item.portion_basis]?.color}>{PORTION_BASIS[item.portion_basis]?.text ?? item.portion_basis}</Tag>
+                </Tooltip>
                 <Typography.Text type="secondary">{item.monthly_cost !== null ? `每月約 ${formatPrice(item.monthly_cost)}` : "價格未提供"}</Typography.Text>
                 <Tag>{CATEGORY[item.category]}</Tag>
               </Space>
@@ -92,7 +110,7 @@ function Result({ rec }: { rec: Recommendation }) {
         </Typography.Paragraph>
       )}
       <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 0 }}>
-        排名是可替換的選項，不是搭配比例；每項各自列出建議每日份量。{rec.disclaimer || DISCLAIMER}
+        排名是可替換的選項，不是搭配比例；每項各自列出建議每日份量。{rec.attribution || ATTRIBUTION}
       </Typography.Paragraph>
     </Card>
   );

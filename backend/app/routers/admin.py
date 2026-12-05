@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from ..deps import Page, require_admin
 from ..schemas.admin import (
-    AccountStatusIn, ConditionIn, GuideRowIn, IngredientPatch, PackageIn, PackagePatch, PartnerStatusIn,
+    AccountStatusIn, ConditionIn, PackageIn, PackagePatch, PartnerStatusIn,
     ProductConditionIn, ProductIn, ProductPatch, ReviewIn,
 )
 from ..services import admin, application, catalog, sync
@@ -104,10 +104,6 @@ def set_product_breeds(product_id: int, breed_ids: list[int]):
     return admin.set_product_breeds(product_id, breed_ids)
 
 
-@router.put("/products/{product_id}/feeding-guide")
-def set_feeding_guide(product_id: int, rows: list[GuideRowIn]):
-    return admin.set_feeding_guide(product_id, rows)
-
 
 # ---------------------------------------------------------------- 分類
 
@@ -132,10 +128,6 @@ def delete_condition(condition_id: int):
     admin.delete_condition(condition_id)
     return Response(status_code=204)
 
-
-@router.patch("/ingredients/{ingredient_id}")
-def set_ingredient_allergen(ingredient_id: int, data: IngredientPatch):
-    return admin.set_ingredient_allergen(ingredient_id, data.allergen_group)
 
 
 # ---------------------------------------------------------------- 政府資料同步

@@ -26,6 +26,7 @@ from ..errors import AppError, invalid, not_found
 from ..repositories import recommendations as repo
 from . import pets as pet_service
 from . import reason_writer, rules
+from .catalog import ATTRIBUTION
 
 log = logging.getLogger(__name__)
 
@@ -391,6 +392,7 @@ def _load(conn, rec_id):
         item["monthly_cost"] = round(item["daily_grams"] * 30 * per_gram) if per_gram is not None else None
     rec["warnings"] = warnings_for(conn, rec, rec["conditions"])
     rec["disclaimer"] = DISCLAIMER
+    rec["attribution"] = ATTRIBUTION
     return rec
 
 

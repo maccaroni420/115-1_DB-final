@@ -6,7 +6,8 @@
 # * 目前體重不存在 PET 上，取 PET_RECORD 最新一筆有體重的紀錄（報告功能 O3 的後半）
 PET_SELECT = """
 SELECT p.pet_id, p.pet_name, p.breed_id, b.breed_name, b.species, p.sex, p.birth_date,
-       p.birth_estimated, p.neutered, p.activity_level, p.adult_size, p.status, p.created_at,
+       p.birth_estimated, p.neutered, p.activity_level, p.adult_size, p.environment,
+       p.expected_adult_weight_kg::float AS expected_adult_weight_kg, p.status, p.created_at,
        p.owner_id, p.shelter_id, s.shelter_name, p.source_animal_id,
        (extract(year FROM age(current_date, p.birth_date)) * 12
         + extract(month FROM age(current_date, p.birth_date)))::int AS age_months,
@@ -59,21 +60,23 @@ def get_for_update(conn, pet_id):
 
 
 def insert(conn, *, breed_id, owner_id, shelter_id, source_animal_id, pet_name, sex, birth_date,
-           birth_estimated, neutered, activity_level, adult_size=None):
+           birth_estimated, neutered, activity_level, adult_size=None, environment=None,
+           expected_adult_weight_kg=None):
     return conn.execute(
         """
         INSERT INTO pet (breed_id, owner_id, shelter_id, source_animal_id, pet_name, sex,
-                         birth_date, birth_estimated, neutered, activity_level, adult_size)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                         birth_date, birth_estimated, neutered, activity_level, adult_size,
+                         environment, expected_adult_weight_kg)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING pet_id
         """,
         (breed_id, owner_id, shelter_id, source_animal_id, pet_name, sex, birth_date,
-         birth_estimated, neutered, activity_level, adult_size),
+         birth_estimated, neutered, activity_level, adult_size, environment, expected_adult_weight_kg),
     ).fetchone()["pet_id"]
 
 
 UPDATABLE = ("breed_id", "pet_name", "sex", "birth_date", "birth_estimated", "neutered",
-             "activity_level", "adult_size", "status")
+             "activity_level", "adult_size", "environment", "expected_adult_weight_kg", "status")
 
 
 def update(conn, pet_id, fields: dict):
@@ -103,10 +106,10 @@ def suggest_breed(conn, species, variety):
         SELECT breed_id
           FROM breed
          WHERE species = %(species)s
-           AND (breed_name LIKE '米克斯%%'
+           AND (breed_code LIKE 'mixed%%'
                 OR (%(variety)s::text <> '' AND (%(variety)s LIKE '%%' || breed_name || '%%'
                                                OR breed_name LIKE '%%' || %(variety)s || '%%')))
-         ORDER BY (breed_name LIKE '米克斯%%'), length(breed_name) DESC
+         ORDER BY (breed_code LIKE 'mixed%%'), length(breed_name) DESC
          LIMIT 1
         """,
         {"species": species, "variety": variety or ""},

@@ -1,6 +1,8 @@
 // 登入後才能使用的 API：寵物、健康紀錄、推薦、移轉、員工與管理者功能
 import { api, cleanParams } from "./client";
-import type { Account, Activity, AdultSize, Bcs, Category, Condition, Paged, ProductDetail, ProductSummary, Species, TFN } from "./types";
+import type {
+  Account, Activity, AdultSize, Bcs, Category, Condition, Environment, Paged, ProductDetail, ProductSummary, Species, TFN,
+} from "./types";
 
 type Role = "USER" | "STAFF" | "ADMIN";
 
@@ -16,6 +18,8 @@ export interface Pet {
   neutered: TFN;
   activity_level: Exclude<Activity, "NA">;
   adult_size: AdultSize | null;
+  environment: Environment | null;
+  expected_adult_weight_kg: number | null;
   status: "ACTIVE" | "DECEASED" | "DELETED";
   created_at: string;
   owner_id: number | null;
@@ -37,6 +41,8 @@ export interface PetInput {
   neutered: TFN;
   activity_level: Exclude<Activity, "NA">;
   adult_size: AdultSize | null;
+  environment: Environment | null;
+  expected_adult_weight_kg: number | null;
 }
 
 export interface PetRecord {
@@ -87,9 +93,12 @@ export interface RecItem {
   image_url: string | null;
   status: string;
   daily_grams: number;
+  /** GUIDE = 依官網餵食表；FORMULA = 熱量公式估算（係數暫定） */
+  portion_basis: "GUIDE" | "FORMULA";
   reason: string;
   rule_code: string;
   monthly_cost: number | null;
+  source_url: string | null;
 }
 
 export type Outcome = "OK" | "NO_MATCH" | "VET_REFERRAL";
@@ -114,6 +123,7 @@ export interface Recommendation {
   items: RecItem[];
   warnings: string[];
   disclaimer: string;
+  attribution: string;
   /** 只在剛產生的那次回應中：各原因被排除的產品數 */
   excluded?: Record<string, number>;
 }
@@ -175,6 +185,9 @@ export interface GroupSummary {
   products: SummaryProduct[];
   monthly_cost: number | null;
   unknown_price_products: number;
+  /** 部分產品沒有參考價時，總額只是部分加總 */
+  price_partial: boolean;
+  price_note: string | null;
   over_budget: number;
   pets: SummaryPet[];
   attention: { vet_referral: string[]; no_match: string[]; pending: string[] };
@@ -346,7 +359,8 @@ export const adminApi = {
   updateProduct: (id: number, body: Record<string, unknown>) => data(api.patch<ProductDetail>(`/admin/products/${id}`, body)),
   discontinue: (id: number) => data(api.post<ProductDetail>(`/admin/products/${id}/discontinue`)),
   relist: (id: number) => data(api.post<ProductDetail>(`/admin/products/${id}/relist`)),
-  addPackage: (id: number, body: { sku: string; net_weight_g: number; list_price?: number | null }) =>
+  addPackage: (id: number, body: { sku: string; unit_weight_g: number; unit_count: number; list_price?: number | null;
+                                   price_source?: string; price_observed_at?: string }) =>
     data(api.post<ProductDetail>(`/admin/products/${id}/packages`, body)),
   updatePackage: (id: number, packageId: number, body: Record<string, unknown>) =>
     data(api.patch<ProductDetail>(`/admin/products/${id}/packages/${packageId}`, body)),

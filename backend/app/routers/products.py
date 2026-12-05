@@ -11,6 +11,8 @@ router = APIRouter(tags=["飼料產品"])
 Species = Literal["DOG", "CAT"]
 Category = Literal["DRY", "WET", "MILK"]
 Sort = Literal["name", "price_asc", "price_desc", "protein_desc"]
+Size = Literal["XSMALL", "SMALL", "MEDIUM", "LARGE", "GIANT"]
+Allergen = Literal["POULTRY", "BEEF", "PORK", "FISH", "DAIRY", "EGG", "WHEAT", "SOY", "CORN"]
 
 
 @router.get("/products")
@@ -21,10 +23,12 @@ def list_products(
     category: Category | None = None,
     q: str | None = Query(None, max_length=50, description="產品名稱關鍵字"),
     age_month: int | None = Query(None, ge=0, le=400),
-    weight_kg: float | None = Query(None, gt=0, le=150),
+    size: Size | None = Query(None, description="犬的成年後體型；不限體型的產品也會列出"),
+    environment: Literal["INDOOR", "ANY"] | None = Query(None, description="INDOOR：室內專用；ANY：一般"),
     neutered: bool | None = Query(None, description="寵物是否已絕育"),
     breed_id: int | None = None,
     condition_ids: list[int] | None = Query(None, description="特殊需求，需全部符合"),
+    exclude_allergens: list[Allergen] | None = Query(None, description="排除含這些過敏原類別的產品"),
     price_min: int | None = Query(None, ge=0),
     price_max: int | None = Query(None, ge=0),
     sort: Sort = "name",
@@ -33,8 +37,8 @@ def list_products(
 ):
     filters = {
         "species": species, "category": category, "q": q.strip() if q and q.strip() else None,
-        "age_month": age_month, "weight_kg": weight_kg, "neutered": neutered,
-        "breed_id": breed_id, "condition_ids": condition_ids,
+        "age_month": age_month, "size": size, "environment": environment, "neutered": neutered,
+        "breed_id": breed_id, "condition_ids": condition_ids, "exclude_allergens": exclude_allergens,
         "price_min": price_min, "price_max": price_max,
     }
     items, total = catalog.search_products(page, sort=sort, **filters)

@@ -10,7 +10,9 @@ import { Link } from "react-router-dom";
 import type { Account, ProductSummary } from "../../api/types";
 import { adminApi, Application, SyncLog } from "../../api/workflow";
 import { useAuth } from "../../auth/AuthContext";
-import { ACCOUNT_STATUS, CATEGORY, formatPackWeight, formatPrice, PARTNER_STATUS, ROLE, SPECIES } from "../../lib/labels";
+import {
+  ACCOUNT_STATUS, CATEGORY, formatPackWeight, formatPrice, formatSizes, PARTNER_STATUS, ROLE, SPECIES,
+} from "../../lib/labels";
 import { useApiError } from "../../lib/useApiError";
 import { APPLICATION_RESULT } from "../staff/StaffStatusPage";
 
@@ -261,12 +263,13 @@ function ProductEditor({ productId, onClose }: { productId: number; onClose: () 
     // 必填欄位被清空時不送出（保留原值）；其餘欄位清空代表「未提供」
     mutationFn: (v: Record<string, unknown>) =>
       adminApi.updateProduct(productId, Object.fromEntries(Object.entries(v).filter(
-        ([k, value]) => !(value === null && ["product_name", "neutered_target", "age_min_month"].includes(k))))),
+        ([k, value]) => !(value === null && ["product_name", "neutered_target", "environment", "age_min_month", "kcal_per_kg"].includes(k))))),
     onSuccess: saved,
     onError,
   });
   const addPackage = useMutation({
-    mutationFn: (v: { sku: string; net_weight_g: number; list_price: number }) => adminApi.addPackage(productId, v),
+    mutationFn: (v: { sku: string; unit_weight_g: number; unit_count: number; list_price?: number; price_source?: string }) =>
+      adminApi.addPackage(productId, v),
     onSuccess: (d) => { packageForm.resetFields(); saved(d); }, onError,
   });
   const updatePackage = useMutation({
@@ -285,22 +288,35 @@ function ProductEditor({ productId, onClose }: { productId: number; onClose: () 
                 <Select options={[{ value: "ANY", label: "不限" }, { value: "NEUTERED", label: "絕育專用" }]} /></Form.Item></Col>
               <Col span={6}><Form.Item name="age_min_month" label="最低月齡"><InputNumber min={0} max={400} style={{ width: "100%" }} /></Form.Item></Col>
               <Col span={6}><Form.Item name="age_max_month" label="最高月齡（空白＝無上限）"><InputNumber min={0} max={400} style={{ width: "100%" }} /></Form.Item></Col>
-              <Col span={6}><Form.Item name="weight_min_kg" label="最低成年體重"><InputNumber min={0} max={999} style={{ width: "100%" }} /></Form.Item></Col>
-              <Col span={6}><Form.Item name="weight_max_kg" label="最高成年體重"><InputNumber min={0.1} max={999} style={{ width: "100%" }} /></Form.Item></Col>
-              {(["protein_pct", "fat_pct", "fiber_pct", "ash_pct", "moisture_pct"] as const).map((f, i) => (
-                <Col span={4} key={f}><Form.Item name={f} label={["蛋白質", "脂肪", "纖維", "灰分", "水分"][i] + " %"}>
+              <Col span={6}><Form.Item name="environment" label="生活環境">
+                <Select options={[{ value: "ANY", label: "不限" }, { value: "INDOOR", label: "室內專用" }]} /></Form.Item></Col>
+              <Col span={6}><Form.Item name="model_code" label="型號代碼"><Input maxLength={12} /></Form.Item></Col>
+              {(["protein_pct", "fat_pct", "fiber_pct", "ash_pct", "moisture_pct", "nfe_pct"] as const).map((f, i) => (
+                <Col span={4} key={f}><Form.Item name={f} label={["蛋白質", "脂肪", "纖維", "灰分", "水分", "無氮抽出物"][i] + " %"}>
                   <InputNumber min={0} max={100} style={{ width: "100%" }} /></Form.Item></Col>
               ))}
-              <Col span={4}><Form.Item name="kcal_per_kg" label="kcal/kg"><InputNumber min={1} style={{ width: "100%" }} /></Form.Item></Col>
+              <Col span={6}><Form.Item name="kcal_per_kg" label="熱量 kcal/kg"><InputNumber min={1} style={{ width: "100%" }} /></Form.Item></Col>
+              <Col span={18}><Form.Item name="source_url" label="官網產品頁" rules={[{ pattern: /^https?:\/\//, message: "請輸入網址" }]}>
+                <Input /></Form.Item></Col>
             </Row>
             <Button type="primary" htmlType="submit" loading={update.isPending}>儲存產品資料</Button>
           </Form>
+
+          <Alert type="info" showIcon style={{ marginTop: 16 }}
+            message="官網資料唯讀"
+            description={<>
+              成分（含過敏原對照）、官網餵食表、產品特色與官方搭配由官網資料包載入，管理介面不提供修改，避免改寫官方內容。
+              目前：成分 {p.ingredients.length} 項、餵食表 {p.feeding_guide.length} 格、產品特色 {p.benefits.length} 項、
+              官方搭配 {p.official_pairs.length} 項{p.species === "DOG" && <>、適用體型：{formatSizes(p.sizes)}</>}。
+              <Link to={`/products/${p.product_id}`} target="_blank"> 查看產品頁</Link>
+            </>} />
 
           <Typography.Title level={5} style={{ marginTop: 24 }}>包裝規格與價格</Typography.Title>
           <Table size="small" rowKey="package_id" pagination={false} dataSource={p.packages}
             columns={[
               { title: "條碼", dataIndex: "sku" },
-              { title: "淨重", dataIndex: "net_weight_g", render: formatPackWeight },
+              { title: "規格", render: (_, k) => (k.unit_count > 1 ? `${formatPackWeight(k.unit_weight_g)} × ${k.unit_count}` : formatPackWeight(k.unit_weight_g)) },
+              { title: "價格來源", render: (_, k) => (k.price_source ? `${k.price_source}（${k.price_observed_at}）` : "–") },
               { title: "參考價格", dataIndex: "list_price", render: (price: number | null, k) => (
                 <InputNumber size="small" min={1} defaultValue={price ?? undefined} placeholder="未提供" style={{ width: 110 }}
                   onBlur={(e) => {
@@ -316,9 +332,11 @@ function ProductEditor({ productId, onClose }: { productId: number; onClose: () 
               ) },
             ]} />
           <Form form={packageForm} layout="inline" onFinish={addPackage.mutate} style={{ marginTop: 12, rowGap: 8 }}>
-            <Form.Item name="sku" rules={[{ required: true, pattern: /^\d{8,13}$/, message: "8–13 位數字條碼" }]}><Input placeholder="條碼" style={{ width: 160 }} /></Form.Item>
-            <Form.Item name="net_weight_g" rules={[{ required: true, message: "必填" }]}><InputNumber placeholder="淨重" min={1} suffix="g" /></Form.Item>
-            <Form.Item name="list_price"><InputNumber placeholder="價格（可空白）" min={1} suffix="元" /></Form.Item>
+            <Form.Item name="sku" rules={[{ required: true, pattern: /^\d{8,14}$/, message: "8–14 位數字條碼" }]}><Input placeholder="條碼" style={{ width: 150 }} /></Form.Item>
+            <Form.Item name="unit_weight_g" rules={[{ required: true, message: "必填" }]}><InputNumber placeholder="單包重量" min={1} suffix="g" style={{ width: 130 }} /></Form.Item>
+            <Form.Item name="unit_count" initialValue={1}><InputNumber placeholder="入數" min={1} max={100} prefix="×" style={{ width: 80 }} /></Form.Item>
+            <Form.Item name="list_price"><InputNumber placeholder="價格（可空白）" min={1} suffix="元" style={{ width: 140 }} /></Form.Item>
+            <Form.Item name="price_source"><Input placeholder="價格來源（預設：管理者輸入）" maxLength={30} style={{ width: 200 }} /></Form.Item>
             <Button htmlType="submit" loading={addPackage.isPending}>新增包裝</Button>
           </Form>
         </>
@@ -391,14 +409,22 @@ export function AdminProductsPage() {
       {editing !== null && <ProductEditor productId={editing} onClose={() => setEditing(null)} />}
       <Modal title="新增產品" open={creating} onCancel={() => setCreating(false)} onOk={() => createForm.submit()}
         confirmLoading={create.isPending} okText="建立" cancelText="取消">
-        <Form form={createForm} layout="vertical" onFinish={create.mutate} initialValues={{ species: "DOG", category: "DRY", age_min_month: 12 }}>
+        <Form form={createForm} layout="vertical" onFinish={create.mutate}
+          initialValues={{ species: "DOG", category: "DRY", age_min_month: 12, environment: "ANY" }}>
           <Form.Item name="rc_item_code" label="產品編號" rules={[{ required: true }, { max: 10 }]}><Input /></Form.Item>
           <Form.Item name="product_name" label="產品名稱" rules={[{ required: true }, { max: 50 }]}><Input /></Form.Item>
           <Space>
             <Form.Item name="species" label="物種"><Select style={{ width: 100 }} options={Object.entries(SPECIES).map(([value, label]) => ({ value, label }))} /></Form.Item>
             <Form.Item name="category" label="種類"><Select style={{ width: 100 }} options={Object.entries(CATEGORY).map(([value, label]) => ({ value, label }))} /></Form.Item>
             <Form.Item name="age_min_month" label="最低月齡" rules={[{ required: true }]}><InputNumber min={0} max={400} /></Form.Item>
-            <Form.Item name="kcal_per_kg" label="kcal/kg"><InputNumber min={1} /></Form.Item>
+            <Form.Item name="kcal_per_kg" label="熱量 kcal/kg" rules={[{ required: true, message: "必填（熱量公式需要）" }]}>
+              <InputNumber min={1} /></Form.Item>
+          </Space>
+          <Space>
+            <Form.Item name="environment" label="生活環境">
+              <Select style={{ width: 120 }} options={[{ value: "ANY", label: "不限" }, { value: "INDOOR", label: "室內專用" }]} /></Form.Item>
+            <Form.Item name="source_url" label="官網產品頁" rules={[{ pattern: /^https?:\/\//, message: "請輸入網址" }]}>
+              <Input style={{ width: 300 }} /></Form.Item>
           </Space>
         </Form>
       </Modal>

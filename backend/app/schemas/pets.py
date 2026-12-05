@@ -8,6 +8,7 @@ TFN = Literal["T", "F", "N"]
 Activity = Literal["LOW", "MEDIUM", "HIGH"]
 Size = Literal["XSMALL", "SMALL", "MEDIUM", "LARGE", "GIANT"]
 Bcs = Literal["UNDER", "IDEAL", "OVER"]
+Environment = Literal["INDOOR", "OUTDOOR"]
 
 
 def _not_future(value: dt.date | None, label: str):
@@ -25,6 +26,8 @@ class PetIn(BaseModel):
     neutered: TFN
     activity_level: Activity
     adult_size: Size | None = Field(None, description="成年後體型（僅犬；未滿一歲的犬推薦時必填）")
+    environment: Environment | None = Field(None, description="生活環境；未知時不推薦室內專用配方")
+    expected_adult_weight_kg: float | None = Field(None, gt=0, lt=100, description="預期成年體重（選填，犬貓皆可）")
 
     @model_validator(mode="after")
     def check(self):
@@ -41,6 +44,8 @@ class PetPatch(BaseModel):
     neutered: TFN | None = None
     activity_level: Activity | None = None
     adult_size: Size | None = None
+    environment: Environment | None = None
+    expected_adult_weight_kg: float | None = Field(None, gt=0, lt=100)
     status: Literal["ACTIVE", "DECEASED"] | None = None
 
     @model_validator(mode="after")
@@ -58,6 +63,8 @@ class ImportIn(BaseModel):
     birth_date: dt.date | None = None
     activity_level: Activity = "MEDIUM"
     adult_size: Size | None = None
+    environment: Environment | None = None
+    expected_adult_weight_kg: float | None = Field(None, gt=0, lt=100)
 
     @model_validator(mode="after")
     def check(self):
