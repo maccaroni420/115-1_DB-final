@@ -1,6 +1,6 @@
 > 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
 > 目前可用：資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、後端 API 與前端（WP4，產品頁顯示體型／包裝／產品特色／官方搭配，寵物可填生活環境與預期成年體重）；`pytest backend/tests` 全部通過。
-> 尚未完成：`gen_synthetic.py` 壓力測試資料（WP5）、併行展示腳本（WP6）、分析與效能（WP7–WP8）、備份還原（WP9）。
+> 尚未完成：併行展示腳本（WP6）、分析與效能（WP7–WP8）、備份還原（WP9）。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -88,7 +88,7 @@ Expand-Archive data.zip -DestinationPath pipeline
 | `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等（WP2） |
 | `seed_demo.py` | 建立示範帳號與少量示範寵物，並把「臺北市動物之家」設為合作收容所 |
 
-課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生（WP5），所有合成帳號的信箱都是 `…@synthetic.petfeed.test`。
+課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生，**請用另一個資料庫**（例：`petfeed_stress`，並設 `MONGO_DB=petfeed_stress`），步驟見 `docs/worklog/WP5.md`。所有合成帳號的信箱都是 `…@synthetic.petfeed.test`，MongoDB 合成事件都有 `synthetic: true`。
 
 ### 5. 啟動後端與前端
 

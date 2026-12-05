@@ -2,38 +2,42 @@
 
 # 寵物快照：推薦當下的物種、品種、月齡、活動量、絕育、成年後體型、最新體重與最新體態。
 # 最新體重與最新體態分開取：一筆紀錄可能只量體重或只評體態。
+# as_of（選用，預設現在）：以該時間點的紀錄計算，供合成資料產生「過去某天」的推薦（etl/gen_synthetic.py）。
 SNAPSHOT = """
 SELECT p.pet_id, p.pet_name, p.breed_id, b.breed_name, b.species, p.activity_level, p.neutered,
        p.adult_size, p.environment, p.expected_adult_weight_kg::float AS expected_adult_weight_kg, p.status,
-       (extract(year FROM age(current_date, p.birth_date)) * 12
-        + extract(month FROM age(current_date, p.birth_date)))::int AS age_months,
+       (extract(year FROM age(COALESCE(%(as_of)s::date, current_date), p.birth_date)) * 12
+        + extract(month FROM age(COALESCE(%(as_of)s::date, current_date), p.birth_date)))::int AS age_months,
        (SELECT r.weight_kg FROM pet_record r
          WHERE r.pet_id = p.pet_id AND r.weight_kg IS NOT NULL
+           AND r.recorded_at <= COALESCE(%(as_of)s, now())
          ORDER BY r.recorded_at DESC LIMIT 1) AS weight_kg,
        (SELECT r.bcs FROM pet_record r
          WHERE r.pet_id = p.pet_id AND r.bcs IS NOT NULL
+           AND r.recorded_at <= COALESCE(%(as_of)s, now())
          ORDER BY r.recorded_at DESC LIMIT 1) AS bcs
   FROM pet p
   JOIN breed b ON b.breed_id = p.breed_id
- WHERE p.pet_id = %s
+ WHERE p.pet_id = %(pet_id)s
 """
 
 
-def snapshot(conn, pet_id):
-    return conn.execute(SNAPSHOT, (pet_id,)).fetchone()
+def snapshot(conn, pet_id, as_of=None):
+    return conn.execute(SNAPSHOT, {"pet_id": pet_id, "as_of": as_of}).fetchone()
 
 
-def active_conditions(conn, pet_id):
+def active_conditions(conn, pet_id, as_of=None):
     return conn.execute(
         """
         SELECT c.condition_id, c.condition_code, c.condition_name, c.category, c.allergen_group,
                c.vet_referral
           FROM pet_condition pc
           JOIN condition c ON c.condition_id = pc.condition_id
-         WHERE pc.pet_id = %s AND pc.status = 'ACTIVE'
+         WHERE pc.pet_id = %(pet_id)s AND pc.status = 'ACTIVE'
+           AND (%(as_of)s::date IS NULL OR pc.since_date <= %(as_of)s::date)
          ORDER BY c.condition_id
         """,
-        (pet_id,),
+        {"pet_id": pet_id, "as_of": as_of},
     ).fetchall()
 
 
@@ -64,9 +68,13 @@ SELECT p.product_id, p.rc_item_code, p.product_name, p.category, p.kcal_per_kg::
        EXISTS (SELECT 1 FROM product_breed pb
                 WHERE pb.product_id = p.product_id AND pb.breed_id = %(breed_id)s) AS breed_match,
        EXISTS (SELECT 1 FROM diet_record d
-                WHERE d.pet_id = %(pet_id)s AND d.product_id = p.product_id AND d.end_date IS NULL) AS is_current,
+                WHERE d.pet_id = %(pet_id)s AND d.product_id = p.product_id
+                  AND CASE WHEN %(as_of)s::date IS NULL THEN d.end_date IS NULL
+                           ELSE d.start_date <= %(as_of)s::date
+                                AND (d.end_date IS NULL OR d.end_date > %(as_of)s::date) END) AS is_current,
        (SELECT min(f.acceptance) FROM feedback f
-         WHERE f.product_id = p.product_id AND f.pet_id = %(pet_id)s) AS own_acceptance
+         WHERE f.product_id = p.product_id AND f.pet_id = %(pet_id)s
+           AND (%(as_of)s::date IS NULL OR f.feedback_date <= %(as_of)s::date)) AS own_acceptance
   FROM product p
  WHERE p.status = 'ON_SALE'
    AND p.species = %(species)s
@@ -82,7 +90,7 @@ SELECT p.product_id, p.rc_item_code, p.product_name, p.category, p.kcal_per_kg::
 
 
 def candidates(conn, params):
-    return conn.execute(CANDIDATES, params).fetchall()
+    return conn.execute(CANDIDATES, {"as_of": None, **params}).fetchall()
 
 
 def feeding_guides(conn, product_ids):
@@ -147,16 +155,16 @@ def weight_history(conn, pet_id, since_days, until=None):
 
 # ---------------------------------------------------------------- 寫入與查詢紀錄
 
-def insert(conn, *, pet_id, requested_by, budget, preferred_category, snap, outcome, model_version):
+def insert(conn, *, pet_id, requested_by, budget, preferred_category, snap, outcome, model_version, as_of=None):
     return conn.execute(
         """
-        INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category, weight_kg_used,
+        INSERT INTO recommendation (pet_id, requested_by, rec_time, budget, preferred_category, weight_kg_used,
                                     age_month_used, activity_level_used, neutered_used, bcs_used,
                                     adult_size_used, outcome, model_version)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, COALESCE(%s, now()), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING rec_id
         """,
-        (pet_id, requested_by, budget, preferred_category, snap["weight_kg"], snap["age_months"],
+        (pet_id, requested_by, as_of, budget, preferred_category, snap["weight_kg"], snap["age_months"],
          snap["activity_level"], snap["neutered"], snap["bcs"], snap["size_used"], outcome, model_version),
     ).fetchone()["rec_id"]
 

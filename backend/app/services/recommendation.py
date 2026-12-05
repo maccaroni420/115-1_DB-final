@@ -316,12 +316,12 @@ def warnings_for(conn, rec, conditions):
 
 # ---------------------------------------------------------------- 推薦流程
 
-def _prepare(account, pet_id):
+def _prepare(account, pet_id, as_of=None):
     """① 資料收集與 ② 驗證：回傳（快照, 進行中的狀況）。"""
     with transaction(IsolationLevel.REPEATABLE_READ) as conn:
         pet_service._authorize(conn, account, pet_id)
-        snap = repo.snapshot(conn, pet_id)
-        conditions = repo.active_conditions(conn, pet_id)
+        snap = repo.snapshot(conn, pet_id, as_of)
+        conditions = repo.active_conditions(conn, pet_id, as_of)
         missing = []
         if snap["weight_kg"] is None:
             missing.append("weight")
@@ -338,7 +338,7 @@ def _prepare(account, pet_id):
             return snap, conditions, None
         candidates = repo.candidates(conn, {
             "pet_id": pet_id, "species": snap["species"], "breed_id": snap["breed_id"],
-            "age_months": snap["age_months"], "neutered": snap["neutered"],
+            "age_months": snap["age_months"], "neutered": snap["neutered"], "as_of": as_of,
         })
         ids = [c["product_id"] for c in candidates]
         guides = repo.feeding_guides(conn, ids) if ids else []
@@ -346,9 +346,12 @@ def _prepare(account, pet_id):
         return snap, conditions, (candidates, guides, prices)
 
 
-def create(account, pet_id, *, budget=None, preferred_category=None, use_llm=True):
-    """執行一次推薦並寫入紀錄。回傳 (rec_id, 排除統計)。"""
-    snap, conditions, data = _prepare(account, pet_id)
+def create(account, pet_id, *, budget=None, preferred_category=None, use_llm=True, as_of=None):
+    """執行一次推薦並寫入紀錄。回傳 (rec_id, 排除統計)。
+
+    as_of 只給合成資料產生器（etl/gen_synthetic.py）使用：以過去某個時間點的紀錄推薦，
+    rec_time 記為該時間點。API 一律不帶（= 現在）。"""
+    snap, conditions, data = _prepare(account, pet_id, as_of)
 
     # ③ 安全檢查：轉介獸醫時不推薦任何飼料
     if data is None:
@@ -367,7 +370,7 @@ def create(account, pet_id, *, budget=None, preferred_category=None, use_llm=Tru
         pet_service._authorize(conn, account, pet_id)  # 計算期間寵物可能已被移轉或刪除
         rec_id = repo.insert(conn, pet_id=pet_id, requested_by=account["account_id"], budget=budget,
                              preferred_category=preferred_category, snap=snap, outcome=outcome,
-                             model_version=version)
+                             model_version=version, as_of=as_of)
         repo.insert_conditions(conn, rec_id, [c["condition_id"] for c in conditions])
         repo.insert_items(conn, rec_id, top)
     return rec_id, excluded
