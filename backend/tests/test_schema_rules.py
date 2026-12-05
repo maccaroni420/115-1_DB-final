@@ -1,4 +1,4 @@
-"""資料庫規則（26 張表版本新增）：寵物建檔、成年體型、移轉與申請、推薦結果、飼料總結。"""
+"""資料庫規則（trigger）：寵物建檔、成年體型、移轉與申請、推薦結果、飼料總結、v4 產品關聯。"""
 import pytest
 from psycopg import errors
 
@@ -89,10 +89,10 @@ def test_recommendation_requester_must_manage_pet(conn, seed):
 
 
 def test_recommendation_item_species_must_match(conn, seed):
-    cat_product = one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-                            " VALUES ('C1', '貓糧', 'CAT', 'DRY', 0) RETURNING product_id")
+    cat_product = one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
+                            " kcal_per_kg) VALUES ('C1', '貓糧', 'CAT', 'DRY', 0, 3900) RETURNING product_id")
     violates(conn, errors.CheckViolation, "trg_rec_item_species",
-             "INSERT INTO recommendation_item VALUES (%s, %s, 2, 50, 'x', 'R')", (seed["rec"], cat_product))
+             "INSERT INTO recommendation_item VALUES (%s, %s, 2, 50, 'GUIDE', 'x', 'R')", (seed["rec"], cat_product))
 
 
 def deferred_violation(conn, sql, params=None):
@@ -111,7 +111,7 @@ def test_outcome_must_match_item_count(conn, seed):
     # 同一個交易中先寫推薦、再寫項目：COMMIT 時才檢查，所以合法
     with conn.transaction():
         rec = one(conn, REC_SQL, (seed["owned_pet"], seed["user"], "OK"))
-        conn.execute("INSERT INTO recommendation_item VALUES (%s, %s, 1, 80, 'x', 'R')", (rec, seed["product"]))
+        conn.execute("INSERT INTO recommendation_item VALUES (%s, %s, 1, 80, 'GUIDE', 'x', 'R')", (rec, seed["product"]))
         conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
@@ -139,8 +139,8 @@ def test_summary_pet_rules_and_cascade(conn, seed):
     other_rec = one(conn, REC_SQL, (seed["owned_pet"], seed["user"], "NO_MATCH"))
     violates(conn, errors.CheckViolation, "trg_summary_pet_rules", GSP_SQL, (summary, seed["shelter_pet"], other_rec, None))
     # 採用的產品必須是該推薦的項目（複合外部鍵）
-    other = one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-                      " VALUES ('X9', '未被推薦', 'DOG', 'DRY', 0) RETURNING product_id")
+    other = one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
+                      " kcal_per_kg) VALUES ('X9', '未被推薦', 'DOG', 'DRY', 0, 3500) RETURNING product_id")
     violates(conn, errors.ForeignKeyViolation, "fk_gsp_rec_item", GSP_SQL, (summary, seed["shelter_pet"], seed["rec"], other))
     violates(conn, errors.CheckViolation, "ck_gsp_product_needs_rec", GSP_SQL, (summary, seed["shelter_pet"], None, seed["product"]))
     conn.execute(GSP_SQL, (summary, seed["shelter_pet"], seed["rec"], seed["product"]))
@@ -150,3 +150,40 @@ def test_summary_pet_rules_and_cascade(conn, seed):
             conn.execute("DELETE FROM recommendation WHERE rec_id = %s", (seed["rec"],))
     conn.execute("DELETE FROM group_summary WHERE summary_id = %s", (summary,))
     assert one(conn, "SELECT count(*) FROM group_summary_pet") == 0
+
+
+# ---------------------------------------------------------------- v4 產品關聯
+
+def _cat_product(conn, code="C7", category="WET"):
+    return one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
+                     " kcal_per_kg) VALUES (%s, '貓產品', 'CAT', %s, 0, 1000) RETURNING product_id", (code, category))
+
+
+def test_product_size_only_for_dog_products(conn, seed):
+    cat = _cat_product(conn)
+    violates(conn, errors.CheckViolation, "trg_product_size_species",
+             "INSERT INTO product_size (product_id, adult_size) VALUES (%s, 'SMALL')", (cat,))
+
+
+def test_product_pair_same_species_different_category(conn, seed):
+    cat = _cat_product(conn)
+    violates(conn, errors.CheckViolation, "trg_product_pair_rules",       # 物種不同
+             "INSERT INTO product_pair VALUES (%s, %s, 'BEST_MATCH')", (seed["product"], cat))
+    dry = one(conn, "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month,"
+                    " kcal_per_kg) VALUES ('3003', '另一款乾糧', 'DOG', 'DRY', 12, 3700) RETURNING product_id")
+    violates(conn, errors.CheckViolation, "trg_product_pair_rules",       # 同為乾糧
+             "INSERT INTO product_pair VALUES (%s, %s, 'BEST_MATCH')", (seed["product"], dry))
+    violates(conn, errors.CheckViolation, "trg_product_pair_rules",       # 自己搭配自己（同種類）
+             "INSERT INTO product_pair VALUES (%s, %s, 'BEST_MATCH')", (dry, dry))
+
+
+def test_product_breed_species_must_match(conn, seed):
+    violates(conn, errors.CheckViolation, "trg_product_breed_species",
+             "INSERT INTO product_breed VALUES (%s, %s)", (seed["product"], seed["cat_breed"]))
+
+
+def test_product_species_locked_once_linked(conn, seed):
+    violates(conn, errors.CheckViolation, "trg_product_species_locked",
+             "UPDATE product SET species = 'CAT' WHERE product_id = %s", (seed["product"],))
+    lone = _cat_product(conn, "C8", "DRY")                                  # 沒有任何關聯 -> 可以改
+    conn.execute("UPDATE product SET species = 'DOG' WHERE product_id = %s", (lone,))

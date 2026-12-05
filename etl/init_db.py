@@ -9,6 +9,22 @@ import argparse
 
 from common import APP_DIR, DATABASE_URL, connect
 
+DDL_DIR = APP_DIR / "db" / "ddl"
+
+
+def apply_ddl(conn, *, reset=False, no_indexes=False, verbose=False):
+    """在 autocommit 連線上套用 DDL；reset=True 時先刪除整個 public schema。"""
+    files = sorted(DDL_DIR.glob("*.sql"))
+    if no_indexes:
+        files = [f for f in files if not f.name.startswith("04")]
+    if reset:
+        conn.execute("DROP SCHEMA public CASCADE")
+        conn.execute("CREATE SCHEMA public")
+    for f in files:
+        conn.execute(f.read_text(encoding="utf-8"))
+        if verbose:
+            print(f"已套用 {f.name}")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -16,17 +32,8 @@ def main():
     ap.add_argument("--no-indexes", action="store_true")
     args = ap.parse_args()
 
-    files = sorted((APP_DIR / "db" / "ddl").glob("*.sql"))
-    if args.no_indexes:
-        files = [f for f in files if not f.name.startswith("04")]
-
     with connect(autocommit=True) as conn:
-        if args.reset:
-            conn.execute("DROP SCHEMA public CASCADE")
-            conn.execute("CREATE SCHEMA public")
-        for f in files:
-            conn.execute(f.read_text(encoding="utf-8"))
-            print(f"已套用 {f.name}")
+        apply_ddl(conn, reset=args.reset, no_indexes=args.no_indexes, verbose=True)
     print(f"完成：{DATABASE_URL.rsplit('@', 1)[-1]}")
 
 

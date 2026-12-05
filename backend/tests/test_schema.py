@@ -19,13 +19,13 @@ def violates(conn, exc, constraint, sql, params=None):
 
 # ---------------------------------------------------------------- 基本結構
 
-def test_has_26_tables(conn):
+def test_has_30_tables(conn):
     n = one(
         conn,
         "SELECT count(*) FROM information_schema.tables"
         " WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
     )
-    assert n == 26
+    assert n == 30
 
 
 def test_seed_is_valid(seed):
@@ -71,7 +71,8 @@ CHECK_CASES = [
      "UPDATE shelter_animal SET sterilization = 'Y' WHERE animal_id = 1001"),
     ("ck_animal_bacterin", "UPDATE shelter_animal SET bacterin = 'Y' WHERE animal_id = 1001"),
     ("ck_animal_status", "UPDATE shelter_animal SET status = 'LOST' WHERE animal_id = 1001"),
-    ("ck_breed_species", "INSERT INTO breed (species, breed_name) VALUES ('PIG', '迷你豬')"),
+    ("ck_breed_species", "INSERT INTO breed (breed_code, species, breed_name) VALUES ('pig', 'PIG', '迷你豬')"),
+    ("ck_breed_code", "INSERT INTO breed (breed_code, species, breed_name) VALUES ('Shiba Inu', 'DOG', '柴犬')"),
     ("ck_condition_category",
      "INSERT INTO condition (condition_code, condition_name, category) VALUES ('x', 'x', 'OTHER')"),
     ("ck_condition_allergen_group",
@@ -105,15 +106,17 @@ CHECK_CASES = [
     ("ck_summary_budget",
      "INSERT INTO group_summary (scope, owner_id, requested_by, budget, summary_text, model_version)"
      " VALUES ('HOUSEHOLD', {user}, {user}, 0, 'x', 'v1')"),
-    ("ck_ingredient_allergen_group",
-     "INSERT INTO ingredient (ingredient_name, allergen_group) VALUES ('花生', 'PEANUT')"),
+    ("ck_ingallergen_group",
+     "INSERT INTO ingredient_allergen VALUES ({ingredient}, 'PEANUT')"),
     ("ck_product_species",
-     "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-     " VALUES ('8888', '迷你豬飼料', 'PIG', 'DRY', 0)"),
+     "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+     " VALUES ('8888', '迷你豬飼料', 'PIG', 'DRY', 0, 3500)"),
+    ("ck_product_environment", "UPDATE product SET environment = 'BARN' WHERE product_id = {product}"),
+    ("ck_product_size_value", "UPDATE product_size SET adult_size = 'HUGE'"),
+    ("ck_benefit_seq", "UPDATE product_benefit SET seq_no = 0"),
+    ("ck_pair_kind", "UPDATE product_pair SET kind = 'ALTERNATIVE'"),
     ("ck_product_category", "UPDATE product SET category = 'RAW' WHERE product_id = {product}"),
     ("ck_product_age", "UPDATE product SET age_max_month = 6 WHERE product_id = {product}"),
-    ("ck_product_weight",
-     "UPDATE product SET weight_min_kg = 25, weight_max_kg = 10 WHERE product_id = {product}"),
     ("ck_product_neutered_target",
      "UPDATE product SET neutered_target = 'INTACT' WHERE product_id = {product}"),
     ("ck_product_nutrition", "UPDATE product SET protein_pct = 120 WHERE product_id = {product}"),
@@ -121,14 +124,23 @@ CHECK_CASES = [
     ("ck_product_status", "UPDATE product SET status = 'DELETED' WHERE product_id = {product}"),
     ("ck_product_ingredient_seq",
      "UPDATE product_ingredient SET seq_no = 0 WHERE product_id = {product}"),
-    ("ck_package_weight", "UPDATE product_package SET net_weight_g = 0"),
+    ("ck_package_unit", "UPDATE product_package SET unit_weight_g = 0"),
+    ("ck_package_unit", "UPDATE product_package SET unit_count = 0"),
     ("ck_package_price", "UPDATE product_package SET list_price = -1"),
+    ("ck_package_basis", "UPDATE product_package SET price_basis = 'GUESS'"),
+    ("ck_package_price_fields", "UPDATE product_package SET price_source = NULL"),
     ("ck_package_status", "UPDATE product_package SET status = 'GONE'"),
     ("ck_guide_no", "UPDATE feeding_guide SET guide_no = 0"),
-    ("ck_guide_weight", "UPDATE feeding_guide SET body_weight_kg = 0"),
+    ("ck_guide_mode", "UPDATE feeding_guide SET feed_mode = 'RAW'"),
+    ("ck_guide_body_cond", "UPDATE feeding_guide SET body_condition = 'THIN'"),
     ("ck_guide_activity", "UPDATE feeding_guide SET activity_level = 'MAX'"),
-    ("ck_guide_age", "UPDATE feeding_guide SET age_month = -1"),
-    ("ck_guide_grams", "UPDATE feeding_guide SET daily_grams = 0"),
+    ("ck_guide_ranges", "UPDATE feeding_guide SET body_weight_kg_min = 0"),
+    ("ck_guide_ranges", "UPDATE feeding_guide SET body_weight_kg_max = 5"),          # 上限小於下限
+    ("ck_guide_ranges", "UPDATE feeding_guide SET dry_g_max = 100"),                 # 上限小於下限
+    ("ck_guide_ranges", "UPDATE feeding_guide SET age_month_max = 3"),               # 有上限沒下限
+    ("ck_guide_mode_portion", "UPDATE feeding_guide SET dry_g_min = NULL, dry_g_max = NULL"),
+    ("ck_guide_mode_portion", "UPDATE feeding_guide SET wet_pouch = 1"),             # DRY_ONLY 卻有濕糧
+    ("ck_guide_has_dimension", "UPDATE feeding_guide SET body_weight_kg_min = NULL"),
     ("ck_pet_sex", "UPDATE pet SET sex = 'X' WHERE pet_id = {owned_pet}"),
     ("ck_pet_neutered", "UPDATE pet SET neutered = 'Y' WHERE pet_id = {owned_pet}"),
     ("ck_pet_activity", "UPDATE pet SET activity_level = 'NA' WHERE pet_id = {owned_pet}"),
@@ -173,21 +185,22 @@ UNIQUE_CASES = [
     ("uq_account_email",
      "INSERT INTO account (name, email, password_hash, role, status)"
      " VALUES ('dup', 'user1@example.com', 'x', 'USER', 'ACTIVE')"),
-    ("uq_breed_species_name", "INSERT INTO breed (species, breed_name) VALUES ('DOG', '米克斯犬')"),
+    ("uq_breed_species_name",
+     "INSERT INTO breed (breed_code, species, breed_name) VALUES ('mixed_dog2', 'DOG', '米克斯犬')"),
+    ("uq_breed_code", "INSERT INTO breed (breed_code, species, breed_name) VALUES ('mixed_dog', 'DOG', '混種狗')"),
     ("uq_condition_name",
      "INSERT INTO condition (condition_code, condition_name, category) VALUES ('new_code', '消化系統敏感', 'HEALTH')"),
     ("uq_condition_code",
      "INSERT INTO condition (condition_code, condition_name, category) VALUES ('digestive_support', '新名稱', 'HEALTH')"),
     ("uq_ingredient_name", "INSERT INTO ingredient (ingredient_name) VALUES ('脫水禽肉蛋白')"),
     ("uq_product_rc_item_code",
-     "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-     " VALUES ('3001', '重複', 'DOG', 'DRY', 0)"),
+     "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+     " VALUES ('3001', '重複', 'DOG', 'DRY', 0, 3500)"),
     ("uq_package_sku",
-     "INSERT INTO product_package (product_id, sku, net_weight_g, list_price)"
-     " VALUES ({product}, '3182550402125', 8000, 2200)"),
-    ("uq_guide_row",  # activity_level / age_month 以預設 NA / 0 參與唯一性
-     "INSERT INTO feeding_guide (product_id, guide_no, body_weight_kg, daily_grams)"
-     " VALUES ({product}, 2, 10, 160)"),
+     "INSERT INTO product_package (product_id, sku, unit_weight_g) VALUES ({product}, '3182550402125', 8000)"),
+    ("feeding_guide_pkey",  # 內容重複不由 DB 檢查（見 02_constraints.sql），但 guide_no 不可重複
+     "INSERT INTO feeding_guide (product_id, guide_no, feed_mode, body_weight_kg_min, dry_g_min)"
+     " VALUES ({product}, 1, 'DRY_ONLY', 20, 260)"),
     ("uq_pet_source_animal",
      "INSERT INTO pet (breed_id, shelter_id, source_animal_id, pet_name, sex, birth_date,"
      " neutered, activity_level) VALUES ({dog_breed}, 49, 1001, '重複建檔', 'M',"
@@ -213,12 +226,12 @@ def test_ingredient_seq_unique_per_product(conn, seed):
 def test_rec_item_rank_unique_per_recommendation(conn, seed):
     p2 = one(
         conn,
-        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-        " VALUES ('3002', '大型成犬', 'DOG', 'DRY', 15) RETURNING product_id",
+        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+        " VALUES ('3002', '大型成犬', 'DOG', 'DRY', 15, 3700) RETURNING product_id",
     )
     violates(conn, errors.UniqueViolation, "uq_rec_item_rank",
-             "INSERT INTO recommendation_item VALUES (%s, %s, 1, 200, 'x', 'R')", (seed["rec"], p2))
-    conn.execute("INSERT INTO recommendation_item VALUES (%s, %s, 2, 200, 'x', 'R')", (seed["rec"], p2))
+             "INSERT INTO recommendation_item VALUES (%s, %s, 1, 200, 'GUIDE', 'x', 'R')", (seed["rec"], p2))
+    conn.execute("INSERT INTO recommendation_item VALUES (%s, %s, 2, 200, 'FORMULA', 'x', 'R')", (seed["rec"], p2))
 
 
 # ---------------------------------------------------------------- 部分唯一索引
@@ -357,14 +370,20 @@ def test_delete_recommendation_cascades_items_and_conditions(conn, seed):
 def test_delete_product_cascades_only_dependent_tables(conn, seed):
     p = one(
         conn,
-        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-        " VALUES ('9999', '測試產品', 'DOG', 'WET', 0) RETURNING product_id",
+        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+        " VALUES ('9999', '測試產品', 'DOG', 'WET', 0, 900) RETURNING product_id",
     )
+    conn.execute("INSERT INTO product_size (product_id, adult_size) VALUES (%s, 'SMALL')", (p,))
+    conn.execute("INSERT INTO product_benefit VALUES (%s, 1, 'x', 'y')", (p,))
+    conn.execute("INSERT INTO product_pair (product_id, partner_product_id, kind) VALUES (%s, %s, 'BEST_MATCH')",
+                 (seed["product"], p))
     conn.execute("INSERT INTO product_breed VALUES (%s, %s)", (p, seed["dog_breed"]))
     conn.execute("INSERT INTO product_condition VALUES (%s, %s, 'x')", (p, seed["cond_need"]))
     conn.execute("INSERT INTO product_ingredient VALUES (%s, %s, 1)", (p, seed["ingredient"]))
-    conn.execute("INSERT INTO feeding_guide (product_id, guide_no, body_weight_kg, daily_grams)"
-                 " VALUES (%s, 1, 5, 80)", (p,))
+    conn.execute("INSERT INTO feeding_guide (product_id, guide_no, feed_mode, body_weight_kg_min, wet_pouch)"
+                 " VALUES (%s, 1, 'WET_ONLY', 5, 1.5)", (p,))
     conn.execute("DELETE FROM product WHERE product_id = %s", (p,))
-    for table in ("product_breed", "product_condition", "product_ingredient", "feeding_guide"):
+    assert one(conn, "SELECT count(*) FROM product_pair WHERE partner_product_id = %s", (p,)) == 0
+    for table in ("product_breed", "product_condition", "product_ingredient", "feeding_guide",
+                  "product_size", "product_benefit"):
         assert one(conn, f"SELECT count(*) FROM {table} WHERE product_id = %s", (p,)) == 0

@@ -1,4 +1,10 @@
-"""WP2：政府資料同步（etl/gov_sync.py）的測試，使用假資料，不呼叫外部 API。"""
+"""WP2：政府資料同步（etl/gov_sync.py）的測試，使用假資料，不呼叫外部 API。
+
+正規化規則與資料管線 pipeline/clean_shelter.py 一致（test_parity_with_pipeline 驗證）。
+"""
+import csv
+import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,12 +51,39 @@ def test_normalize_trims_and_maps_fields():
     assert animal["variety"] == "混種犬"            # 去除尾端空白
     assert animal["foundplace"] is None             # 空字串 -> NULL
     assert animal["open_date"].isoformat() == "2026-10-28"
-    assert animal["source_updated_at"].date().isoformat() == "2026-11-16"
+    assert animal["closed_date"] is None             # 2999-12-31 表示尚未結案
+    assert animal["source_updated_at"].isoformat() == "2026-11-16T00:00:00+08:00"   # 臺灣時間
 
 
 def test_normalize_falls_back_when_update_time_missing():
     _, _, animal = gov_sync.normalize(raw(1, animal_update=""))
     assert animal["source_updated_at"].date().isoformat() == "2026-10-28"
+    notes = gov_sync.Counter()
+    _, _, animal = gov_sync.normalize(raw(1, animal_update="", animal_createtime="", animal_opendate="2026/10/01"),
+                                      notes)
+    assert animal["source_updated_at"].date().isoformat() == "2026-10-01"
+    assert notes == {"animal_update 空白，改用 animal_opendate": 1}
+
+
+def test_normalize_never_uses_export_date():
+    """cDate 是匯出時間，不能當來源異動時間。"""
+    with pytest.raises(gov_sync.RowError):
+        gov_sync.normalize(raw(1, animal_update="", animal_createtime="", animal_opendate=""))
+
+
+@pytest.mark.parametrize("field,value,col,expected", [
+    ("animal_sex", "X", "sex", "N"), ("animal_sex", "", "sex", "N"),
+    ("animal_sterilization", "?", "sterilization", "N"), ("animal_bacterin", "", "bacterin", "N"),
+    ("animal_age", "OLD", "age", None),
+])
+def test_normalize_unknown_codes_become_unknown(field, value, col, expected):
+    notes = gov_sync.Counter()
+    assert gov_sync.normalize(raw(1, **{field: value}), notes)[2][col] == expected
+    assert sum(notes.values()) == 1
+
+
+def test_normalize_bad_date_is_null():
+    assert gov_sync.normalize(raw(1, animal_opendate="115/10/28x"))[2]["open_date"] is None
 
 
 def test_normalize_empty_age_is_null():
@@ -58,9 +91,8 @@ def test_normalize_empty_age_is_null():
 
 
 @pytest.mark.parametrize("field,value", [
-    ("animal_sex", "X"), ("animal_bodytype", "HUGE"), ("animal_status", "LOST"),
-    ("animal_subid", ""), ("animal_kind", ""), ("animal_id", "abc"),
-    ("animal_opendate", "115/10/28x"),
+    ("animal_bodytype", "HUGE"), ("animal_status", "LOST"), ("animal_subid", ""),
+    ("animal_kind", ""), ("animal_id", "abc"), ("animal_shelter_pkid", ""),
 ])
 def test_normalize_rejects_bad_rows(field, value):
     with pytest.raises(gov_sync.RowError):
@@ -112,20 +144,32 @@ def test_sync_marks_delisted_animals(db):
 
 def test_sync_skips_non_dog_cat_and_balances_counts(db):
     sync_id = gov_sync.run_sync(db, raw_rows=[raw(1), raw(2, animal_kind="貓"), raw(3, animal_kind="鳥"),
-                                              raw(4, animal_kind="其他"), raw(5, animal_sex="X")])
+                                              raw(4, animal_kind="其他"), raw(5, animal_bodytype="HUGE")])
     assert db.execute("SELECT rows_fetched, rows_upserted, rows_skipped, error_count FROM sync_log"
                       " WHERE sync_id = %s", (sync_id,)).fetchone() == (5, 2, 2, 1)
     assert one(db, "SELECT count(*) FROM shelter_animal") == 2
 
 
 def test_duplicate_animal_in_batch_is_an_error(db):
+    """同一批出現兩次：保留來源時間較新者（相同時取後者），並記一筆錯誤。"""
     sync_id = gov_sync.run_sync(db, raw_rows=[raw(1), raw(1, animal_colour="白色")])
     assert db.execute("SELECT rows_fetched, rows_upserted, error_count FROM sync_log WHERE sync_id = %s",
                       (sync_id,)).fetchone() == (2, 1, 1)
+    assert one(db, "SELECT colour FROM shelter_animal") == "白色"
+    gov_sync.run_sync(db, raw_rows=[raw(2, animal_update="2026/11/20"), raw(2, animal_colour="舊", animal_update="2026/11/01")])
+    assert one(db, "SELECT colour FROM shelter_animal WHERE animal_id = 2") == "黑色"
+
+
+def test_unknown_sex_is_kept_and_noted(db):
+    sync_id = gov_sync.run_sync(db, raw_rows=[raw(1, animal_sex="X")])
+    log = db.execute("SELECT status, error_count, error_message FROM sync_log WHERE sync_id = %s",
+                     (sync_id,)).fetchone()
+    assert log[:2] == ("SUCCESS", 0) and "sex 不在值域，視為未知×1" in log[2]
+    assert one(db, "SELECT sex FROM shelter_animal") == "N"
 
 
 def test_sync_partial_when_some_rows_invalid(db):
-    sync_id = gov_sync.run_sync(db, raw_rows=[raw(1), raw(2, animal_sex="X")])
+    sync_id = gov_sync.run_sync(db, raw_rows=[raw(1), raw(2, animal_status="LOST")])
     log = db.execute("SELECT status, rows_fetched, rows_upserted, error_count, error_message"
                      " FROM sync_log WHERE sync_id = %s", (sync_id,)).fetchone()
     assert log[:4] == ("PARTIAL", 2, 1, 1) and "animal_id=2" in log[4]
@@ -156,3 +200,47 @@ def test_concurrent_sync_is_rejected(db):
     # 鎖釋放後即可執行
     gov_sync.run_sync(db, raw_rows=[raw(1)])
     assert one(db, "SELECT count(*) FROM sync_log") == 1
+
+
+# ---------------------------------------------------------------- 與資料管線一致
+
+RAW_SHELTER = Path(__file__).resolve().parents[2] / "pipeline" / "data" / "raw" / "shelter"
+CLEAN_ANIMALS = RAW_SHELTER.parents[1] / "clean" / "shelter_animal.csv"
+
+
+@pytest.mark.skipif(not (RAW_SHELTER.is_dir() and CLEAN_ANIMALS.exists()),
+                    reason="本機沒有資料包（pipeline/data/raw/shelter、pipeline/data/clean）")
+def test_parity_with_pipeline():
+    """用管線的同一份原始快照跑 prepare()，結果須與 clean/shelter_animal.csv 逐欄相同。"""
+    files = sorted(RAW_SHELTER.glob("page_*.json"))
+    rows = []
+    for f in files:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        rows.extend(data)
+    _, _, animals, errors, _, _, _ = gov_sync.prepare(rows)
+    with open(CLEAN_ANIMALS, encoding="utf-8-sig", newline="") as f:
+        expected = {int(r["animal_id"]): r for r in csv.DictReader(f)}
+    assert not errors
+    assert {a["animal_id"] for a in animals} == set(expected)
+
+    def text(v):
+        if v is None:
+            return ""
+        if hasattr(v, "hour"):
+            return v.strftime("%Y-%m-%d %H:%M:%S")
+        if hasattr(v, "isoformat"):
+            return v.isoformat()
+        return str(v)
+
+    diffs = []
+    for a in animals:
+        e = expected[a["animal_id"]]
+        for col in ("animal_subid", "shelter_id", "kind", "variety", "sex", "bodytype", "colour", "age",
+                    "sterilization", "bacterin", "status", "source_updated_at"):
+            want = e[col]
+            got = text(a[col])
+            if col == "source_updated_at":
+                want = want[:19]
+            if got != want:
+                diffs.append((a["animal_id"], col, got, want))
+    assert diffs[:5] == []

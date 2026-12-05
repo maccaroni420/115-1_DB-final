@@ -1,0 +1,41 @@
+{
+ "_note": "展示用寵物（虛構，非真實個人資料）。shelter 寵物由員工為合作收容所的政府資料動物建檔（kind／age 用來挑選尚未建檔的動物）；owner 寵物屬於示範飼主。age_months 與 days_ago 以執行當天為準換算成日期。records 為 [幾天前, 體重 kg, 體態]；diets 的 product 為官網產品代碼（rc_item_code），找不到時改記 food_name。",
+ "pets": [
+  {"name": "小黑", "shelter": "臺北市動物之家", "kind": "狗", "age": "ADULT", "breed": "mixed_dog", "age_months": 36, "neutered": "T", "activity": "MEDIUM", "adult_size": "MEDIUM", "environment": "OUTDOOR",
+   "records": [[45, 15.0, "IDEAL"], [14, 15.2, "IDEAL"], [2, 15.4, "IDEAL"]],
+   "diets": [{"food_name": "收容所統一飼料（成犬）", "days_ago": 120, "grams": 250}]},
+  {"name": "阿福", "shelter": "臺北市動物之家", "kind": "狗", "age": "CHILD", "breed": "mixed_dog", "age_months": 4, "neutered": "F", "activity": "HIGH", "adult_size": "MEDIUM", "expected_adult_weight_kg": 16,
+   "records": [[30, 5.6, "IDEAL"], [3, 7.0, "IDEAL"]]},
+  {"name": "豆豆", "shelter": "臺北市動物之家", "kind": "狗", "age": "ADULT", "breed": "mixed_dog", "age_months": 120, "neutered": "T", "activity": "LOW", "adult_size": "SMALL",
+   "records": [[60, 8.2, "OVER"], [5, 8.5, "OVER"]], "conditions": ["weight_management"]},
+  {"name": "皮皮", "shelter": "臺北市動物之家", "kind": "狗", "age": "ADULT", "breed": "mixed_dog", "age_months": 48, "neutered": "T", "activity": "MEDIUM", "adult_size": "SMALL",
+   "records": [[20, 9.8, "IDEAL"], [1, 10.0, "IDEAL"]], "conditions": ["allergy_poultry", "skin_and_coat_support"]},
+  {"name": "小白", "shelter": "臺北市動物之家", "kind": "狗", "age": "ADULT", "breed": "mixed_dog", "age_months": 24, "neutered": "T", "activity": "MEDIUM", "adult_size": "MEDIUM",
+   "records": [[25, 12.0, "IDEAL"], [1, 10.5, "UNDER"]], "conditions": ["digestive_support"]},
+  {"name": "新來的", "shelter": "臺北市動物之家", "kind": "狗", "age": "ADULT", "breed": "mixed_dog", "age_months": 18, "neutered": "N", "activity": "MEDIUM"},
+  {"name": "花花", "shelter": "臺北市動物之家", "kind": "貓", "age": "ADULT", "breed": "mixed_cat", "age_months": 30, "neutered": "T", "activity": "MEDIUM", "environment": "INDOOR",
+   "records": [[40, 4.0, "IDEAL"], [6, 4.1, "IDEAL"]]},
+  {"name": "咪咪", "shelter": "臺北市動物之家", "kind": "貓", "age": "CHILD", "breed": "mixed_cat", "age_months": 3, "neutered": "F", "activity": "HIGH", "expected_adult_weight_kg": 4,
+   "records": [[2, 1.2, "IDEAL"]]},
+  {"name": "胖虎", "shelter": "臺北市動物之家", "kind": "貓", "age": "ADULT", "breed": "mixed_cat", "age_months": 60, "neutered": "T", "activity": "LOW", "environment": "INDOOR",
+   "records": [[90, 6.5, "OVER"], [4, 6.8, "OVER"]], "conditions": ["urinary_support", "weight_management"]},
+  {"name": "橘子", "shelter": "臺北市動物之家", "kind": "貓", "age": "ADULT", "breed": "mixed_cat", "age_months": 132, "neutered": "T", "activity": "LOW",
+   "records": [[30, 3.9, "UNDER"], [3, 3.6, "UNDER"]], "conditions": ["kidney_disease"]},
+
+  {"name": "Lucky", "owner": "user@petfeed.test", "breed": "poodle", "age_months": 36, "sex": "M", "neutered": "T", "activity": "MEDIUM", "adult_size": "SMALL", "environment": "INDOOR",
+   "records": [[60, 4.4, "IDEAL"], [10, 4.5, "IDEAL"]],
+   "diets": [{"product": "3057", "days_ago": 200, "grams": 75}]},
+  {"name": "奶茶", "owner": "user@petfeed.test", "breed": "british_shorthair", "age_months": 24, "sex": "F", "neutered": "T", "activity": "LOW", "environment": "INDOOR",
+   "records": [[30, 5.1, "IDEAL"], [3, 5.2, "IDEAL"]],
+   "diets": [{"product": "2557", "days_ago": 300, "grams": 60}]},
+  {"name": "布丁", "owner": "user@petfeed.test", "breed": "ragdoll", "age_months": 8, "sex": "M", "neutered": "F", "activity": "HIGH", "environment": "INDOOR", "expected_adult_weight_kg": 6.5,
+   "records": [[20, 3.1, "IDEAL"], [2, 3.4, "IDEAL"]]},
+  {"name": "Momo", "owner": "user@petfeed.test", "breed": "shiba", "age_months": 60, "sex": "F", "neutered": "T", "activity": "MEDIUM", "adult_size": "MEDIUM",
+   "records": [[50, 10.6, "OVER"], [7, 11.0, "OVER"]], "conditions": ["tendency_to_beg_for_food", "allergy_beef"]},
+
+  {"name": "旺財", "owner": "user2@petfeed.test", "breed": "golden_retriever", "age_months": 18, "sex": "M", "neutered": "F", "activity": "HIGH", "adult_size": "LARGE", "environment": "OUTDOOR",
+   "records": [[15, 29.5, "IDEAL"], [1, 30.0, "IDEAL"]]},
+  {"name": "小虎", "owner": "user2@petfeed.test", "breed": "mixed_cat", "age_months": 160, "sex": "M", "neutered": "T", "activity": "LOW", "environment": "INDOOR",
+   "records": [[8, 3.9, "IDEAL"]], "conditions": ["hairballs"]}
+ ]
+}

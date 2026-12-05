@@ -23,11 +23,11 @@ os.environ["ANTHROPIC_API_KEY"] = ""  # 測試一律走模板原因，不呼叫�
 os.environ["JWT_SECRET"] = "test-secret-at-least-32-bytes-long-000"
 
 ALL_TABLES = (
-    "feedback, recommendation_condition, recommendation_item, recommendation, diet_record,"
-    " pet_condition, pet_record, adoption_transfer, pet, feeding_guide, product_package,"
-    " product_ingredient, product_condition, product_breed, product, ingredient, condition,"
-    " breed, shelter_animal, sync_log, shelter_application, account, shelter, area,"
-    " group_summary_pet, group_summary"
+    "group_summary_pet, group_summary, feedback, recommendation_condition, recommendation_item,"
+    " recommendation, diet_record, pet_condition, pet_record, adoption_transfer, pet, feeding_guide,"
+    " product_package, product_ingredient, product_condition, product_breed, product_pair,"
+    " product_benefit, product_size, product, ingredient_allergen, ingredient, condition, breed,"
+    " shelter_animal, sync_log, shelter_application, account, shelter, area"
 )
 
 
@@ -114,10 +114,12 @@ def seed(conn):
     )
 
     s["dog_breed"] = one(
-        conn, "INSERT INTO breed (species, breed_name) VALUES ('DOG', '米克斯犬') RETURNING breed_id"
+        conn, "INSERT INTO breed (breed_code, species, breed_name) VALUES ('mixed_dog', 'DOG', '米克斯犬')"
+        " RETURNING breed_id"
     )
     s["cat_breed"] = one(
-        conn, "INSERT INTO breed (species, breed_name) VALUES ('CAT', '米克斯貓') RETURNING breed_id"
+        conn, "INSERT INTO breed (breed_code, species, breed_name) VALUES ('mixed_cat', 'CAT', '米克斯貓')"
+        " RETURNING breed_id"
     )
     s["cond_need"] = one(
         conn,
@@ -131,22 +133,33 @@ def seed(conn):
     )
     s["ingredient"] = one(
         conn,
-        "INSERT INTO ingredient (ingredient_name, allergen_group) VALUES ('脫水禽肉蛋白', 'POULTRY')"
-        " RETURNING ingredient_id",
+        "INSERT INTO ingredient (ingredient_name) VALUES ('脫水禽肉蛋白') RETURNING ingredient_id",
     )
+    conn.execute("INSERT INTO ingredient_allergen VALUES (%s, 'POULTRY')", (s["ingredient"],))
     s["product"] = one(
         conn,
-        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month)"
-        " VALUES ('3001', '中型成犬', 'DOG', 'DRY', 12) RETURNING product_id",
+        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+        " VALUES ('3001', '中型成犬', 'DOG', 'DRY', 12, 3800) RETURNING product_id",
     )
+    s["wet_product"] = one(
+        conn,
+        "INSERT INTO product (rc_item_code, product_name, species, category, age_min_month, kcal_per_kg)"
+        " VALUES ('4001', '中型成犬濕糧', 'DOG', 'WET', 12, 900) RETURNING product_id",
+    )
+    conn.execute("INSERT INTO product_size (product_id, adult_size) VALUES (%s, 'MEDIUM')", (s["product"],))
+    conn.execute("INSERT INTO product_benefit (product_id, seq_no, label, description)"
+                 " VALUES (%s, 1, '消化健康', '官網原文')", (s["product"],))
+    conn.execute("INSERT INTO product_pair (product_id, partner_product_id, kind) VALUES (%s, %s, 'BEST_MATCH')",
+                 (s["product"], s["wet_product"]))
     conn.execute(
-        "INSERT INTO product_package (product_id, sku, net_weight_g, list_price)"
-        " VALUES (%s, '3182550402125', 4000, 1280)",
+        "INSERT INTO product_package (product_id, sku, unit_weight_g, list_price, price_basis,"
+        " price_source, price_observed_at) VALUES (%s, '3182550402125', 4000, 1280, 'PACKAGE',"
+        " 'PChome 24h', '2026-12-03')",
         (s["product"],),
     )
     conn.execute(
-        "INSERT INTO feeding_guide (product_id, guide_no, body_weight_kg, daily_grams)"
-        " VALUES (%s, 1, 10, 150)",
+        "INSERT INTO feeding_guide (product_id, guide_no, feed_mode, activity_level, body_weight_kg_min,"
+        " dry_g_min, dry_g_max, source_text) VALUES (%s, 1, 'DRY_ONLY', 'MEDIUM', 10, 145, 155, '145-155 g')",
         (s["product"],),
     )
     conn.execute("INSERT INTO product_breed VALUES (%s, %s)", (s["product"], s["dog_breed"]))
@@ -188,7 +201,7 @@ def seed(conn):
         (s["shelter_pet"], s["staff"]),
     )
     conn.execute(
-        "INSERT INTO recommendation_item VALUES (%s, %s, 1, 150, '符合體型與年齡', 'DOG_GENERAL')",
+        "INSERT INTO recommendation_item VALUES (%s, %s, 1, 150, 'GUIDE', '符合體型與年齡', 'DOG_GENERAL')",
         (s["rec"], s["product"]),
     )
     conn.execute(
