@@ -1,16 +1,17 @@
-> ⚠️ **v4 遷移進行中（2026-12-05）。** 資料庫已改為 **30 張表（DB v4）**，資料改由 `pipeline/` 產生、以 `etl/load_clean.py` 載入。
-> 本文件的「26 張表」「`rc_scrape.py` / `rc_load.py` / 模擬價格」等說明是**舊版**，遷移完成前以 **[docs/SPEC.md](docs/SPEC.md)** 為準；遷移完成後由實作者更新本文件。
+> 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9）。**
+> 目前可用：步驟 1–3 中的「啟動資料庫」「安裝套件」「取得資料包」「`init_db.py`」。
+> 尚未完成：`etl/load_clean.py`（WP2）、後端與前端改用 30 張表（WP3–WP4）、`gen_synthetic.py`（WP5）、備份還原（WP9）。完成前後端與測試會連不上新的資料庫。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
-資料庫管理（115-1）期末專案。平台串接政府「動物認領養」開放資料與 Royal Canin 臺灣官網產品資料，讓合作收容所的員工為收容動物建立寵物檔案、記錄健康與飲食；動物被領養後，整份檔案移轉給飼主繼續使用。系統依寵物的月齡、體重、體態、活動量、絕育與健康狀況，以**規則表**挑出飼料並計算每日份量，AI 只負責撰寫推薦原因與總結文字。
+資料庫管理（115-1）期末專案，同時參加 Royal Canin「AI for Pets」競賽（收容主題）。平台串接政府「動物認領養」開放資料與 Royal Canin 臺灣官網的公開產品資料，讓合作收容所的員工為收容動物建立寵物檔案、記錄健康與飲食；動物被領養後，整份檔案移轉給飼主繼續使用。系統依寵物的月齡、體重、體態、活動量、絕育、生活環境與健康狀況，以**規則表**挑出飼料、依**官網餵食表**計算每日份量，AI 只負責把結果寫成說明文字。
 
 - 三種角色：一般飼主（USER）、收容所員工（STAFF）、系統管理者／飼料供應商（ADMIN），共用同一個前端，依角色顯示功能
-- 單隻寵物推薦：結果為「有推薦（前 3 名）／無符合產品／轉介獸醫」，附每日份量、每月參考花費與推薦原因
+- 單隻寵物推薦：結果為「有推薦（前 3 名）／無符合產品／轉介獸醫」，附每日份量與份量依據、每月參考花費、推薦原因
 - **飼料總結**：一次彙整整個收容所或一位飼主名下所有寵物的推薦，計算各產品合計用量與花費，列出需轉介獸醫、待補資料的寵物
 - 領養移轉：員工發起、領養人接受，健康與飲食紀錄保留在同一份檔案
 
-> 給組員的進度說明、功能與程式的對照、每個資料夾的用途，請看 **[docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md)**。
+> 開發規格與工作分配：**[docs/SPEC.md](docs/SPEC.md)**（AI 開發代理請先讀 [AGENTS.md](AGENTS.md)）。
 
 ## 技術
 
@@ -18,9 +19,24 @@
 |---|---|
 | 前端 | React 18、Vite、TypeScript、Ant Design、TanStack Query |
 | 後端 | Python 3.11+、FastAPI、psycopg 3（手寫 SQL，不用 ORM） |
-| 關聯式資料庫 | PostgreSQL 16（26 張表、CHECK、trigger、索引） |
+| 關聯式資料庫 | PostgreSQL 16（**30 張表**、CHECK、16 個 trigger、部分／覆蓋索引） |
 | NoSQL | MongoDB 7（使用者行為紀錄 `events`） |
+| 資料管線 | `pipeline/`：抓取與清洗政府資料、Royal Canin 官網、PChome 價格 |
 | AI | Claude API（選用；沒有金鑰時改用模板文字，推薦結果相同） |
+
+## 資料夾
+
+| 路徑 | 內容 |
+|---|---|
+| `db/ddl/` | 資料庫結構，依檔名順序套用：建表 → 約束 → trigger → 索引 |
+| `pipeline/` | 資料管線（爬資料、清洗、價格比對）；輸出在 `pipeline/data/clean/`，見 [pipeline/README.md](pipeline/README.md) |
+| `pipeline/seed/` | 人工維護的縣市、品種、健康狀況種子 |
+| `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料） |
+| `data/raw/gov/` | 政府資料快照（`gov_sync.py --from-file` 與測試使用） |
+| `data/curated/demo_accounts.json` | 示範帳號 |
+| `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
+| `frontend/` | React 單頁網站 |
+| `docs/` | 規格（`SPEC.md`）、背景資料（`context/`）、報告用說明 |
 
 ## 安裝與啟動（本機開發）
 
@@ -48,25 +64,33 @@ python -m venv .venv
 
 環境變數的預設值已經對應上面的 docker 指令，不用設定也能跑。要改設定時複製 `.env.example` 成 `.env`（後端會讀它；ETL 腳本只讀系統環境變數）。
 
-### 3. 建立資料
+### 3. 取得資料包
+
+Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改用資料包（`data.zip`）另外分享，請向組員索取雲端硬碟連結。下載後解壓縮到 `pipeline/`，讓檔案位於 `pipeline/data/clean/`：
+
+```powershell
+Expand-Archive data.zip -DestinationPath pipeline
+```
+
+確認 `pipeline/data/clean/product.csv` 存在即可。也可以自行執行 `pipeline/run_all.py` 重新產生（需要金鑰，見 [pipeline/README.md](pipeline/README.md)）。
+
+### 4. 建立資料
 
 ```powershell
 .venv\Scripts\python etl/init_db.py --reset
-.venv\Scripts\python etl/gov_sync.py --from-file data/raw/gov/animals_20261116.json
-.venv\Scripts\python etl/rc_scrape.py
-.venv\Scripts\python etl/rc_load.py --simulated-prices
+.venv\Scripts\python etl/load_clean.py
 .venv\Scripts\python etl/seed_demo.py
 ```
 
 | 步驟 | 作用 |
 |---|---|
-| `init_db.py --reset` | 清空資料庫，依序套用 `db/ddl/01`–`04`（建表、約束、trigger、索引） |
-| `gov_sync.py --from-file …` | 從版控內的政府資料快照載入縣市、收容所、待領養犬貓；不加 `--from-file` 會改抓即時 API |
-| `rc_scrape.py` | 從 Royal Canin 官網抓產品頁到 `data/raw/royalcanin/`（約 200 頁、限速，需數分鐘；已抓過的會略過）。**這份原始資料授權申請中，所以不放進 GitHub，每個人第一次要自己抓** |
-| `rc_load.py --simulated-prices` | 載入品種、健康狀況、產品、成分、包裝、餵食指南。官網沒有價格，加這個參數才會填入估算的參考價 |
-| `seed_demo.py` | 建立示範帳號，並把「臺北市動物之家」設為合作收容所 |
+| `init_db.py --reset` | 清空資料庫，依序套用 `db/ddl/01`–`04`（`--no-indexes` 可不建效能索引，供效能實驗量基準） |
+| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等（WP2） |
+| `seed_demo.py` | 建立示範帳號與少量示範寵物，並把「臺北市動物之家」設為合作收容所 |
 
-### 4. 啟動後端與前端
+課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生（WP5），所有合成帳號的信箱都是 `…@synthetic.petfeed.test`。
+
+### 5. 啟動後端與前端
 
 ```powershell
 .venv\Scripts\python -X utf8 -m uvicorn app.main:app --app-dir backend --port 8000 --reload
@@ -88,13 +112,13 @@ npm run dev
 docker run --rm -it -p 5173:5173 -e VITE_API_PROXY=http://host.docker.internal:8000 -e VITE_USE_POLLING=1 -v "${PWD}/frontend:/app" -v petfeed_node_modules:/app/node_modules -w /app node:22 sh -c "npm install && npm run dev"
 ```
 
-### 5. 跑測試
+### 6. 跑測試
 
 ```powershell
 .venv\Scripts\python -m pytest backend/tests -q
 ```
 
-測試會**清空並重建** `petfeed_test` 資料庫（由 `TEST_DATABASE_URL` 指定），不會動到開發用的 `petfeed`。目前 387 項測試全數通過。
+測試會**清空並重建** `petfeed_test` 資料庫（由 `TEST_DATABASE_URL` 指定），不會動到開發用的 `petfeed`；測試用自建的小型產品目錄，不需要資料包。
 
 ## 示範帳號
 
@@ -118,9 +142,14 @@ docker run --rm -it -p 5173:5173 -e VITE_API_PROXY=http://host.docker.internal:8
 
 ## 資料來源
 
-- 政府資料開放平臺「動物認領養」資料集（只匯入犬、貓）
-- Royal Canin 臺灣官網公開產品頁（資料使用授權申請中；未取得授權前不公開原始資料）
+| 資料 | 來源 |
+|---|---|
+| 縣市、收容所、待領養犬貓 | 政府資料開放平臺「動物認領養」資料集（只收犬、貓） |
+| 產品、包裝、成分、餵食表、特色文字 | Royal Canin 臺灣官網公開資訊（經法國皇家同意檢索與收集；不公開轉載） |
+| 包裝參考價 | PChome 24h 公開商品資訊（單一來源，僅供參考，標示來源與日期） |
+| 品種、健康狀況 | 本組整理的種子資料（`pipeline/seed/`） |
+| 帳號、寵物、紀錄、推薦等 | 示範資料或合成資料，非真實個人資料 |
 
-資料處理細節見 [docs/data_notes.md](docs/data_notes.md)，與規格不同的 schema 實作見 [docs/schema_deviations.md](docs/schema_deviations.md)。
+本作品所使用之產品名稱與圖片，均引用自 Royal Canin 官方網站及電商平台公開資訊，僅作為學術/競賽開發與成果展示之用途。
 
-> 本平台提供一般營養參考，不能取代獸醫師的診斷與建議。
+> 本作品提供之資訊僅供輔助參考，不能取代獸醫師之診斷、治療或專業建議。貓犬之健康與營養需求可能因個體狀況而異，如有健康疑慮或需要調整飲食與照護方式，請諮詢合格獸醫師。

@@ -151,28 +151,23 @@ final/
 ├─ .env.example              環境變數樣板（複製成 .env 使用，.env 不進版控）
 ├─ db/
 │  └─ ddl/                   資料庫結構，依檔名順序套用
-│     ├─ 01_tables.sql       26 張表（欄位、PK、FK）
+│     ├─ 01_tables.sql       30 張表（欄位、PK、FK）— DB v4
 │     ├─ 02_constraints.sql  CHECK、UNIQUE、部分唯一索引
-│     ├─ 03_triggers.sql     需要查其他表的規則（14 個 trigger）
+│     ├─ 03_triggers.sql     需要查其他表的規則（16 個 trigger）
 │     └─ 04_indexes.sql      效能索引（與 PK/UQ 分開，方便做前後對比）
+├─ pipeline/                 資料負責人的資料管線（抓取 → 清洗 → 價格比對）
+│  ├─ seed/                  縣市、品種、健康狀況種子（進版控）
+│  └─ data/clean/            管線輸出；不進版控，由資料包 data.zip 解壓取得
 ├─ data/
-│  ├─ raw/gov/               政府資料的快照 JSON（可重現載入）
-│  ├─ raw/royalcanin/        官網產品頁原始資料（不進版控，用 rc_scrape.py 自己抓）
-│  └─ curated/               人工整理的參考資料
-│     ├─ areas.json          縣市
-│     ├─ breeds.json         品種（含官網品種代碼對照）
-│     ├─ conditions.json     健康狀況／特殊需求／過敏（含 vet_referral 標記）
-│     ├─ product_rules.json  成分→過敏原規則、估算價格模型
-│     └─ demo_accounts.json  示範帳號
+│  ├─ raw/gov/               政府資料的快照 JSON（gov_sync --from-file 與測試使用）
+│  └─ curated/demo_accounts.json  示範帳號
 ├─ etl/                      資料建置腳本（在專案根目錄執行）
-│  ├─ common.py              共用：DB 連線、HTTP 抓取、JSON 讀寫
+│  ├─ common.py              共用：DB 連線、HTTP 抓取、JSON／CSV 讀寫、資料目錄
 │  ├─ init_db.py             套用 db/ddl（--reset 清空重建、--no-indexes 不建索引）
+│  ├─ load_clean.py          （WP2）資料包 → 30 張表
 │  ├─ gov_sync.py            政府資料同步（後端的「手動同步」也呼叫同一份程式）
-│  ├─ rc_scrape.py           抓 Royal Canin 產品頁 → data/raw/royalcanin/
-│  ├─ rc_parse.py            解析產品頁（成分、營養、餵食指南表格）
-│  ├─ rc_load.py             把解析結果寫入產品相關的 7 張表
-│  ├─ seed_reference.py      載入品種、健康狀況
-│  └─ seed_demo.py           建立示範帳號與合作收容所
+│  ├─ seed_demo.py           建立示範帳號、示範寵物與合作收容所
+│  └─ gen_synthetic.py       （WP5）大量合成資料
 ├─ backend/
 │  ├─ requirements.txt       Python 套件
 │  ├─ app/

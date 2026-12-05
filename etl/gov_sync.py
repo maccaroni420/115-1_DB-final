@@ -18,7 +18,7 @@ import argparse
 import datetime as dt
 from collections import defaultdict
 
-from common import CURATED_DIR, RAW_DIR, connect, fetch, read_json, write_json
+from common import RAW_DIR, SEED_DIR, connect, fetch, read_csv, read_json, write_json
 
 API_URL = "https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL"
 PAGE_SIZE = 1000
@@ -144,7 +144,7 @@ def prepare(raw_rows):
       skipped  非犬貓的筆數（本平台只收錄犬貓，不寫入）
       warnings 不影響寫入、但需要管理者注意的情況（例如收容所出現在多個縣市）
     """
-    area_names = read_json(CURATED_DIR / "areas.json")["areas"]
+    area_names = {r["area_id"]: r["area_name"] for r in read_csv(SEED_DIR / "area.csv")}
     areas, shelters, animals, errors, warnings = {}, {}, {}, [], []
     skipped = 0
     shelter_areas = defaultdict(set)

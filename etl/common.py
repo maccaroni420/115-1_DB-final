@@ -4,6 +4,7 @@
   PETFEED_DATA_DIR  原始資料（快照）的根目錄（預設 app/data）
   DATABASE_URL      PostgreSQL 連線字串
 """
+import csv
 import json
 import os
 import time
@@ -14,7 +15,9 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = Path(os.environ.get("PETFEED_DATA_DIR", APP_DIR / "data"))
 RAW_DIR = DATA_DIR / "raw"
-CURATED_DIR = APP_DIR / "data" / "curated"  # 人工整理的檔案固定跟著程式碼走
+CURATED_DIR = APP_DIR / "data" / "curated"  # 示範帳號等固定跟著程式碼走的檔案
+SEED_DIR = APP_DIR / "pipeline" / "seed"     # 資料負責人維護的縣市／品種／健康狀況種子
+CLEAN_DIR = Path(os.environ.get("PETFEED_CLEAN_DIR", APP_DIR / "pipeline" / "data" / "clean"))  # 資料包
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/petfeed"
@@ -77,3 +80,9 @@ def connect(**kwargs):
     import psycopg
 
     return psycopg.connect(DATABASE_URL, **kwargs)
+
+
+def read_csv(path):
+    """讀 UTF-8（可含 BOM）的 CSV，回傳 dict 清單。"""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
