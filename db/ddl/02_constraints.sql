@@ -1,5 +1,5 @@
 -- =====================================================================
--- 02_constraints.sql  —  值域 CHECK、單列規則 CHECK、UNIQUE、部分唯一索引
+-- 02_constraints.sql  【DB v4】 值域 CHECK、單列規則 CHECK、UNIQUE、部分唯一索引
 -- 命名：ck_<table>_<規則>、uq_<table>_<欄位>
 -- =====================================================================
 
@@ -60,7 +60,9 @@ ALTER TABLE shelter_animal
 -- ---------- breed ----------
 ALTER TABLE breed
     ADD CONSTRAINT ck_breed_species CHECK (species IN ('DOG','CAT')),
-    ADD CONSTRAINT uq_breed_species_name UNIQUE (species, breed_name);
+    ADD CONSTRAINT uq_breed_species_name UNIQUE (species, breed_name),
+    ADD CONSTRAINT uq_breed_code UNIQUE (breed_code),
+    ADD CONSTRAINT ck_breed_code CHECK (breed_code ~ '^[a-z][a-z0-9_]*$');
 
 -- ---------- condition ----------
 ALTER TABLE condition
@@ -80,12 +82,15 @@ ALTER TABLE condition
 
 -- ---------- ingredient ----------
 ALTER TABLE ingredient
-    ADD CONSTRAINT uq_ingredient_name UNIQUE (ingredient_name),
-    ADD CONSTRAINT ck_ingredient_allergen_group
-        CHECK (allergen_group IS NULL OR allergen_group IN
-               ('POULTRY','BEEF','PORK','FISH','DAIRY','EGG','WHEAT','SOY','CORN'));
+    ADD CONSTRAINT uq_ingredient_name UNIQUE (ingredient_name);
+
+-- ---------- ingredient_allergen（v4 新）----------
+ALTER TABLE ingredient_allergen
+    ADD CONSTRAINT ck_ingallergen_group
+        CHECK (allergen_group IN ('POULTRY','BEEF','PORK','FISH','DAIRY','EGG','WHEAT','SOY','CORN'));
 
 -- ---------- product ----------
+-- model_code 刻意不加 UNIQUE（FHNW 兩項共用、另有 2 項沒有型號）
 ALTER TABLE product
     ADD CONSTRAINT uq_product_rc_item_code UNIQUE (rc_item_code),
     ADD CONSTRAINT ck_product_species  CHECK (species IN ('DOG','CAT')),
@@ -93,22 +98,32 @@ ALTER TABLE product
     ADD CONSTRAINT ck_product_age
         CHECK (age_min_month >= 0
            AND (age_max_month IS NULL OR age_max_month >= age_min_month)),
-    ADD CONSTRAINT ck_product_weight
-        CHECK ((weight_min_kg IS NULL OR weight_min_kg >= 0)
-           AND (weight_max_kg IS NULL OR weight_max_kg > 0)
-           AND (weight_min_kg IS NULL OR weight_max_kg IS NULL
-                OR weight_max_kg >= weight_min_kg)),
     ADD CONSTRAINT ck_product_neutered_target
         CHECK (neutered_target IN ('ANY','NEUTERED')),
+    ADD CONSTRAINT ck_product_environment
+        CHECK (environment IN ('ANY','INDOOR')),
     ADD CONSTRAINT ck_product_nutrition
         CHECK ((protein_pct  IS NULL OR protein_pct  BETWEEN 0 AND 100)
            AND (fat_pct      IS NULL OR fat_pct      BETWEEN 0 AND 100)
            AND (fiber_pct    IS NULL OR fiber_pct    BETWEEN 0 AND 100)
            AND (ash_pct      IS NULL OR ash_pct      BETWEEN 0 AND 100)
            AND (moisture_pct IS NULL OR moisture_pct BETWEEN 0 AND 100)
-           AND (kcal_per_kg  IS NULL OR kcal_per_kg > 0)),
+           AND (nfe_pct      IS NULL OR nfe_pct      BETWEEN 0 AND 100)
+           AND kcal_per_kg > 0),
     ADD CONSTRAINT ck_product_status
         CHECK (status IN ('ON_SALE','DISCONTINUED'));
+
+-- ---------- product_size / product_benefit / product_pair（v4 新）----------
+ALTER TABLE product_size
+    ADD CONSTRAINT ck_product_size_value
+        CHECK (adult_size IN ('XSMALL','SMALL','MEDIUM','LARGE','GIANT'));
+
+ALTER TABLE product_benefit
+    ADD CONSTRAINT ck_benefit_seq CHECK (seq_no >= 1);
+
+ALTER TABLE product_pair
+    ADD CONSTRAINT ck_pair_kind CHECK (kind IN ('BEST_MATCH')),
+    ADD CONSTRAINT ck_pair_not_self CHECK (product_id <> partner_product_id);
 
 -- ---------- product_ingredient ----------
 ALTER TABLE product_ingredient
@@ -118,21 +133,45 @@ ALTER TABLE product_ingredient
 -- ---------- product_package ----------
 ALTER TABLE product_package
     ADD CONSTRAINT uq_package_sku UNIQUE (sku),
-    ADD CONSTRAINT ck_package_weight CHECK (net_weight_g > 0),
-    -- 空值表示官網未提供價格；有值時必須大於 0（0 元不是有效價格）
-    ADD CONSTRAINT ck_package_price  CHECK (list_price IS NULL OR list_price > 0),
+    ADD CONSTRAINT ck_package_unit  CHECK (unit_weight_g > 0 AND unit_count >= 1),
+    -- 空值表示沒有價格；有值時必須大於 0（0 元不是有效價格）
+    ADD CONSTRAINT ck_package_price CHECK (list_price IS NULL OR list_price > 0),
+    ADD CONSTRAINT ck_package_basis
+        CHECK (price_basis IS NULL OR price_basis IN ('PACKAGE','DERIVED_PER_UNIT')),
+    -- 價格四個欄位同有同無
+    ADD CONSTRAINT ck_package_price_fields
+        CHECK ((list_price IS NULL) = (price_basis IS NULL)
+           AND (list_price IS NULL) = (price_source IS NULL)
+           AND (list_price IS NULL) = (price_observed_at IS NULL)),
     ADD CONSTRAINT ck_package_status CHECK (status IN ('ON_SALE','OFF_SHELF'));
 
--- ---------- feeding_guide ----------
+-- ---------- feeding_guide（v4 重新設計）----------
+-- 不再以 UNIQUE 限制內容重複：多個維度都是可空區間，NULL 會讓 UNIQUE 失效；
+-- 重複檢查改在匯入程式（etl/load_clean.py）做。
 ALTER TABLE feeding_guide
-    ADD CONSTRAINT ck_guide_no       CHECK (guide_no >= 1),
-    ADD CONSTRAINT ck_guide_weight   CHECK (body_weight_kg > 0),
-    ADD CONSTRAINT ck_guide_activity CHECK (activity_level IN ('LOW','MEDIUM','HIGH','NA')),
-    ADD CONSTRAINT ck_guide_age      CHECK (age_month >= 0),
-    ADD CONSTRAINT ck_guide_grams    CHECK (daily_grams > 0),
-    -- 四個欄位皆 NOT NULL（以 NA / 0 代替空值），唯一性限制才不會被 NULL 繞過
-    ADD CONSTRAINT uq_guide_row
-        UNIQUE (product_id, body_weight_kg, activity_level, age_month);
+    ADD CONSTRAINT ck_guide_no        CHECK (guide_no >= 1),
+    ADD CONSTRAINT ck_guide_mode      CHECK (feed_mode IN ('DRY_ONLY','MIXED','WET_ONLY')),
+    ADD CONSTRAINT ck_guide_body_cond CHECK (body_condition IN ('IDEAL','OVERWEIGHT','NA')),
+    ADD CONSTRAINT ck_guide_activity  CHECK (activity_level IN ('LOW','MEDIUM','HIGH','NA')),
+    ADD CONSTRAINT ck_guide_ranges
+        CHECK ((body_weight_kg_min IS NULL OR body_weight_kg_min > 0)
+           AND (body_weight_kg_max IS NULL OR (body_weight_kg_min IS NOT NULL AND body_weight_kg_max >= body_weight_kg_min))
+           AND (expected_adult_weight_kg_min IS NULL OR expected_adult_weight_kg_min > 0)
+           AND (expected_adult_weight_kg_max IS NULL OR (expected_adult_weight_kg_min IS NOT NULL AND expected_adult_weight_kg_max >= expected_adult_weight_kg_min))
+           AND (age_month_min IS NULL OR age_month_min >= 0)
+           AND (age_month_max IS NULL OR (age_month_min IS NOT NULL AND age_month_max >= age_month_min))
+           AND (dry_g_min IS NULL OR dry_g_min > 0)
+           AND (dry_g_max IS NULL OR (dry_g_min IS NOT NULL AND dry_g_max >= dry_g_min))
+           AND (wet_pouch IS NULL OR wet_pouch > 0)),
+    -- 餵食方式與份量欄位一致
+    ADD CONSTRAINT ck_guide_mode_portion
+        CHECK ((feed_mode = 'DRY_ONLY' AND dry_g_min IS NOT NULL AND wet_pouch IS NULL)
+            OR (feed_mode = 'WET_ONLY' AND wet_pouch  IS NOT NULL AND dry_g_min IS NULL)
+            OR (feed_mode = 'MIXED'    AND dry_g_min  IS NOT NULL AND wet_pouch IS NOT NULL)),
+    -- 每一列都必須能被查到：至少一個查表維度非空
+    ADD CONSTRAINT ck_guide_has_dimension
+        CHECK (body_weight_kg_min IS NOT NULL OR expected_adult_weight_kg_min IS NOT NULL
+               OR age_month_min IS NOT NULL);
 
 -- ---------- pet ----------
 ALTER TABLE pet
@@ -143,6 +182,10 @@ ALTER TABLE pet
     ADD CONSTRAINT ck_pet_status   CHECK (status IN ('ACTIVE','DECEASED','DELETED')),
     ADD CONSTRAINT ck_pet_adult_size
         CHECK (adult_size IS NULL OR adult_size IN ('XSMALL','SMALL','MEDIUM','LARGE','GIANT')),
+    ADD CONSTRAINT ck_pet_expected_weight
+        CHECK (expected_adult_weight_kg IS NULL OR expected_adult_weight_kg > 0),
+    ADD CONSTRAINT ck_pet_environment
+        CHECK (environment IS NULL OR environment IN ('INDOOR','OUTDOOR')),
     -- 寵物恰好屬於飼主或收容所其中一方
     ADD CONSTRAINT ck_pet_owner_xor_shelter
         CHECK ((owner_id IS NULL) <> (shelter_id IS NULL));
@@ -199,6 +242,7 @@ ALTER TABLE recommendation_item
     ADD CONSTRAINT ck_rec_item_rank  CHECK (rank_no >= 1),
     ADD CONSTRAINT ck_rec_item_grams CHECK (daily_grams > 0),
     ADD CONSTRAINT ck_rec_item_rule  CHECK (rule_code <> ''),
+    ADD CONSTRAINT ck_rec_item_basis CHECK (portion_basis IN ('GUIDE','FORMULA')),
     ADD CONSTRAINT uq_rec_item_rank  UNIQUE (rec_id, rank_no);
 
 -- ---------- feedback ----------

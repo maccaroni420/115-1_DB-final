@@ -1,0 +1,7 @@
+# 複製成 .env 後填入（.env 不可提交到 GitHub）
+# 法國皇家官網前端呼叫 API 時使用的訂閱金鑰（見 test1.py / test2.py 內的 API_KEY，兩支不同）
+RC_API_KEY=
+# 選填：詳情 API 若不需要金鑰就留空
+RC_DETAIL_API_KEY=
+# 選填：Next.js 的 buildId（自動偵測失敗時才需要；curl 裡的 x-deployment-id，例如 2.5.141）
+RC_NEXT_BUILD_ID=

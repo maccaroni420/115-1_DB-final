@@ -1,0 +1,8 @@
+# 統一換行：倉庫內一律 LF；Windows 檢出時由 git 依 core.autocrlf 轉換
+* text=auto
+*.sql text eol=lf
+*.sh  text eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+*.dump binary

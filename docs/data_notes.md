@@ -1,3 +1,5 @@
+> ⚠️ 本文件描述的是舊的 Royal Canin 抓取流程（`etl/rc_*`）。新的資料來源是 `pipeline/`（見 `pipeline/README.md` 與 [data_insights.md](context/data_insights.md)），遷移完成後請重寫本文件。
+
 # 資料建置說明（寫報告「資料建置方式」時引用）
 
 ## 重建步驟

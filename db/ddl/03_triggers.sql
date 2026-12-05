@@ -124,6 +124,11 @@ CREATE TRIGGER trg_pet_insert_rules
     FOR EACH ROW EXECUTE FUNCTION fn_pet_insert_rules();
 
 -- 4. PET.adult_size：只有犬可以有值（貓沒有體型分類）
+--    【v4 偏離】v4 文件把 expected_adult_weight_kg 也限定為犬，但實際資料裡有 2 項幼貓濕糧
+--    （4058 等）的餵食表以「預期成年體重 3／4／5 kg」為欄，限定為犬會讓幼貓永遠查不到表，
+--    因此 expected_adult_weight_kg 犬貓皆可填，只有 adult_size 限犬。
+--    「預期成年體重須落在 adult_size 的範圍內」刻意不放在資料庫：體型的公斤範圍是版本化的
+--    規則參數（rules-v2.json 的 dog_size_kg），放在 trigger 會有兩份真相；改由 service 驗證。
 CREATE FUNCTION fn_pet_adult_size() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -159,8 +164,11 @@ CREATE TRIGGER trg_product_breed_species
 CREATE FUNCTION fn_product_species_locked() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM product_breed WHERE product_id = NEW.product_id) THEN
-        PERFORM fn_fail('產品已設定適用品種，不可變更物種', 'trg_product_species_locked');
+    IF EXISTS (SELECT 1 FROM product_breed WHERE product_id = NEW.product_id)
+       OR EXISTS (SELECT 1 FROM product_size WHERE product_id = NEW.product_id)
+       OR EXISTS (SELECT 1 FROM product_pair
+                   WHERE product_id = NEW.product_id OR partner_product_id = NEW.product_id) THEN
+        PERFORM fn_fail('產品已設定適用品種／體型／搭配，不可變更物種', 'trg_product_species_locked');
     END IF;
     RETURN NEW;
 END $$;
@@ -330,3 +338,43 @@ END $$;
 CREATE TRIGGER trg_summary_pet_rules
     BEFORE INSERT ON group_summary_pet
     FOR EACH ROW EXECUTE FUNCTION fn_summary_pet_rules();
+
+-- ---------------------------------------------------------------------
+-- 12.【v4 新】PRODUCT_SIZE：只有犬產品有體型分類
+-- ---------------------------------------------------------------------
+CREATE FUNCTION fn_product_size_species() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (SELECT species FROM product WHERE product_id = NEW.product_id) IS DISTINCT FROM 'DOG' THEN
+        PERFORM fn_fail('只有犬產品可以設定適用體型', 'trg_product_size_species');
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_product_size_species
+    BEFORE INSERT OR UPDATE ON product_size
+    FOR EACH ROW EXECUTE FUNCTION fn_product_size_species();
+
+-- ---------------------------------------------------------------------
+-- 13.【v4 新】PRODUCT_PAIR：兩項產品物種相同、種類不同（乾糧搭配濕糧）
+-- ---------------------------------------------------------------------
+CREATE FUNCTION fn_product_pair_rules() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    a record;
+    b record;
+BEGIN
+    SELECT species, category INTO a FROM product WHERE product_id = NEW.product_id;
+    SELECT species, category INTO b FROM product WHERE product_id = NEW.partner_product_id;
+    IF a.species IS DISTINCT FROM b.species THEN
+        PERFORM fn_fail('搭配的兩項產品物種必須相同', 'trg_product_pair_rules');
+    END IF;
+    IF a.category IS NOT DISTINCT FROM b.category THEN
+        PERFORM fn_fail('搭配的兩項產品種類必須不同（乾糧搭配濕糧）', 'trg_product_pair_rules');
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_product_pair_rules
+    BEFORE INSERT OR UPDATE ON product_pair
+    FOR EACH ROW EXECUTE FUNCTION fn_product_pair_rules();

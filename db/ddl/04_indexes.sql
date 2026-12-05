@@ -1,5 +1,5 @@
 -- =====================================================================
--- 04_indexes.sql  —  效能索引
+-- 04_indexes.sql  【DB v4】 效能索引
 -- 與 PK / UNIQUE（01、02）分開，方便效能實驗：
 --   先只套用 01–03 量測基準，再套用本檔比較前後差異（見 db/perf/）。
 -- PostgreSQL 不會自動為 FK 欄位建立索引，因此常用的 FK 也在這裡建立。
@@ -67,3 +67,11 @@ CREATE INDEX ix_summary_shelter ON group_summary (shelter_id, created_at DESC) W
 CREATE INDEX ix_summary_owner   ON group_summary (owner_id, created_at DESC)   WHERE owner_id IS NOT NULL;
 CREATE INDEX ix_gsp_pet         ON group_summary_pet (pet_id);
 CREATE INDEX ix_gsp_rec         ON group_summary_pet (rec_id) WHERE rec_id IS NOT NULL;
+
+-- 【v4】餵食表查詢：推薦時依 (產品, 餵食方式, 體態, 活動量) 取出候選格子再比對重量／月齡
+CREATE INDEX ix_guide_lookup ON feeding_guide (product_id, feed_mode, body_condition, activity_level);
+-- 【v4】過敏排除：由過敏原類別反查成分，再反查產品（ix_proding_ingredient）
+CREATE INDEX ix_ingallergen_group ON ingredient_allergen (allergen_group);
+-- 【v4】犬產品體型篩選；官方搭配反查
+CREATE INDEX ix_prodsize_size   ON product_size (adult_size);
+CREATE INDEX ix_pair_partner    ON product_pair (partner_product_id);

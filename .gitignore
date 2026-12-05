@@ -16,9 +16,13 @@ node_modules/
 frontend/dist/
 
 # --- 資料 ---
-# Royal Canin 官網原始資料：資料使用授權申請中，不放進版控。
-# 組員請在本機執行 `python etl/rc_scrape.py` 自行抓取（見 README）。
+# 決策：Royal Canin 衍生資料（產品、成分、餵食表、特色文字、價格）不進版控（資料使用授權只涵蓋「檢索與收集」
+# 與「簡報／影片展示」，GitHub 是否可放尚未取得回覆；見 docs/context/royal_canin_reply.md）。
+# 組員以「資料包」（data pack，zip，另外分享）取得：解壓縮到 pipeline/data/clean/ 即可，見 README。
 data/raw/royalcanin/
+pipeline/data/
+*.zip
+data-pack/
 
 # 資料庫備份檔（太大，改用 GitHub Release 或雲端硬碟分享）
 db/backup/*.dump
