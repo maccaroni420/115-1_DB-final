@@ -361,7 +361,7 @@ Plus a **data-backed smoke test** (skipped when the data pack is absent): load r
 
 | # | Item | Default until resolved |
 |---|---|---|
-| O1 | **Course asks for the DB backup on GitHub; D4 forbids Royal Canin data in git.** A `stress` dump contains product data | Keep the repo **private** and give TAs access, **or** deliver dump + data pack through NTU COOL / a private link written in README. Ask the TAs; ask Royal Canin (their reply left "GitHub" unanswered) |
+| O1 | **Course asks for the DB backup on GitHub; D4 forbids Royal Canin data in git.** A `stress` dump contains product data | **Resolved 2026-12-06 (owner): cloud link.** Dump + data pack shared via the same cloud folder, referenced in README; only `db/backup/*_manifest.json` is committed |
 | O2 | Nobody with vet-nutrition expertise has reviewed the 8-item vet-referral list, energy coefficients, 10 %/30-day and 20 % thresholds, or the benefit deny-list | Shown as "暫定，待專業審核" (D5) |
 | O3 | 26 `PARTIAL` feeding cells (8 products) | Excluded; formula fallback. Owner may fix parser or hand-check against `rc_qa.json` |
 | O4 | Only one price source (PChome); 13 products unpriced; 7 PChome-only models not imported | Reference price + source/date shown; unpriced excluded from budget comparisons only |
