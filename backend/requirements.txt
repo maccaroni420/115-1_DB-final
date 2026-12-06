@@ -1,4 +1,4 @@
-# 後端與 ETL 腳本共用的套件（與 pyproject.toml 同步）
+﻿# 後端與 ETL 腳本共用的套件（與 pyproject.toml 同步）
 fastapi>=0.110
 uvicorn[standard]>=0.29
 psycopg[binary,pool]>=3.1

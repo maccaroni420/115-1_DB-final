@@ -1,0 +1,37 @@
+# WP9：備份、還原與交付（2026-12-06）
+
+## 做了什麼
+
+### 1. `etl/backup.py`：備份與還原
+- 透過 `docker exec` 使用容器內的 `pg_dump`／`pg_restore`／`mongodump`／`mongorestore`，**本機不需要安裝這些工具**（Windows 上的助教不必另外裝 PostgreSQL client）。
+- `dump --db petfeed_stress` 產生：
+  - `db/backup/petfeed_stress.dump`（`pg_dump -Fc`，28 MB）
+  - `db/backup/petfeed_stress_events.archive.gz`（`mongodump --archive --gzip`，14 MB）
+  - `db/backup/petfeed_stress_manifest.json`（30 張表的筆數、MongoDB 事件數、兩個檔案的 SHA-256）。備份約 16 秒。
+- `restore --db petfeed_stress [--target 名稱]`：
+  - 先檢查雜湊，目標資料庫不存在就建立，再還原 PostgreSQL（`--clean --if-exists --exit-on-error`）與 MongoDB（`--nsFrom/--nsTo` 可改名、`--drop`）。
+  - 最後**逐表比對筆數**，有任何不同就以錯誤結束。
+- 備份檔已被 `.gitignore` 排除（含 Royal Canin 衍生資料），只有 manifest 進 git。
+
+### 2. 還原驗證
+- 還原到全新的 `petfeed_restore_check`（約 22 秒）：30 張表筆數全部相同（`pet_record` 1,635,174），MongoDB 事件 320,000。
+- 索引 78、trigger 16、約束 182，與原資料庫完全相同。
+- 9 個分析查詢在還原後的資料庫上都正常執行。驗證完已刪除這個資料庫。
+- 備份內容是 WP5 的 stress 資料，另外還有 WP6 併行展示腳本留下、已軟刪除的「併行展示」寵物與一個臨時員工帳號（都有標示）。
+
+### 3. 從乾淨的 clone 照 README 走一次
+（結果見下方）
+
+### 4. README
+- 開頭橫幅改為「WP1–WP9 已完成」，並附課程要求的對照連結。
+- 新增「備份與還原」：檔案說明、取得方式、還原指令、讓網站使用還原資料的環境變數、重新備份的指令。
+- 資料夾表加上 `db/backup/`。
+
+## 待你決定（SPEC §12 O1）
+課程要求把資料庫備份放在 GitHub，但備份含 Royal Canin 產品資料，D4 規定不能進 git。目前 README 先寫「向組員索取雲端連結（與資料包同一個資料夾）」。需要決定的是：
+- 用哪種方式交給助教：把 repo 設為私人並邀請助教、NTU COOL 上傳，或是雲端連結。
+- 是否先詢問助教或 Royal Canin。
+
+## 下一步
+- 依 O1 的決定更新 README 的取得方式。
+- 待查：A6 發現幼犬產品有餵食表卻 100% 用公式估算（見 WP7.md），可能和 SPEC O3 的 26 個 PARTIAL 餵食表格子有關。

@@ -1,6 +1,5 @@
-> 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
-> 目前可用：資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、後端 API 與前端（WP4，產品頁顯示體型／包裝／產品特色／官方搭配，寵物可填生活環境與預期成年體重）；`pytest backend/tests` 全部通過。
-> 尚未完成：備份還原（WP9）。
+> ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
+> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -35,6 +34,7 @@
 | `scripts/` | 併行控制展示腳本 |
 | `db/analysis/` | 報告用分析：SQL（`a*.sql`）、MongoDB pipeline（`m*.json`）、執行結果 `results.md` |
 | `db/perf/` | 索引與查詢優化實驗：`run_perf.py`、結果 `results.md`、解讀 `README.md` |
+| `db/backup/` | 資料庫備份放這裡（備份檔不進 git，只有筆數與雜湊清單 `*_manifest.json`） |
 | `data/raw/gov/` | 政府資料快照（`gov_sync.py --from-file` 與測試使用） |
 | `data/curated/demo_accounts.json` | 示範帳號 |
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
@@ -207,6 +207,39 @@ $env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stre
 ```
 
 結論與可貼進報告的表格見 [db/perf/README.md](db/perf/README.md)。
+
+## 備份與還原
+
+課程要求的資料庫備份是**stress 資料庫**（真實的產品與收容所資料，加上合成的帳號、寵物、163 萬筆體重紀錄、4.7 萬次推薦、32 萬筆行為事件）。它有兩個檔案：
+
+| 檔案 | 內容 | 大小 |
+|---|---|---:|
+| `db/backup/petfeed_stress.dump` | PostgreSQL `pg_dump -Fc`（30 張表、索引、trigger、約束） | 約 28 MB |
+| `db/backup/petfeed_stress_events.archive.gz` | MongoDB `mongodump --archive --gzip`（`events`） | 約 14 MB |
+| `db/backup/petfeed_stress_manifest.json` | 各表筆數與兩個檔案的 SHA-256（在 git 中） | |
+
+**取得方式**：備份檔含 Royal Canin 衍生的產品資料，依資料使用授權**不放進 GitHub**。請向組員索取雲端連結（與資料包放在同一個資料夾），下載後把兩個檔案放到 `db/backup/`。
+
+**還原**（先完成「安裝與啟動」的第 1、2 步；不需要資料包，本機也不用安裝 PostgreSQL／MongoDB 工具，腳本會用容器內的工具）：
+
+```powershell
+.venv\Scripts\python -X utf8 etl/backup.py restore --db petfeed_stress
+```
+
+腳本會做這幾件事：
+1. 檢查檔案雜湊。
+2. 建立 `petfeed_stress` 資料庫並還原 PostgreSQL 與 MongoDB。
+3. 逐表比對筆數，全部和清單相同才算成功（約 20 秒）。
+
+要讓網站使用這份資料，啟動後端前設定：
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stress"
+$env:MONGO_DB = "petfeed_stress"
+.venv\Scripts\python -X utf8 -m uvicorn app.main:app --app-dir backend --port 8000
+```
+
+示範帳號（見上方）也在這份資料中。**重新備份**（例如重新產生 stress 資料後）：`.venv\Scripts\python -X utf8 etl/backup.py dump --db petfeed_stress`。
 
 ## 資料來源
 
