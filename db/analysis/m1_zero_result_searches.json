@@ -1,0 +1,17 @@
+{
+  "title": "M1 零結果搜尋：使用者找不到產品的篩選條件",
+  "purpose": "飼料目錄的搜尋事件（product_search）中，result_count = 0 的篩選條件組合，依次數排序（同一組條件合併計算）。",
+  "decision": "次數多的零結果條件就是「有需求、沒有產品」的缺口 → 回報給供應商的新品方向；也可檢查篩選介面是否讓使用者組出不合理的條件。",
+  "limits": "篩選條件以整個物件分組（鍵的順序由後端固定）；合成事件的條件組合依熱門度長尾抽樣，但 result_count 是用真正的目錄查詢算出來的。帳號數含匿名（null）。",
+  "technique": "$match → $group（以整個 filters 物件為鍵、$addToSet 去重帳號）→ $project（$size）→ $sort → $limit",
+  "collection": "events",
+  "pipeline": [
+    {"$match": {"type": "product_search", "payload.result_count": 0}},
+    {"$group": {"_id": "$payload.filters", "searches": {"$sum": 1},
+                "accounts": {"$addToSet": "$account_id"}, "last_seen": {"$max": "$ts"}}},
+    {"$project": {"_id": 0, "filters": "$_id", "searches": 1,
+                  "distinct_accounts": {"$size": "$accounts"}, "last_seen": 1}},
+    {"$sort": {"searches": -1}},
+    {"$limit": 20}
+  ]
+}

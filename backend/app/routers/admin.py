@@ -7,7 +7,7 @@ from ..schemas.admin import (
     AccountStatusIn, ConditionIn, PackageIn, PackagePatch, PartnerStatusIn,
     ProductConditionIn, ProductIn, ProductPatch, ReviewIn,
 )
-from ..services import admin, application, catalog, sync
+from ..services import admin, application, catalog, stats, sync
 
 # 整個 router 都需要 ADMIN；需要用到管理者身分的端點另外再取一次 account
 router = APIRouter(prefix="/admin", tags=["管理者"], dependencies=[Depends(require_admin)])
@@ -147,3 +147,17 @@ def run_sync(me=Depends(require_admin)):
 @router.get("/animals/quality")
 def data_quality():
     return admin.data_quality()
+
+
+# ---------------------------------------------------------------- 統計（去識別化的彙總分析）
+
+@router.get("/stats")
+def list_stats():
+    """可查看的統計項目與說明（目的、支援的決策、限制）。"""
+    return stats.catalog()
+
+
+@router.get("/stats/{name}")
+def run_stat(name: str):
+    """執行一個統計分析（SQL 與 MongoDB pipeline 在 db/analysis/）。只回傳彙總結果。"""
+    return stats.run(name)

@@ -1,0 +1,15 @@
+{
+  "title": "M2 推薦點擊率（依名次）：MongoDB 點擊 ÷ PostgreSQL 曝光",
+  "purpose": "MongoDB 中推薦項目的點擊事件（rec_item_click）依名次計數，再除以 PostgreSQL 中同一期間各名次的推薦項目數（曝光數，見 m2_ctr_by_rank_exposure.sql），得到各名次的點擊率。",
+  "decision": "點擊率隨名次下降的幅度 → 決定推薦結果要顯示幾項（第 4、5 名點擊率很低時可縮短清單）；若第 1 名點擊率偏低，代表排序規則需要檢討。",
+  "limits": "跨資料庫合併在後端服務層完成；曝光期間取點擊事件的最早到最晚時間，與實際曝光期間略有出入。合成點擊率依名次設定（第 1 名約 38%），結果只示範方法。",
+  "technique": "Mongo：$match → $group by payload.rank_no（$min/$max 取期間）；SQL：recommendation ⋈ recommendation_item 依 rank_no 計數；服務層依名次合併",
+  "collection": "events",
+  "pipeline": [
+    {"$match": {"type": "rec_item_click"}},
+    {"$group": {"_id": "$payload.rank_no", "clicks": {"$sum": 1},
+                "first_ts": {"$min": "$ts"}, "last_ts": {"$max": "$ts"}}},
+    {"$project": {"_id": 0, "rank_no": "$_id", "clicks": 1, "first_ts": 1, "last_ts": 1}},
+    {"$sort": {"rank_no": 1}}
+  ]
+}

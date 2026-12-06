@@ -7,7 +7,7 @@ import { RequireRole } from "./auth/RequireRole";
 import { AppLayout } from "./layouts/AppLayout";
 import { AccountPage } from "./pages/AccountPage";
 import { AdminAccountsPage, AdminApplicationsPage, AdminProductsPage, AdminSyncPage } from "./pages/admin/AdminPages";
-import { ComingSoonPage } from "./pages/ComingSoonPage";
+import { AdminStatsPage } from "./pages/admin/AdminStatsPage";
 import { PetDetailPage } from "./pages/pets/PetDetailPage";
 import { PetListPage } from "./pages/pets/PetListPage";
 import { AnimalDetailPage } from "./pages/public/AnimalDetailPage";
@@ -62,7 +62,7 @@ export function App() {
         <Route path="admin/applications" element={guard(["ADMIN"], <AdminApplicationsPage />)} />
         <Route path="admin/accounts" element={guard(["ADMIN"], <AdminAccountsPage />)} />
         <Route path="admin/sync" element={guard(["ADMIN"], <AdminSyncPage />)} />
-        <Route path="admin/stats" element={guard(["ADMIN"], <ComingSoonPage title="統計" />)} />
+        <Route path="admin/stats" element={guard(["ADMIN"], <AdminStatsPage />)} />
 
         <Route path="*" element={<Result status="404" title="找不到頁面" extra={<Link to="/">回首頁</Link>} />} />
       </Route>

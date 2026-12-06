@@ -1,0 +1,15 @@
+{
+  "title": "M3 使用時段分布（星期 × 小時）",
+  "purpose": "所有行為事件依台北時間的星期幾與小時計數，呈現平台的使用熱度分布。",
+  "decision": "選在使用量最低的時段做維護（例如政府資料每日同步、資料庫備份、索引重建）；尖峰時段需要注意連線池與資料庫負載。",
+  "limits": "合成事件的時間分布是依假設設定（晚上 8–10 點最多、週末較多），真實上線後應以實際資料重跑。",
+  "technique": "$group 以 $isoDayOfWeek 與 $hour（指定 timezone: Asia/Taipei）為複合鍵；服務層轉成 24 × 7 的表",
+  "collection": "events",
+  "pipeline": [
+    {"$group": {"_id": {"weekday": {"$isoDayOfWeek": {"date": "$ts", "timezone": "Asia/Taipei"}},
+                        "hour": {"$hour": {"date": "$ts", "timezone": "Asia/Taipei"}}},
+                "events": {"$sum": 1}}},
+    {"$project": {"_id": 0, "weekday": "$_id.weekday", "hour": "$_id.hour", "events": 1}},
+    {"$sort": {"weekday": 1, "hour": 1}}
+  ]
+}

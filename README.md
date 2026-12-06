@@ -1,6 +1,6 @@
 > 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
 > 目前可用：資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、後端 API 與前端（WP4，產品頁顯示體型／包裝／產品特色／官方搭配，寵物可填生活環境與預期成年體重）；`pytest backend/tests` 全部通過。
-> 尚未完成：分析與效能（WP7–WP8）、備份還原（WP9）。
+> 尚未完成：效能實驗（WP8）、備份還原（WP9）。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -33,6 +33,7 @@
 | `pipeline/seed/` | 人工維護的縣市、品種、健康狀況種子 |
 | `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料、壓力測試合成資料） |
 | `scripts/` | 併行控制展示腳本 |
+| `db/analysis/` | 報告用分析：SQL（`a*.sql`）、MongoDB pipeline（`m*.json`）、執行結果 `results.md` |
 | `data/raw/gov/` | 政府資料快照（`gov_sync.py --from-file` 與測試使用） |
 | `data/curated/demo_accounts.json` | 示範帳號 |
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
@@ -168,6 +169,32 @@ $env:DEMO_TX_DELAY = "5"
 | 同時執行兩次政府資料同步 | `pg_try_advisory_lock`（腳本不含，會連到政府 API；見 `test_gov_sync.py`） |
 
 腳本會在資料庫留下名稱以「併行展示」開頭的寵物與一個臨時員工帳號（結束時軟刪除），並用掉一隻尚未建檔的政府資料動物，建議對 `petfeed_stress` 等非展示用資料庫執行。對應的自動化測試在 `backend/tests/test_api_workflow.py`、`test_gov_sync.py`。
+
+## 分析查詢
+
+`db/analysis/` 有 6 個 SQL 分析與 3 個 MongoDB 分析，每個檔案開頭都寫了目的、支援的決策、使用的技巧與限制；管理者的「統計」頁執行的就是同一份檔案（含個別寵物的 A1 除外）。
+
+| 檔案 | 分析 |
+|---|---|
+| `a1_weight_anomalies.sql` | 體重異常變化名單（視窗函式、時間區間 RANGE） |
+| `a2_acceptance_by_condition.sql` | 各健康狀況下的產品接受度排名（`RANK() OVER`） |
+| `a3_outcome_by_shelter.sql` | 各收容所的推薦結果分布 |
+| `a4_need_coverage_gap.sql` | 需求缺口：寵物多、可用產品少的健康狀況／過敏 |
+| `a5_adoption_throughput.sql` | 各收容所送養成效（接受率、天數中位數） |
+| `a6_portion_basis_by_product.sql` | 哪些產品最常只能用熱量公式估算份量 |
+| `m1_zero_result_searches.json` | MongoDB：零結果搜尋的篩選條件 |
+| `m2_ctr_by_rank.json`＋`m2_ctr_by_rank_exposure.sql` | MongoDB 點擊 ÷ PostgreSQL 曝光：依名次的點擊率 |
+| `m3_usage_by_hour.json` | MongoDB：星期 × 小時的使用分布 |
+
+重新產生 `db/analysis/results.md`（建議對 stress 資料庫）：
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stress"
+$env:MONGO_DB = "petfeed_stress"
+.venv\Scripts\python -X utf8 db/analysis/run_all.py
+```
+
+MongoDB pipeline 也可以直接在 mongosh 執行：`db.events.aggregate(<檔案中的 pipeline 陣列>)`。
 
 ## 資料來源
 
