@@ -88,7 +88,7 @@ Expand-Archive data.zip -DestinationPath pipeline
 | 步驟 | 作用 |
 |---|---|
 | `init_db.py --reset` | 清空資料庫，依序套用 `db/ddl/01`–`04`（`--no-indexes` 可不建效能索引，供效能實驗量基準） |
-| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等（WP2） |
+| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,117 列等（WP2；A6 修正後） |
 | `seed_demo.py` | 建立示範帳號與少量示範寵物，並把「臺北市動物之家」設為合作收容所 |
 
 課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生，**請用另一個資料庫**（例：`petfeed_stress`，並設 `MONGO_DB=petfeed_stress`），步驟見 `docs/worklog/WP5.md`。所有合成帳號的信箱都是 `…@synthetic.petfeed.test`，MongoDB 合成事件都有 `synthetic: true`。

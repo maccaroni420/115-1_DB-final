@@ -102,6 +102,15 @@ GUIDE_COLUMNS = [
 ]
 
 
+def _header_not_parsed(r):
+    """表頭寫的是月齡或預期成犬體重，對應欄位卻是空的：資料包把維度放錯欄（例：3000 的「幼犬幾個月/公斤」表，
+    月齡被當成體重、預期成犬體重沒有解析）。這種列若載入，引擎會把月齡當體重查表，所以不載入。"""
+    header = f"{r['table_title']} {r['row_key_raw']} {r['col_key_raw']}"
+    no_age = not nz(r["age_month_min"]) and not nz(r["age_month_max"])
+    no_expected = not nz(r["expected_adult_weight_kg_min"]) and not nz(r["expected_adult_weight_kg_max"])
+    return (("幾個月" in header or "月齡" in header) and no_age) or ("預期" in header and no_expected)
+
+
 def guide_rows(rows, product_ids, skips):
     """篩選與整理餵食指南；回傳可直接寫入的資料列（guide_no 依 CSV 順序從 1 編號）。"""
     out, seen, seq = [], set(), Counter()
@@ -118,6 +127,9 @@ def guide_rows(rows, product_ids, skips):
         }.get(mode, False)
         if not portion_ok:
             skips["feeding_guide：OK 但份量欄位與 feed_mode 不一致（未載入）"] += 1
+            continue
+        if _header_not_parsed(r):
+            skips["feeding_guide：表頭是月齡或預期成犬體重，但沒有解析到對應欄位（未載入）"] += 1
             continue
         if dry is not None and dry_max is not None and dry_max < dry:
             dry, dry_max = dry_max, dry

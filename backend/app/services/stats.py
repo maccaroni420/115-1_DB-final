@@ -34,7 +34,7 @@ COLUMN_TITLES = {
     "shelter_name": "收容所", "transfers": "移轉數", "accepted": "接受", "rejected": "拒絕",
     "cancelled": "取消", "pending": "待確認", "accept_rate_pct": "接受率（%）",
     "median_days_to_accept": "接受天數中位數", "accepted_last_90d": "最近 90 天接受",
-    "has_feeding_guide": "有官網餵食表", "recommended_items": "被推薦次數", "formula_items": "公式估算次數",
+    "has_feeding_guide": "有可用的官網餵食表", "recommended_items": "被推薦次數", "formula_items": "公式估算次數",
     "formula_pct": "公式估算比例（%）",
     "filters": "篩選條件", "searches": "搜尋次數", "distinct_accounts": "帳號數", "last_seen": "最近一次",
     "exposures": "曝光數（PostgreSQL）", "clicks": "點擊數（MongoDB）", "ctr_pct": "點擊率（%）",

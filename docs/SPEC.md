@@ -133,12 +133,12 @@ CLI: `python etl/load_clean.py [--clean-dir pipeline/data/clean] [--reset]`. Req
 | product_package | `product_package` | 180; `net_weight_g` is a generated column — do not insert it |
 | feeding_guide | `feeding_guide` | **only `parse_status = OK`**; see §5.3 |
 
-**Expected load result** (acceptance test `test_load_clean_counts`): area 22 · shelter 33 · sync_log 1 · shelter_animal 8 726 · breed 36 · condition 26 · ingredient 170 · ingredient_allergen 42 · product 106 · product_size 95 · product_benefit 360 · product_pair 108 · product_breed 29 · product_condition 33 · product_ingredient 1 481 · product_package 180 · **feeding_guide 1 151**.
+**Expected load result** (acceptance test `test_load_clean_counts`): area 22 · shelter 33 · sync_log 1 · shelter_animal 8 726 · breed 36 · condition 26 · ingredient 170 · ingredient_allergen 42 · product 106 · product_size 95 · product_benefit 360 · product_pair 108 · product_breed 29 · product_condition 33 · product_ingredient 1 481 · product_package 180 · **feeding_guide 1 117**.
 
 ### 5.3 Feeding-guide loading rules
 
-`guide_no` = 1..n per product in CSV order. `source_text` = `cell_raw` plus ` (cup_text)` when present. Of 1 215 cells: 1 152 `OK`, 37 `EMPTY`, 26 `PARTIAL`. Loaded **1 151**: 1 `OK` cell is `DRY_ONLY` with no gram value (violates `ck_guide_mode_portion`) → skip and count; 4 `OK` cells (product 2522, e.g. raw `70-67`) have the range written high→low → **swap min/max**, keep raw text in `source_text`, count. Content-duplicate detection is the loader's job (no UNIQUE, by design — §6.3 #3).
-Coverage after load: 86 products have ≥1 guide row; **20 products have none** (→ formula fallback); 26 `PARTIAL` cells are excluded (8 products affected; they fall back to the formula for pet states those cells would have covered).
+`guide_no` = 1..n per product in CSV order. `source_text` = `cell_raw` plus ` (cup_text)` when present. Of 1 215 cells: 1 152 `OK`, 37 `EMPTY`, 26 `PARTIAL`. Loaded **1 117** (was 1 151 before the 2026-12-06 A6 fix): 1 `OK` cell is `DRY_ONLY` with no gram value (violates `ck_guide_mode_portion`) → skip and count; 4 `OK` cells (product 2522, e.g. raw `70-67`) have the range written high→low → **swap min/max**, keep raw text in `source_text`, count. Content-duplicate detection is the loader's job (no UNIQUE, by design — §6.3 #3). 34 `OK` cells of product 3000 (MNP, table 「幼犬幾個月/公斤」) have the puppy age parsed into `body_weight_kg_min` and the expected adult weight not parsed at all; the table also holds two value sets under one title, so the loader cannot safely remap them → rows whose header mentions 月齡/幾個月 or 預期 but whose age / expected-adult-weight columns are empty are **skipped and counted**.
+Coverage after load: 85 products have ≥1 guide row; **21 products have none** (→ formula fallback); 26 `PARTIAL` cells are excluded (8 products affected; they fall back to the formula for pet states those cells would have covered).
 
 ### 5.4 Known data traps (handle in code; report to data owner if they change)
 
@@ -152,7 +152,8 @@ Coverage after load: 86 products have ≥1 guide row; **20 products have none** 
 | no body weight / birth date in gov data | gov data | staff must supply when filing a PET |
 | product name has trailing space | `product.csv` | strip |
 | pair → missing partner `2444` | `product_mixfeed.csv` | skip + count |
-| 1 `OK` DRY_ONLY cell without grams; 4 reversed ranges | `feeding_guide.csv` | §5.3 |
+| 1 `OK` DRY_ONLY cell without grams; 4 reversed ranges; 34 `OK` cells of 3000 with age/expected-weight in the wrong columns | `feeding_guide.csv` | §5.3 |
+| 1099 (MNPW, wet) has only a `MIXED` table | `feeding_guide.csv` | MIXED ignored in v1 (§7.4) → formula, by design |
 | ~25 English-only ingredient names; 15 `origin_unspecified`; **4 products with no ingredients** | ingredient data | §7.2 allergy rules |
 | `animal_closeddate`/status: dataset only contains `OPEN` | gov data | `gov_sync` marks animals that vanish from a full fetch (`mark_unlisted`) |
 
@@ -363,7 +364,7 @@ Plus a **data-backed smoke test** (skipped when the data pack is absent): load r
 |---|---|---|
 | O1 | **Course asks for the DB backup on GitHub; D4 forbids Royal Canin data in git.** A `stress` dump contains product data | **Resolved 2026-12-06 (owner): cloud link.** Dump + data pack shared via the same cloud folder, referenced in README; only `db/backup/*_manifest.json` is committed |
 | O2 | Nobody with vet-nutrition expertise has reviewed the 8-item vet-referral list, energy coefficients, 10 %/30-day and 20 % thresholds, or the benefit deny-list | Shown as "暫定，待專業審核" (D5) |
-| O3 | 26 `PARTIAL` feeding cells (8 products) | Excluded; formula fallback. Owner may fix parser or hand-check against `rc_qa.json` |
+| O3 | 26 `PARTIAL` feeding cells (8 products); 3000's puppy table mis-parsed (34 cells, §5.3) | Excluded; formula fallback. Owner may fix parser or hand-check against `rc_qa.json` |
 | O4 | Only one price source (PChome); 13 products unpriced; 7 PChome-only models not imported | Reference price + source/date shown; unpriced excluded from budget comparisons only |
 | O5 | The engine's `size_used` for adult dogs is derived from weight, but `product_size` is "adult size" — a young-adult dog (just past `young_max_month`) may be mis-sized | Existing behaviour retained; note in report |
 | O6 | Data owner's suggested pipeline fixes (§5.4) | Loader handles them regardless |
