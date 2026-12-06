@@ -3,6 +3,8 @@
 規則：service 層用 `with transaction() as conn:` 開交易；repository 只接收 conn、
 不自行 commit。區塊正常結束即 COMMIT，丟出例外即 ROLLBACK。
 """
+import logging
+import time
 from contextlib import contextmanager
 
 from psycopg import IsolationLevel
@@ -21,7 +23,11 @@ pool = ConnectionPool(
     open=False,
 )
 
-LOCK_TIMEOUT = "3s"  # 等鎖超過此時間即放棄（轉成 HTTP 409），避免請求卡住
+log = logging.getLogger(__name__)
+
+# 等鎖超過此時間即放棄（轉成 HTTP 409），避免請求卡住。
+# 開了 DEMO_TX_DELAY 時一併放寬，讓後到的請求能等到前一筆提交後再判斷，而不是逾時。
+LOCK_TIMEOUT = f"{int((3 + max(settings.demo_tx_delay, 0)) * 1000)}ms"
 
 
 @contextmanager
@@ -35,6 +41,19 @@ def transaction(isolation: IsolationLevel | None = None):
                 yield conn
         finally:
             conn.isolation_level = None
+
+
+def demo_pause(what: str):
+    """現場展示用：設定 DEMO_TX_DELAY（秒）時，在「已取得鎖、尚未提交」的時間點暫停。
+
+    兩個前端分頁幾乎同時操作同一筆資料時，先到的請求會在這裡握著鎖等幾秒，
+    後到的請求就看得到「排隊等鎖 → 前一筆提交 → 發現狀態已改變 → 409」的過程。
+    預設 0，正式環境與測試都不會暫停。
+    """
+    delay = settings.demo_tx_delay
+    if delay > 0:
+        log.warning("DEMO_TX_DELAY：%s 已取得鎖，暫停 %.1f 秒後提交", what, delay)
+        time.sleep(delay)
 
 
 def get_conn():

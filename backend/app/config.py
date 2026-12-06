@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # 選填：有設定時用 Claude 潤飾推薦原因文字；留空則使用模板（推薦結果不受影響）
     anthropic_api_key: str = ""
 
+    # 現場展示併行控制用：>0 時，交易取得鎖後先暫停這麼多秒再提交（見 db.demo_pause）。正式環境請保持 0。
+    demo_tx_delay: float = 0
+
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 
 

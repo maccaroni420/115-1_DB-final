@@ -391,3 +391,30 @@ def test_accept_rolls_back_entirely_if_handover_fails(client, ctx, monkeypatch):
     # 移轉狀態也回復為 PENDING，不會出現「已接受但寵物還在收容所」
     assert one(client.db, "SELECT status FROM adoption_transfer WHERE transfer_id = %s", (transfer_id,)) == "PENDING"
     assert one(client.db, "SELECT shelter_id FROM pet WHERE pet_id = %s", (pet_id,)) == 51
+
+
+def test_demo_tx_delay_makes_loser_wait_then_conflict(client, ctx, monkeypatch):
+    """DEMO_TX_DELAY（現場展示用）：先取得鎖的一方暫停再提交，後到的一方排隊等鎖，
+    等前一筆提交後看到狀態已改變而得到 409「已被處理」，而不是等鎖逾時。"""
+    import time
+    from app.config import settings
+    from app.errors import AppError
+    from app.services import transfer
+    monkeypatch.setattr(settings, "demo_tx_delay", 1.0)
+    pet_id = shelter_pet(client, ctx, "展示暫停")
+    transfer_id = new_transfer(client, ctx, pet_id).json()["transfer_id"]
+    alice, staff = account(client, ctx, "alice"), account(client, ctx, "staff_c")
+
+    def timed(fn):
+        start = time.perf_counter()
+        try:
+            return ("ok", fn(), time.perf_counter() - start)
+        except AppError as exc:
+            return ("error", exc, time.perf_counter() - start)
+    results = race(lambda: timed(lambda: transfer.accept(alice, transfer_id)),
+                   lambda: timed(lambda: transfer.cancel(staff, transfer_id)))
+    outcomes = sorted((r[1] for r in results), key=lambda x: x[0])
+    (lose_kind, loser, lose_secs), (win_kind, _, win_secs) = outcomes
+    assert (lose_kind, win_kind) == ("error", "ok")
+    assert loser.code == "TRANSFER_NOT_PENDING"
+    assert win_secs >= 1.0 and lose_secs >= 0.9   # 後到者確實等了前一筆的暫停時間

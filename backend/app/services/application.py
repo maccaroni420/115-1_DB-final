@@ -12,7 +12,7 @@
   * 審核先以 FOR UPDATE 鎖住申請列再檢查是否仍為 PENDING，兩位管理者同時審核同一筆時只有一位成功。
   * 送出申請與審核都會鎖住收容所列再改它的狀態。上鎖順序固定為 申請 → 收容所 → 帳號。
 """
-from ..db import transaction
+from ..db import demo_pause, transaction
 from ..errors import conflict, forbidden, invalid, not_found
 from ..repositories import applications as repo
 
@@ -69,6 +69,7 @@ def review(admin, app_id, result, note):
         elif shelter["partner_status"] == "PENDING" and not repo.other_pending_for_shelter(
                 conn, app["shelter_id"], app_id):
             repo.set_partner_status(conn, app["shelter_id"], "REJECTED")
+        demo_pause(f"審核申請 {app_id}")
         return repo.get(conn, app_id)
 
 

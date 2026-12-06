@@ -8,7 +8,7 @@
 """
 import datetime as dt
 
-from ..db import transaction
+from ..db import demo_pause, transaction
 from ..deps import require_active_staff
 from ..errors import conflict, forbidden, invalid, not_found
 from ..repositories import animals, pets
@@ -145,6 +145,7 @@ def import_from_animal(account, data):
             adult_size=_default_size(species, data.adult_size, animal["bodytype"], data.expected_adult_weight_kg),
             environment=data.environment, expected_adult_weight_kg=data.expected_adult_weight_kg,
         )
+        demo_pause(f"建檔政府資料動物 {animal['animal_id']}")
         return pets.get(conn, pet_id)
 
 
@@ -180,6 +181,7 @@ def create_from_shelter_animal(account, data):
             adult_size=_default_size(species, data.adult_size, animal["bodytype"], data.expected_adult_weight_kg),
             environment=data.environment, expected_adult_weight_kg=data.expected_adult_weight_kg,
         )
+        demo_pause(f"建檔政府資料動物 {animal['animal_id']}")
         return pets.get(conn, pet_id)
 
 

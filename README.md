@@ -1,6 +1,6 @@
 > 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
 > 目前可用：資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、後端 API 與前端（WP4，產品頁顯示體型／包裝／產品特色／官方搭配，寵物可填生活環境與預期成年體重）；`pytest backend/tests` 全部通過。
-> 尚未完成：併行展示腳本（WP6）、分析與效能（WP7–WP8）、備份還原（WP9）。
+> 尚未完成：分析與效能（WP7–WP8）、備份還原（WP9）。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -31,7 +31,8 @@
 | `db/ddl/` | 資料庫結構，依檔名順序套用：建表 → 約束 → trigger → 索引 |
 | `pipeline/` | 資料管線（爬資料、清洗、價格比對）；輸出在 `pipeline/data/clean/`，見 [pipeline/README.md](pipeline/README.md) |
 | `pipeline/seed/` | 人工維護的縣市、品種、健康狀況種子 |
-| `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料） |
+| `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料、壓力測試合成資料） |
+| `scripts/` | 併行控制展示腳本 |
 | `data/raw/gov/` | 政府資料快照（`gov_sync.py --from-file` 與測試使用） |
 | `data/curated/demo_accounts.json` | 示範帳號 |
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
@@ -138,7 +139,35 @@ docker run --rm -it -p 5173:5173 -e VITE_API_PROXY=http://host.docker.internal:8
 3. 在寵物頁按「發起送養移轉」並輸入 `user@petfeed.test` → 以 `user@petfeed.test` 登入，在「領養移轉」接受，寵物連同紀錄出現在「我的寵物」
 4. 以 `admin@petfeed.test` 登入，審核 `staff-pending` 的申請、管理產品與健康狀況、執行政府資料同步
 
-**併行控制展示**：JWT 存在 `sessionStorage`，同一瀏覽器的兩個分頁可以登入不同帳號。例如分頁 A 用領養人按「接受」、分頁 B 用員工同時按「取消」，後送出的一方會收到「此移轉已被處理」。
+## 併行控制展示
+
+**兩個前端分頁**：JWT 存在 `sessionStorage`，同一瀏覽器的兩個分頁可以登入不同帳號。例如分頁 A 用領養人按「接受」、分頁 B 用員工同時按「取消」，後送出的一方會收到「此移轉已被處理」。
+
+人手很難「同時」按下，所以現場展示時可讓後端在**取得鎖之後、提交之前**暫停幾秒：
+
+```powershell
+$env:DEMO_TX_DELAY = "5"
+.venv\Scripts\python -X utf8 -m uvicorn app.main:app --app-dir backend --port 8000
+```
+
+先按的分頁會轉圈 5 秒（後端終端機印出「DEMO_TX_DELAY：接受移轉 … 已取得鎖」），這段時間內另一個分頁按下的請求會排隊等鎖，前一筆提交後看到狀態已改變而得到 409。會暫停的操作：發起／接受／拒絕／取消移轉、審核申請、建檔政府資料動物。**正式使用請保持 0（預設）。**
+
+**自動化腳本**：`scripts/concurrency_demo.py` 對執行中的後端同時送出 N 個請求，檢查每個情境都「恰好一個成功、其餘 409」，並印出每個請求的狀態與耗時：
+
+```powershell
+.venv\Scripts\python -X utf8 scripts/concurrency_demo.py -n 8 --rounds 5
+```
+
+| 情境 | 併行控制方式 |
+|---|---|
+| 同一隻寵物同時發起多筆移轉 | 部分唯一索引 `uq_transfer_one_pending` |
+| 領養人接受 vs 員工取消 | `SELECT … FOR UPDATE` 鎖住移轉列再檢查是否仍為 PENDING；上鎖順序 移轉 → 寵物 |
+| 領養人連點「接受」 | 同上 |
+| 兩位員工同時建檔同一隻政府資料動物 | `pet.source_animal_id` UNIQUE（不先查再插） |
+| 兩位管理者同時審核同一筆申請 | `FOR UPDATE` 鎖住申請列再檢查 PENDING；上鎖順序 申請 → 收容所 → 帳號 |
+| 同時執行兩次政府資料同步 | `pg_try_advisory_lock`（腳本不含，會連到政府 API；見 `test_gov_sync.py`） |
+
+腳本會在資料庫留下名稱以「併行展示」開頭的寵物與一個臨時員工帳號（結束時軟刪除），並用掉一隻尚未建檔的政府資料動物，建議對 `petfeed_stress` 等非展示用資料庫執行。對應的自動化測試在 `backend/tests/test_api_workflow.py`、`test_gov_sync.py`。
 
 ## 資料來源
 

@@ -9,7 +9,7 @@
   * 接受時，在同一個交易內更新移轉狀態與寵物的擁有者；任何一步失敗都整個回復。
   * 上鎖順序固定為 移轉 → 寵物，避免死鎖。
 """
-from ..db import transaction
+from ..db import demo_pause, transaction
 from ..deps import require_active_staff
 from ..errors import conflict, forbidden, invalid, not_found
 from ..repositories import pets, transfers
@@ -29,6 +29,7 @@ def create(account, pet_id, adopter_email):
             raise invalid("找不到這個電子信箱的飼主帳號，請確認領養人已註冊", "ADOPTER_NOT_FOUND")
         transfer_id = transfers.insert(conn, pet_id=pet_id, shelter_id=account["shelter_id"],
                                        staff_id=account["account_id"], adopter_id=adopter["account_id"])
+        demo_pause(f"發起移轉（寵物 {pet_id}）")
         return transfers.get(conn, transfer_id)
 
 
@@ -54,6 +55,7 @@ def accept(account, transfer_id):
             raise conflict("PET_UNAVAILABLE", "這隻寵物目前無法移轉")
         transfers.set_status(conn, transfer_id, "ACCEPTED")
         transfers.hand_over_pet(conn, row["pet_id"], account["account_id"])
+        demo_pause(f"接受移轉 {transfer_id}")
         return transfers.get(conn, transfer_id)
 
 
@@ -67,6 +69,7 @@ def reject(account, transfer_id):
         if row["status"] != "PENDING":
             raise conflict(*ALREADY_HANDLED)
         transfers.set_status(conn, transfer_id, "REJECTED")
+        demo_pause(f"拒絕移轉 {transfer_id}")
         return transfers.get(conn, transfer_id)
 
 
@@ -80,6 +83,7 @@ def cancel(account, transfer_id):
         if row["status"] != "PENDING":
             raise conflict(*ALREADY_HANDLED)
         transfers.set_status(conn, transfer_id, "CANCELLED")
+        demo_pause(f"取消移轉 {transfer_id}")
         return transfers.get(conn, transfer_id)
 
 
