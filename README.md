@@ -1,6 +1,6 @@
 > 🚧 **v4 遷移進行中（2026-12-05 起，依 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)）。**
 > 目前可用：資料庫建置（`init_db.py` → `load_clean.py` → `seed_demo.py`）、政府資料同步 `gov_sync.py`、推薦引擎 v4（rules-v3、官網餵食表份量）、後端 API 與前端（WP4，產品頁顯示體型／包裝／產品特色／官方搭配，寵物可填生活環境與預期成年體重）；`pytest backend/tests` 全部通過。
-> 尚未完成：效能實驗（WP8）、備份還原（WP9）。
+> 尚未完成：備份還原（WP9）。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -34,6 +34,7 @@
 | `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料、壓力測試合成資料） |
 | `scripts/` | 併行控制展示腳本 |
 | `db/analysis/` | 報告用分析：SQL（`a*.sql`）、MongoDB pipeline（`m*.json`）、執行結果 `results.md` |
+| `db/perf/` | 索引與查詢優化實驗：`run_perf.py`、結果 `results.md`、解讀 `README.md` |
 | `data/raw/gov/` | 政府資料快照（`gov_sync.py --from-file` 與測試使用） |
 | `data/curated/demo_accounts.json` | 示範帳號 |
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
@@ -195,6 +196,17 @@ $env:MONGO_DB = "petfeed_stress"
 ```
 
 MongoDB pipeline 也可以直接在 mongosh 執行：`db.events.aggregate(<檔案中的 pipeline 陣列>)`。
+
+## 效能實驗
+
+`db/perf/run_perf.py` 在 stress 資料庫上比較「只有 PK／UNIQUE」與「加上 `db/ddl/04_indexes.sql`」兩種情況，以及同一查詢的不同寫法（每個查詢 5 次 `EXPLAIN (ANALYZE, BUFFERS)` 取平均）。執行時會暫時刪除再重建效能索引：
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stress"
+.venv\Scripts\python -X utf8 db/perf/run_perf.py --runs 5
+```
+
+結論與可貼進報告的表格見 [db/perf/README.md](db/perf/README.md)。
 
 ## 資料來源
 

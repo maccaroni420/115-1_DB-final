@@ -1,0 +1,8 @@
+Aggregate  (cost=101.05..101.06 rows=1 width=8) (actual time=0.328..0.328 rows=1 loops=1)
+  Buffers: shared hit=14
+  ->  Index Only Scan using ix_transfer_shelter on adoption_transfer t  (cost=0.29..94.45 rows=2638 width=0) (actual time=0.010..0.222 rows=2638 loops=1)
+        Index Cond: (shelter_id = '49'::smallint)
+        Heap Fetches: 9
+        Buffers: shared hit=14
+Planning Time: 0.034 ms
+Execution Time: 0.338 ms

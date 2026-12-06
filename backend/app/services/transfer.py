@@ -97,5 +97,6 @@ def list_incoming(account):
 def list_for_shelter(account, page, status=None):
     require_active_staff(account)
     with transaction() as conn:
-        return transfers.list_by_shelter(conn, account["shelter_id"], limit=page.limit,
-                                         offset=page.offset, status=status)
+        items = transfers.list_by_shelter(conn, account["shelter_id"], limit=page.limit,
+                                          offset=page.offset, status=status)
+        return items, transfers.count_by_shelter(conn, account["shelter_id"], status)

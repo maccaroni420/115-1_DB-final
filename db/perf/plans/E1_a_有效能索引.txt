@@ -1,0 +1,16 @@
+Bitmap Heap Scan on pet p  (cost=11.86..1540.89 rows=977 width=20) (actual time=0.124..3.947 rows=988 loops=1)
+  Recheck Cond: ((shelter_id = '49'::smallint) AND ((status)::text = 'ACTIVE'::text))
+  Heap Blocks: exact=353
+  Buffers: shared hit=3321
+  ->  Bitmap Index Scan on ix_pet_shelter  (cost=0.00..11.62 rows=977 width=0) (actual time=0.064..0.064 rows=988 loops=1)
+        Index Cond: (shelter_id = '49'::smallint)
+        Buffers: shared hit=3
+  SubPlan 1
+    ->  Limit  (cost=0.43..0.55 rows=1 width=14) (actual time=0.003..0.003 rows=1 loops=988)
+          Buffers: shared hit=2965
+          ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..5.11 rows=39 width=14) (actual time=0.003..0.003 rows=1 loops=988)
+                Index Cond: (pet_id = p.pet_id)
+                Heap Fetches: 0
+                Buffers: shared hit=2965
+Planning Time: 0.190 ms
+Execution Time: 4.015 ms

@@ -67,15 +67,24 @@ def list_incoming(conn, adopter_id):
     ).fetchall()
 
 
+# 效能（db/perf/results.md 的 E3）：原本用 count(*) OVER () 一次取得總數，但視窗函式必須先讀完
+# 該所全部移轉才能排序取第一頁，ix_transfer_shelter (shelter_id, created_at DESC) 幫不上忙。
+# 改成「第一頁」與「總數」兩個查詢：第一頁沿索引讀 20 筆就停，總數只掃索引。
 def list_by_shelter(conn, shelter_id, *, limit, offset, status=None):
-    rows = conn.execute(
-        "SELECT x.*, count(*) OVER () AS total FROM (" + TRANSFER_SELECT + """
+    return conn.execute(
+        TRANSFER_SELECT + """
          WHERE t.shelter_id = %(shelter_id)s
            AND (%(status)s::text IS NULL OR t.status = %(status)s)
-        ) x ORDER BY x.created_at DESC, x.transfer_id DESC LIMIT %(limit)s OFFSET %(offset)s""",
+         ORDER BY t.created_at DESC, t.transfer_id DESC
+         LIMIT %(limit)s OFFSET %(offset)s""",
         {"shelter_id": shelter_id, "status": status, "limit": limit, "offset": offset},
     ).fetchall()
-    total = rows[0]["total"] if rows else 0
-    for r in rows:
-        del r["total"]
-    return rows, total
+
+
+def count_by_shelter(conn, shelter_id, status=None):
+    return conn.execute(
+        """SELECT count(*) FROM adoption_transfer t
+            WHERE t.shelter_id = %(shelter_id)s
+              AND (%(status)s::text IS NULL OR t.status = %(status)s)""",
+        {"shelter_id": shelter_id, "status": status},
+    ).fetchone()["count"]

@@ -1,0 +1,56 @@
+Limit  (cost=3043.67..3043.72 rows=20 width=177) (actual time=17.861..17.868 rows=20 loops=1)
+  Buffers: shared hit=1472
+  ->  Sort  (cost=3043.67..3050.27 rows=2638 width=177) (actual time=17.860..17.865 rows=20 loops=1)
+        Sort Key: t.created_at DESC, t.transfer_id DESC
+        Sort Method: top-N heapsort  Memory: 34kB
+        Buffers: shared hit=1472
+        ->  WindowAgg  (cost=993.24..2973.48 rows=2638 width=177) (actual time=16.507..17.035 rows=2638 loops=1)
+              Buffers: shared hit=1472
+              ->  Hash Join  (cost=993.24..2940.50 rows=2638 width=169) (actual time=3.286..15.271 rows=2638 loops=1)
+                    Hash Cond: (t.adopter_id = ad.account_id)
+                    Buffers: shared hit=1472
+                    ->  Nested Loop  (cost=685.29..2625.63 rows=2638 width=126) (actual time=1.600..12.354 rows=2638 loops=1)
+                          Buffers: shared hit=1304
+                          ->  Nested Loop  (cost=685.00..2441.27 rows=2638 width=116) (actual time=1.572..11.521 rows=2638 loops=1)
+                                Buffers: shared hit=1268
+                                ->  Seq Scan on shelter s  (cost=0.00..2.41 rows=1 width=37) (actual time=0.009..0.023 rows=1 loops=1)
+                                      Filter: (shelter_id = '49'::smallint)
+                                      Rows Removed by Filter: 32
+                                      Buffers: shared hit=2
+                                ->  Hash Join  (cost=685.00..2412.47 rows=2638 width=83) (actual time=1.561..11.247 rows=2638 loops=1)
+                                      Hash Cond: (p.breed_id = b.breed_id)
+                                      Buffers: shared hit=1266
+                                      ->  Hash Join  (cost=683.19..2402.93 rows=2638 width=71) (actual time=1.544..10.828 rows=2638 loops=1)
+                                            Hash Cond: (p.pet_id = t.pet_id)
+                                            Buffers: shared hit=1265
+                                            ->  Seq Scan on pet p  (cost=0.00..1443.24 rows=50024 width=18) (actual time=0.002..3.502 rows=50024 loops=1)
+                                                  Buffers: shared hit=943
+                                            ->  Hash  (cost=650.21..650.21 rows=2638 width=61) (actual time=1.496..1.497 rows=2638 loops=1)
+                                                  Buckets: 4096  Batches: 1  Memory Usage: 299kB
+                                                  Buffers: shared hit=322
+                                                  ->  Seq Scan on adoption_transfer t  (cost=0.00..650.21 rows=2638 width=61) (actual time=0.003..1.316 rows=2638 loops=1)
+                                                        Filter: (shelter_id = '49'::smallint)
+                                                        Rows Removed by Filter: 23619
+                                                        Buffers: shared hit=322
+                                      ->  Hash  (cost=1.36..1.36 rows=36 width=20) (actual time=0.010..0.011 rows=36 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on breed b  (cost=0.00..1.36 rows=36 width=20) (actual time=0.003..0.005 rows=36 loops=1)
+                                                  Buffers: shared hit=1
+                          ->  Memoize  (cost=0.29..0.59 rows=1 width=18) (actual time=0.000..0.000 rows=1 loops=2638)
+                                Cache Key: t.staff_id
+                                Cache Mode: logical
+                                Hits: 2626  Misses: 12  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                                Buffers: shared hit=36
+                                ->  Index Scan using account_pkey on account st  (cost=0.28..0.58 rows=1 width=18) (actual time=0.003..0.003 rows=1 loops=12)
+                                      Index Cond: (account_id = t.staff_id)
+                                      Buffers: shared hit=36
+                    ->  Hash  (cost=230.20..230.20 rows=6220 width=51) (actual time=1.679..1.679 rows=6220 loops=1)
+                          Buckets: 8192  Batches: 1  Memory Usage: 599kB
+                          Buffers: shared hit=168
+                          ->  Seq Scan on account ad  (cost=0.00..230.20 rows=6220 width=51) (actual time=0.006..0.812 rows=6220 loops=1)
+                                Buffers: shared hit=168
+Planning:
+  Buffers: shared hit=19
+Planning Time: 0.706 ms
+Execution Time: 17.919 ms

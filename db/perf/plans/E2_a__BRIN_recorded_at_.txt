@@ -1,0 +1,62 @@
+Limit  (cost=136704.32..136704.45 rows=50 width=194) (actual time=873.897..873.993 rows=50 loops=1)
+  Buffers: shared hit=13977 read=10849
+  ->  Sort  (cost=136704.32..136704.92 rows=241 width=194) (actual time=873.896..873.988 rows=50 loops=1)
+        Sort Key: ((abs((w.weight_kg - w.kg_30d_ago)) / w.kg_30d_ago)) DESC
+        Sort Method: top-N heapsort  Memory: 35kB
+        Buffers: shared hit=13977 read=10849
+        ->  WindowAgg  (cost=25164.95..136696.32 rows=241 width=194) (actual time=873.673..873.892 rows=101 loops=1)
+              Buffers: shared hit=13977 read=10849
+              ->  Nested Loop  (cost=25164.95..136680.65 rows=241 width=66) (actual time=67.873..873.650 rows=101 loops=1)
+                    Join Filter: (b.breed_id = p.breed_id)
+                    Rows Removed by Join Filter: 1452
+                    Buffers: shared hit=13977 read=10849
+                    ->  Nested Loop  (cost=25164.95..136552.64 rows=241 width=66) (actual time=67.861..873.419 rows=101 loops=1)
+                          Buffers: shared hit=13976 read=10849
+                          ->  Subquery Scan on w  (cost=25164.66..133332.69 rows=726 width=54) (actual time=67.830..870.463 rows=895 loops=1)
+                                Filter: ((w.kg_30d_ago IS NOT NULL) AND (w.rn = 1) AND ((abs((w.weight_kg - w.kg_30d_ago)) / w.kg_30d_ago) > 0.05))
+                                Rows Removed by Filter: 48914
+                                Buffers: shared hit=11291 read=10849
+                                ->  WindowAgg  (cost=25164.66..123484.03 rows=437718 width=62) (actual time=67.822..860.443 rows=49809 loops=1)
+                                      Filter: ((row_number() OVER (?)) <= 1)
+                                      Rows Removed by Filter: 294836
+                                      Buffers: shared hit=11291 read=10849
+                                      ->  Incremental Sort  (cost=25164.66..115823.97 rows=437718 width=30) (actual time=67.815..671.213 rows=344645 loops=1)
+                                            Sort Key: r.pet_id, r.recorded_at
+                                            Presorted Key: r.pet_id
+                                            Full-sort Groups: 9631  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+                                            Buffers: shared hit=11291 read=10849
+                                            ->  WindowAgg  (cost=25162.17..101603.75 rows=437718 width=30) (actual time=67.775..587.765 rows=344645 loops=1)
+                                                  Run Condition: (row_number() OVER (?) <= 1)
+                                                  Buffers: shared hit=11291 read=10849
+                                                  ->  Nested Loop  (cost=25162.17..93943.69 rows=437718 width=22) (actual time=67.768..506.586 rows=344645 loops=1)
+                                                        Join Filter: (r.recorded_at >= ((max(pet_record.recorded_at)) - '90 days'::interval))
+                                                        Rows Removed by Join Filter: 973031
+                                                        Buffers: shared hit=11291 read=10849
+                                                        ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..45801.74 rows=1313154 width=22) (actual time=0.009..104.150 rows=1317676 loops=1)
+                                                              Heap Fetches: 0
+                                                              Buffers: shared hit=6495
+                                                        ->  Materialize  (cost=25161.74..25161.76 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1317676)
+                                                              Buffers: shared hit=4796 read=10849
+                                                              ->  Finalize Aggregate  (cost=25161.74..25161.75 rows=1 width=8) (actual time=67.753..67.840 rows=1 loops=1)
+                                                                    Buffers: shared hit=4796 read=10849
+                                                                    ->  Gather  (cost=25161.53..25161.74 rows=2 width=8) (actual time=67.584..67.833 rows=3 loops=1)
+                                                                          Workers Planned: 2
+                                                                          Workers Launched: 2
+                                                                          Buffers: shared hit=4796 read=10849
+                                                                          ->  Partial Aggregate  (cost=24161.53..24161.54 rows=1 width=8) (actual time=65.611..65.612 rows=1 loops=3)
+                                                                                Buffers: shared hit=4796 read=10849
+                                                                                ->  Parallel Seq Scan on pet_record  (cost=0.00..22458.22 rows=681322 width=8) (actual time=0.010..34.970 rows=545058 loops=3)
+                                                                                      Buffers: shared hit=4796 read=10849
+                          ->  Index Scan using pet_pkey on pet p  (cost=0.29..4.43 rows=1 width=20) (actual time=0.003..0.003 rows=0 loops=895)
+                                Index Cond: (pet_id = w.pet_id)
+                                Filter: (((status)::text = 'ACTIVE'::text) AND (w.recorded_at >= (birth_date + '1 year 6 mons'::interval)))
+                                Rows Removed by Filter: 1
+                                Buffers: shared hit=2685
+                    ->  Materialize  (cost=0.00..1.54 rows=36 width=8) (actual time=0.000..0.001 rows=15 loops=101)
+                          Buffers: shared hit=1
+                          ->  Seq Scan on breed b  (cost=0.00..1.36 rows=36 width=8) (actual time=0.005..0.014 rows=36 loops=1)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=13
+Planning Time: 0.546 ms
+Execution Time: 874.057 ms

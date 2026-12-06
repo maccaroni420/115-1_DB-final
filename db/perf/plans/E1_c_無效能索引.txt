@@ -1,0 +1,30 @@
+Unique  (cost=27334.82..30468.40 rows=26340 width=22) (actual time=101.468..108.819 rows=987 loops=1)
+  Buffers: shared hit=9880 read=8780
+  ->  Gather Merge  (cost=27334.82..30402.55 rows=26340 width=22) (actual time=101.467..107.331 rows=27757 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=9880 read=8780
+        ->  Sort  (cost=26334.80..26362.23 rows=10975 width=22) (actual time=99.090..99.583 rows=9252 loops=3)
+              Sort Key: r.pet_id, r.recorded_at DESC
+              Sort Method: quicksort  Memory: 858kB
+              Buffers: shared hit=9880 read=8780
+              Worker 0:  Sort Method: quicksort  Memory: 830kB
+              Worker 1:  Sort Method: quicksort  Memory: 575kB
+              ->  Hash Join  (cost=1705.92..25598.27 rows=10975 width=22) (actual time=5.640..95.083 rows=9252 loops=3)
+                    Hash Cond: (r.pet_id = p.pet_id)
+                    Buffers: shared hit=9790 read=8780
+                    ->  Parallel Seq Scan on pet_record r  (cost=0.00..22458.22 rows=546285 width=22) (actual time=0.014..56.558 rows=439225 loops=3)
+                          Filter: (weight_kg IS NOT NULL)
+                          Rows Removed by Filter: 105833
+                          Buffers: shared hit=6865 read=8780
+                    ->  Hash  (cost=1693.36..1693.36 rows=1005 width=8) (actual time=5.428..5.429 rows=988 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 47kB
+                          Buffers: shared hit=2829
+                          ->  Seq Scan on pet p  (cost=0.00..1693.36 rows=1005 width=8) (actual time=0.007..5.313 rows=988 loops=3)
+                                Filter: ((shelter_id = '49'::smallint) AND ((status)::text = 'ACTIVE'::text))
+                                Rows Removed by Filter: 49036
+                                Buffers: shared hit=2829
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.251 ms
+Execution Time: 108.920 ms

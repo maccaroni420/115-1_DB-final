@@ -1,0 +1,27 @@
+Subquery Scan on x  (cost=8004.29..8845.36 rows=129 width=14) (actual time=10.112..13.094 rows=987 loops=1)
+  Filter: (x.rn = 1)
+  Buffers: shared hit=3445
+  ->  WindowAgg  (cost=8004.29..8521.87 rows=25879 width=30) (actual time=10.111..12.968 rows=987 loops=1)
+        Run Condition: (row_number() OVER (?) <= 1)
+        Buffers: shared hit=3445
+        ->  Sort  (cost=8004.29..8068.99 rows=25879 width=22) (actual time=10.105..11.220 rows=27757 loops=1)
+              Sort Key: r.pet_id, r.recorded_at DESC
+              Sort Method: quicksort  Memory: 2070kB
+              Buffers: shared hit=3445
+              ->  Nested Loop  (cost=12.29..6107.42 rows=25879 width=22) (actual time=0.075..7.187 rows=27757 loops=1)
+                    Buffers: shared hit=3445
+                    ->  Bitmap Heap Scan on pet p  (cost=11.86..1005.92 rows=977 width=8) (actual time=0.069..0.592 rows=988 loops=1)
+                          Recheck Cond: ((shelter_id = '49'::smallint) AND ((status)::text = 'ACTIVE'::text))
+                          Heap Blocks: exact=353
+                          Buffers: shared hit=356
+                          ->  Bitmap Index Scan on ix_pet_shelter  (cost=0.00..11.62 rows=977 width=0) (actual time=0.034..0.035 rows=988 loops=1)
+                                Index Cond: (shelter_id = '49'::smallint)
+                                Buffers: shared hit=3
+                    ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..4.83 rows=39 width=22) (actual time=0.003..0.004 rows=28 loops=988)
+                          Index Cond: (pet_id = p.pet_id)
+                          Heap Fetches: 0
+                          Buffers: shared hit=3089
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.211 ms
+Execution Time: 13.175 ms
