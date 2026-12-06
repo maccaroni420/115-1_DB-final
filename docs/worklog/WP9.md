@@ -20,7 +20,10 @@
 - 備份內容是 WP5 的 stress 資料，另外還有 WP6 併行展示腳本留下、已軟刪除的「併行展示」寵物與一個臨時員工帳號（都有標示）。
 
 ### 3. 從乾淨的 clone 照 README 走一次
-（結果見下方）
+用 PowerShell 照 README 的指令（不加 `-X utf8`），在獨立的 `petfeed_cleanclone` 資料庫上執行：git clone → 建 venv → `pip install -r backend/requirements.txt` → 放入資料包 → `init_db --reset` → `load_clean` → `seed_demo` → `pytest`。
+- **發現並修正一個會讓助教卡住的問題**：`backend/requirements.txt` 有中文註解，在繁體中文 Windows（系統編碼 cp950）上，舊版 pip（22.3）讀檔時會出現 `UnicodeDecodeError`，第 2 步就失敗。修法是在檔案開頭加上 UTF-8 BOM：pip 會先依 BOM 判斷編碼，新舊版本都適用，中文註解也保留。
+- 修正後全部步驟成功：產品 106、待領養動物 8,726、示範帳號 7。測試 442 通過、1 個略過：`test_gov_sync` 的對照測試需要 `pipeline/data/raw` 的原始政府快照，資料包只有 `clean/`，這是預期中的略過。
+- 驗證完已刪除 clone 與它的資料庫。
 
 ### 4. README
 - 開頭橫幅改為「WP1–WP9 已完成」，並附課程要求的對照連結。
