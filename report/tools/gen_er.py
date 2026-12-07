@@ -111,14 +111,14 @@ def entity_attrs(tables, t):
 def build(tables, fname, entities, rels):
     L = ['graph G {',
          '  graph [layout=neato, overlap=false, sep="+14", esep="+6", splines=false, mode=KK, pad=0.2, fontname="Helvetica"];',
-         '  node [fontname="Helvetica", fontsize=9, color=black, penwidth=0.8];',
-         '  edge [color=black, penwidth=0.8, fontname="Helvetica", fontsize=9, labelfontsize=9, labeldistance=1.6, labelangle=25];']
+         '  node [fontname="Helvetica", fontsize=14, color=black, penwidth=0.8];',
+         '  edge [color=black, penwidth=0.8, fontname="Helvetica", fontsize=14, labelfontsize=14, labeldistance=1.6, labelangle=25];']
     shown = []
     for e in entities:
         ext = e.startswith("@")
         t = e.lstrip("@")
         shown.append(t)
-        attrs = {"shape": "box", "label": f'"{t.upper()}"', "fontsize": 10, "fontname": '"Helvetica-Bold"', "margin": '"0.12,0.05"'}
+        attrs = {"shape": "box", "label": f'"{t.upper()}"', "fontsize": 15, "fontname": '"Helvetica-Bold"', "margin": '"0.12,0.05"'}
         if ext:
             attrs["style"] = "dashed"
         elif t in WEAK:
@@ -137,7 +137,7 @@ def build(tables, fname, entities, rels):
             L.append(f'  A_{t}_{g} [shape=ellipse, label="{g}", margin="0.02,0.01", height=0.28];')
             L.append(f'  E_{t} -- A_{t}_{g} [len=1.1];')
             for c in cs:
-                L.append(f'  A_{t}_{c} [shape=ellipse, label="{c}", margin="0.02,0.01", height=0.26, fontsize=8];')
+                L.append(f'  A_{t}_{c} [shape=ellipse, label="{c}", margin="0.02,0.01", height=0.3, fontsize=13];')
                 L.append(f'  A_{t}_{g} -- A_{t}_{c} [len=0.8];')
         for n in DERIVED.get(t, []):
             L.append(f'  A_{t}_{n} [shape=ellipse, style=dashed, label="{n}", margin="0.02,0.01", height=0.28];')
@@ -148,7 +148,7 @@ def build(tables, fname, entities, rels):
     for name, ends, attr_table, identifying in rels:
         for t, *_ in ends:
             assert t in shown, (fname, name, t)
-        L.append(f'  R_{name} [shape=diamond, label="{name}", fontsize=8, fontname="Helvetica-Bold", margin="0.02,0.02"'
+        L.append(f'  R_{name} [shape=diamond, label="{name}", fontsize=12, fontname="Helvetica-Bold", margin="0.02,0.02"'
                  f'{", peripheries=2" if identifying else ""}];')
         recursive = len({t for t, *_ in ends}) < len(ends)
         for i, (t, card, total) in enumerate(ends):

@@ -40,7 +40,7 @@
   frame=L,
   language=SQL,
   showstringspaces=false,
-  basicstyle=\linespread{1.0}\ttfamily\footnotesize,
+  basicstyle=\linespread{1.0}\ttfamily\scriptsize,
   aboveskip=4pt,
   belowskip=4pt,
   keywordstyle=\bfseries\color{blue},
@@ -111,7 +111,7 @@ B12902008 翁子晴、B12902106 何易儒、B12902125 張晏華、B12902136 劉�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.8\textwidth,height=0.3\textheight,keepaspectratio]{figures/er_1.pdf}
+\includegraphics[width=0.85\textwidth,height=0.36\textheight,keepaspectratio]{figures/er_1.pdf}
 \caption{ER Diagram（收容所與帳號）}\label{fig:er1}
 \end{figure}
 
@@ -162,24 +162,25 @@ ER Diagram 轉換成圖 \ref{fig:schema1} 到圖 \ref{fig:schema4} 的 30 個關
 \centering
 \begin{minipage}[t]{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figures/schema_1.pdf}
+\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{figures/schema_1.pdf}
 \caption{Relational Database Schema Diagram（收容所與帳號）}\label{fig:schema1}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figures/schema_2.pdf}
+\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{figures/schema_2.pdf}
 \caption{Relational Database Schema Diagram（寵物、送養與健康）}\label{fig:schema2}
 \end{minipage}
-
-\vspace{0.6cm}
+\end{figure}
+\begin{figure}[htbp]
+\centering
 \begin{minipage}[t]{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figures/schema_3.pdf}
+\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{figures/schema_3.pdf}
 \caption{Relational Database Schema Diagram（飼料產品）}\label{fig:schema3}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=0.28\textheight,keepaspectratio]{figures/schema_4.pdf}
+\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{figures/schema_4.pdf}
 \caption{Relational Database Schema Diagram（推薦、總結與回饋）}\label{fig:schema4}
 \end{minipage}
 \end{figure}
@@ -197,7 +198,7 @@ ER Diagram 轉換成圖 \ref{fig:schema1} 到圖 \ref{fig:schema4} 的 30 個關
 \subsection{Data Dictionary}
 \label{subsection:dd}
 
-「糧伴」的資料表共有 30 個，各資料表的欄位資訊依序呈現於表 \ref{tab:dd:area} 至表 \ref{tab:dd:group_summary_pet}，由 \tb{report/tools/gen\_datadict.py} 直接解析 \tb{db/ddl/01\_tables.sql} 產生，與資料庫一致。標記：\textbf{PK} = Primary Key（隱含 Not Null）、\textbf{FK} = Foreign Key、\textbf{NN} = Not Null、\textbf{UQ} = Unique；未標示 NN 或 PK 的欄位允許空值。大括號列出允許的值。FK 下方列出參照對象及 On Delete 動作（R = Restrict；C = Cascade；S = Set Null），所有外部鍵的 On Update 均為 Cascade。
+「糧伴」的資料表共有 30 個，各資料表的欄位資訊依序呈現於表 \ref{tab:dd:area} 至表 \ref{tab:dd:group_summary_pet}，由 \tb{report/tools/gen\_datadict.py} 直接解析 \tb{db/ddl/01\_tables.sql} 產生，與資料庫一致。標記：\textbf{PK} = Primary Key（隱含 Not Null）、\textbf{FK} = Foreign Key、\textbf{NN} = Not Null、\textbf{UQ} = Unique；未標示 NN 或 PK 的欄位允許空值。大括號列出允許的值。FK 下方列出參照對象及 On Delete 動作（R = Restrict；C = Cascade），所有外部鍵的 On Update 均為 Cascade。
 
 \input{sections/datadict.tex}
 

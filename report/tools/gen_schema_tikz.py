@@ -31,7 +31,8 @@ PAD = 0.12                   # 格內左右留白
 H = 0.46                     # 格高
 ROW_GAP = 0.14               # 換行時兩行之間
 LANE = 0.13                  # 箭頭水平線之間的距離
-MAX_W = 24.0                 # 一行的最大寬度（輸出後縮放到版面寬）
+MAX_W = 13.0                 # 一行的最大寬度（輸出後縮放到版面寬）
+MIN_CONT = 4.5               # 續行的最小寬度（避免一格一行）
 TITLE = 0.42                 # 表名高度
 TABLE_GAP = 0.35
 
@@ -53,9 +54,13 @@ def layout(tables, names, externals):
         keycols = set(t["pk"]) | fkcols
         rows, x, row = [[]], 0.0, 0
         indent = None
+        # 續行從最後一個鍵欄位之後開始（避免蓋住外部鍵箭頭）；續行至少留 MIN_CONT 寬，避免一格一行
+        widths = [len(c) * CW + 2 * PAD for c in cols]
+        key_end = max((sum(widths[:i + 1]) for i, c in enumerate(cols) if c in keycols), default=0)
+        limit = max(MAX_W, key_end + MIN_CONT) if key_end < MAX_W else MAX_W
         for c in cols:
             w = len(c) * CW + 2 * PAD
-            if x + w > MAX_W and rows[row]:
+            if x + w > limit and rows[row]:
                 if indent is None:
                     indent = max((cx + cw for cn, cx, cw in rows[0] if cn in keycols), default=0)
                 rows.append([])
