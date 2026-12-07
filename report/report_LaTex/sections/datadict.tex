@@ -1,0 +1,677 @@
+% 本檔由 report/tools/gen_datadict.py 自動產生，請勿手動編輯。
+
+\begingroup
+\fontsize{6.6}{7.9}\linespread{1}\selectfont
+\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.0}
+\setlength{\columnsep}{12pt}\setlength{\parskip}{0pt}\setlength{\parindent}{0pt}
+\begin{multicols}{2}
+\raggedcolumns
+% ---- AREA ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{AREA}：縣市（政府資料代碼表）}\label{tab:dd:area}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{area\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK} & 縣市代碼；政府資料代碼 \\
+\texttt{area\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN,UQ} & 縣市名稱 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- SHELTER ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{SHELTER}：收容所（政府資料代碼表＋合作狀態）}\label{tab:dd:shelter}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK} & 收容所代碼；政府資料代碼 \\
+\texttt{shelter\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}50)}\newline{\bfseries NN} & 收容所名稱 \\
+\texttt{address} & \texttt{varchar(\allowbreak{}100)} & 地址 \\
+\texttt{tel} & \texttt{varchar(\allowbreak{}30)} & 電話 \\
+\texttt{area\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK,NN} & 所在縣市 \\
+\texttt{partner\_\allowbreak{}status} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 合作狀態；\{NONE, PENDING, APPROVED, REJECTED, SUSPENDED\}；預設 \texttt{NONE} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{area\_\allowbreak{}id} → \texttt{AREA(\allowbreak{}area\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- ACCOUNT ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{ACCOUNT}：帳號}\label{tab:dd:account}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{account\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 帳號代號；自動遞增 \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK} & 任職收容所；role = STAFF 時必填；其他角色必空 \\
+\texttt{name} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN} & 姓名 \\
+\texttt{email} & \texttt{varchar(\allowbreak{}100)}\newline{\bfseries NN,UQ} & 電子信箱 \\
+\texttt{password\_\allowbreak{}hash} & \texttt{varchar(\allowbreak{}255)}\newline{\bfseries NN} & 密碼雜湊（argon2id） \\
+\texttt{phone} & \texttt{varchar(\allowbreak{}20)} & 電話 \\
+\texttt{role} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 角色；\{USER, STAFF, ADMIN\} \\
+\texttt{status} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 帳號狀態；\{PENDING, ACTIVE, SUSPENDED, DELETED\} \\
+\texttt{created\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 註冊時間；預設 \texttt{now(\allowbreak{})} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- SHELTER_APPLICATION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{SHELTER\_APPLICATION}：收容所合作申請與審核}\label{tab:dd:shelter_application}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{app\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 申請代號；自動遞增 \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK,NN} & 申請的收容所 \\
+\texttt{applicant\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 申請人；須為該所 STAFF \\
+\texttt{submitted\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 送出時間；預設 \texttt{now(\allowbreak{})} \\
+\texttt{proof\_\allowbreak{}url} & \texttt{varchar(\allowbreak{}255)} & 證明文件網址 \\
+\texttt{reviewer\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 審核人；須為 ADMIN \\
+\texttt{reviewed\_\allowbreak{}at} & \texttt{timestamptz} & 審核時間；$\geq$ submitted\_at \\
+\texttt{result} & \texttt{varchar(\allowbreak{}8)}\newline{\bfseries NN} & 審核結果；\{PENDING, APPROVED, REJECTED\}；預設 \texttt{PENDING} \\
+\texttt{review\_\allowbreak{}note} & \texttt{varchar(\allowbreak{}200)} & 審核意見 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]；\texttt{applicant\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]；\texttt{reviewer\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- SYNC_LOG ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{SYNC\_LOG}：政府資料同步批次}\label{tab:dd:sync_log}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{sync\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 同步批次代號；自動遞增 \\
+\texttt{triggered\_\allowbreak{}by} & \texttt{bigint}\newline{\bfseries FK} & 手動觸發的管理者；空值＝排程 \\
+\texttt{started\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 開始時間；預設 \texttt{now(\allowbreak{})} \\
+\texttt{finished\_\allowbreak{}at} & \texttt{timestamptz} & 結束時間；$\geq$ started\_at \\
+\texttt{status} & \texttt{varchar(\allowbreak{}7)}\newline{\bfseries NN} & 結果；\{RUNNING, SUCCESS, PARTIAL, FAILED\}；預設 \texttt{RUNNING} \\
+\texttt{rows\_\allowbreak{}fetched} & \texttt{int}\newline{\bfseries NN} & 取得筆數；＝ upserted＋skipped＋error；預設 \texttt{0} \\
+\texttt{rows\_\allowbreak{}upserted} & \texttt{int}\newline{\bfseries NN} & 寫入筆數；$\geq 0$；預設 \texttt{0} \\
+\texttt{rows\_\allowbreak{}skipped} & \texttt{int}\newline{\bfseries NN} & 略過筆數（非犬貓）；$\geq 0$；預設 \texttt{0} \\
+\texttt{error\_\allowbreak{}count} & \texttt{int}\newline{\bfseries NN} & 異常筆數；$\geq 0$；預設 \texttt{0} \\
+\texttt{error\_\allowbreak{}message} & \texttt{text} & 錯誤摘要 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{triggered\_\allowbreak{}by} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- SHELTER_ANIMAL ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{SHELTER\_ANIMAL}：政府待領養動物鏡像}\label{tab:dd:shelter_animal}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{animal\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 動物流水編號；政府資料代碼 \\
+\texttt{animal\_\allowbreak{}subid} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN} & 收容編號 \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK,NN} & 所屬收容所 \\
+\texttt{animal\_\allowbreak{}place} & \texttt{varchar(\allowbreak{}50)} & 實際所在地 \\
+\texttt{kind} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 類型；\{狗, 貓\} \\
+\texttt{variety} & \texttt{varchar(\allowbreak{}30)} & 品種（原始文字） \\
+\texttt{sex} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 性別；\{M, F, N\} \\
+\texttt{bodytype} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries NN} & 體型；\{SMALL, MEDIUM, BIG\} \\
+\texttt{colour} & \texttt{varchar(\allowbreak{}20)} & 毛色 \\
+\texttt{age} & \texttt{varchar(\allowbreak{}5)} & 年紀；\{CHILD, ADULT\} \\
+\texttt{sterilization} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 是否絕育；\{T, F, N\} \\
+\texttt{bacterin} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 是否施打狂犬病疫苗；\{T, F, N\} \\
+\texttt{foundplace} & \texttt{varchar(\allowbreak{}100)} & 尋獲地 \\
+\texttt{title} & \texttt{varchar(\allowbreak{}100)} & 網頁標題 \\
+\texttt{status} & \texttt{varchar(\allowbreak{}7)}\newline{\bfseries NN} & 認養狀態；\{NONE, OPEN, ADOPTED, OTHER, DEAD\} \\
+\texttt{remark} & \texttt{varchar(\allowbreak{}500)} & 備註 \\
+\texttt{open\_\allowbreak{}date} & \texttt{date} & 開放認養日（起） \\
+\texttt{closed\_\allowbreak{}date} & \texttt{date} & 開放認養日（迄）；2999-12-31 轉為空值 \\
+\texttt{album\_\allowbreak{}file} & \texttt{varchar(\allowbreak{}255)} & 圖片網址 \\
+\texttt{source\_\allowbreak{}updated\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 來源資料異動時間 \\
+\texttt{last\_\allowbreak{}sync\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 最後寫入的同步批次 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]；\texttt{last\_\allowbreak{}sync\_\allowbreak{}id} → \texttt{SYNC\_\allowbreak{}LOG(\allowbreak{}sync\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- BREED ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{BREED}：品種}\label{tab:dd:breed}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{breed\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK} & 品種代號；自動遞增 \\
+\texttt{breed\_\allowbreak{}code} & \texttt{varchar(\allowbreak{}40)}\newline{\bfseries NN,UQ} & 官網品種代碼；\texttt{\^{}[a-z][a-z0-9\_]*\$} \\
+\texttt{species} & \texttt{varchar(\allowbreak{}3)}\newline{\bfseries NN} & 物種；\{DOG, CAT\} \\
+\texttt{breed\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN,UQ} & 品種名稱 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- CONDITION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{CONDITION}：健康狀況／特殊需求／過敏分類}\label{tab:dd:condition}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{condition\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK} & 狀況代號；自動遞增 \\
+\texttt{condition\_\allowbreak{}code} & \texttt{varchar(\allowbreak{}40)}\newline{\bfseries NN,UQ} & 官網需求代碼 \\
+\texttt{condition\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN,UQ} & 狀況名稱 \\
+\texttt{category} & \texttt{varchar(\allowbreak{}12)}\newline{\bfseries NN} & 類別；\{HEALTH, SPECIAL\_NEED, DIET\_LIMIT, ALLERGY\} \\
+\texttt{allergen\_\allowbreak{}group} & \texttt{varchar(\allowbreak{}10)} & 過敏原類別；\{POULTRY, BEEF, PORK, FISH, DAIRY, EGG, WHEAT, SOY, CORN\}；僅 ALLERGY 有值 \\
+\texttt{vet\_\allowbreak{}referral} & \texttt{boolean}\newline{\bfseries NN} & 僅轉介獸醫；僅 HEALTH 可為 true；預設 \texttt{false} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- INGREDIENT ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{INGREDIENT}：成分}\label{tab:dd:ingredient}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{ingredient\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK} & 成分代號；自動遞增 \\
+\texttt{ingredient\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}60)}\newline{\bfseries NN,UQ} & 成分名稱（官網寫法） \\
+\texttt{origin\_\allowbreak{}unspecified} & \texttt{boolean}\newline{\bfseries NN} & 來源未標示（如「動物脂肪」）；預設 \texttt{false} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- INGREDIENT_ALLERGEN ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{INGREDIENT\_ALLERGEN}：成分涉及的過敏原類別}\label{tab:dd:ingredient_allergen}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{ingredient\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 成分代號 \\
+\texttt{allergen\_\allowbreak{}group} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries PK} & 過敏原類別；\{POULTRY, BEEF, PORK, FISH, DAIRY, EGG, WHEAT, SOY, CORN\} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{ingredient\_\allowbreak{}id} → \texttt{INGREDIENT(\allowbreak{}ingredient\_\allowbreak{}id)} [C]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT}：飼料產品}\label{tab:dd:product}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 產品代號；自動遞增 \\
+\texttt{rc\_\allowbreak{}item\_\allowbreak{}code} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN,UQ} & 官網產品編號 \\
+\texttt{model\_\allowbreak{}code} & \texttt{varchar(\allowbreak{}12)} & 型號代碼；可重複 \\
+\texttt{product\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}50)}\newline{\bfseries NN} & 產品名稱 \\
+\texttt{species} & \texttt{varchar(\allowbreak{}3)}\newline{\bfseries NN} & 適用物種；\{DOG, CAT\} \\
+\texttt{category} & \texttt{varchar(\allowbreak{}4)}\newline{\bfseries NN} & 種類；\{DRY, WET, MILK\} \\
+\texttt{age\_\allowbreak{}min\_\allowbreak{}month} & \texttt{int}\newline{\bfseries NN} & 適用最低月齡；$\geq 0$ \\
+\texttt{age\_\allowbreak{}max\_\allowbreak{}month} & \texttt{int} & 適用最高月齡；空值＝無上限；$\geq$ min \\
+\texttt{neutered\_\allowbreak{}target} & \texttt{varchar(\allowbreak{}8)}\newline{\bfseries NN} & 適用絕育狀態；\{ANY, NEUTERED\}；預設 \texttt{ANY} \\
+\texttt{environment} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries NN} & 適用生活環境；\{ANY, INDOOR\}；預設 \texttt{ANY} \\
+\texttt{protein\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 蛋白質（\%）；0--100 \\
+\texttt{fat\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 脂肪（\%）；0--100 \\
+\texttt{fiber\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 纖維（\%）；0--100 \\
+\texttt{ash\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 灰分（\%）；0--100 \\
+\texttt{moisture\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 水分（\%）；0--100 \\
+\texttt{nfe\_\allowbreak{}pct} & \texttt{decimal(\allowbreak{}4,1)} & 無氮抽出物（\%）；0--100 \\
+\texttt{kcal\_\allowbreak{}per\_\allowbreak{}kg} & \texttt{decimal(\allowbreak{}6,1)}\newline{\bfseries NN} & 代謝能（kcal/kg）；$> 0$ \\
+\texttt{composition\_\allowbreak{}raw} & \texttt{text} & 官網成分原文；不改寫 \\
+\texttt{additives\_\allowbreak{}text} & \texttt{text} & 官網添加劑原文；不改寫 \\
+\texttt{description} & \texttt{text} & 產品說明 \\
+\texttt{image\_\allowbreak{}url} & \texttt{varchar(\allowbreak{}255)} & 圖片網址 \\
+\texttt{source\_\allowbreak{}url} & \texttt{varchar(\allowbreak{}255)} & 官網產品頁；出處標示 \\
+\texttt{status} & \texttt{varchar(\allowbreak{}12)}\newline{\bfseries NN} & 販售狀態；\{ON\_SALE, DISCONTINUED\}；預設 \texttt{ON\_\allowbreak{}SALE} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_SIZE ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_SIZE}：犬產品適用的成犬體型}\label{tab:dd:product_size}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號；須為犬產品 \\
+\texttt{adult\_\allowbreak{}size} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries PK} & 適用成犬體型；\{XSMALL, SMALL, MEDIUM, LARGE, GIANT\} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_BENEFIT ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_BENEFIT}：官網產品特色原文}\label{tab:dd:product_benefit}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{seq\_\allowbreak{}no} & \texttt{int}\newline{\bfseries PK} & 序號；$\geq 1$ \\
+\texttt{label} & \texttt{varchar(\allowbreak{}50)}\newline{\bfseries NN} & 特色標題（原文） \\
+\texttt{description} & \texttt{text}\newline{\bfseries NN} & 特色內容（原文）；顯示前經過濾清單 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_PAIR ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_PAIR}：官方建議搭配}\label{tab:dd:product_pair}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{partner\_\allowbreak{}product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 建議搭配的產品；$\neq$ product\_id；同物種 \\
+\texttt{kind} & \texttt{varchar(\allowbreak{}11)}\newline{\bfseries NN} & 搭配種類；\{BEST\_MATCH\} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]；\texttt{partner\_\allowbreak{}product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_BREED ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_BREED}：品種專用產品}\label{tab:dd:product_breed}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{breed\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 適用品種；與產品同物種 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]；\texttt{breed\_\allowbreak{}id} → \texttt{BREED(\allowbreak{}breed\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_CONDITION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_CONDITION}：產品適用的特殊需求}\label{tab:dd:product_condition}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{condition\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 適用的特殊需求；不可為 ALLERGY 或轉介獸醫 \\
+\texttt{basis} & \texttt{varchar(\allowbreak{}100)}\newline{\bfseries NN} & 適用依據 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]；\texttt{condition\_\allowbreak{}id} → \texttt{CONDITION(\allowbreak{}condition\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_INGREDIENT ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_INGREDIENT}：產品成分表}\label{tab:dd:product_ingredient}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{ingredient\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 成分代號 \\
+\texttt{seq\_\allowbreak{}no} & \texttt{int}\newline{\bfseries NN,UQ} & 成分表順序；$\geq 1$ \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]；\texttt{ingredient\_\allowbreak{}id} → \texttt{INGREDIENT(\allowbreak{}ingredient\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PRODUCT_PACKAGE ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PRODUCT\_PACKAGE}：包裝規格與參考價}\label{tab:dd:product_package}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{package\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 包裝代號；自動遞增 \\
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 產品代號 \\
+\texttt{sku} & \texttt{varchar(\allowbreak{}14)}\newline{\bfseries NN,UQ} & 商品條碼；EAN-13／GTIN-14 \\
+\texttt{unit\_\allowbreak{}weight\_\allowbreak{}g} & \texttt{int}\newline{\bfseries NN} & 單包重量（g）；$> 0$ \\
+\texttt{unit\_\allowbreak{}count} & \texttt{int}\newline{\bfseries NN} & 入數；$\geq 1$；預設 \texttt{1} \\
+\texttt{net\_\allowbreak{}weight\_\allowbreak{}g} & \texttt{int} & 淨重（g）；Generated：unit\_weight\_g × unit\_count \\
+\texttt{list\_\allowbreak{}price} & \texttt{decimal(\allowbreak{}8,2)} & 參考價（NTD）；空值＝無價格；$> 0$ \\
+\texttt{price\_\allowbreak{}basis} & \texttt{varchar(\allowbreak{}16)} & 價格基準；\{PACKAGE, DERIVED\_PER\_UNIT\} \\
+\texttt{price\_\allowbreak{}source} & \texttt{varchar(\allowbreak{}30)} & 價格來源；如 PChome 24h \\
+\texttt{price\_\allowbreak{}observed\_\allowbreak{}at} & \texttt{date} & 價格觀察日；價格四欄同有同無 \\
+\texttt{status} & \texttt{varchar(\allowbreak{}9)}\newline{\bfseries NN} & 上架狀態；\{ON\_SALE, OFF\_SHELF\}；預設 \texttt{ON\_\allowbreak{}SALE} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- FEEDING_GUIDE ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{FEEDING\_GUIDE}：官網餵食表（一格一列）}\label{tab:dd:feeding_guide}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 產品代號 \\
+\texttt{guide\_\allowbreak{}no} & \texttt{int}\newline{\bfseries PK} & 格子序號；$\geq 1$ \\
+\texttt{feed\_\allowbreak{}mode} & \texttt{varchar(\allowbreak{}8)}\newline{\bfseries NN} & 餵食方式；\{DRY\_ONLY, MIXED, WET\_ONLY\}；與份量欄一致 \\
+\texttt{body\_\allowbreak{}condition} & \texttt{varchar(\allowbreak{}5)}\newline{\bfseries NN} & 體態；\{IDEAL, OVER, NA\}；預設 \texttt{NA} \\
+\texttt{activity\_\allowbreak{}level} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries NN} & 活動量；\{LOW, MEDIUM, HIGH, NA\}；預設 \texttt{NA} \\
+\texttt{body\_\allowbreak{}weight\_\allowbreak{}kg\_\allowbreak{}min} & \texttt{decimal(\allowbreak{}5,2)} & 體重下限（kg）；$> 0$；三個維度至少一個非空 \\
+\texttt{body\_\allowbreak{}weight\_\allowbreak{}kg\_\allowbreak{}max} & \texttt{decimal(\allowbreak{}5,2)} & 體重上限（kg）；$\geq$ min；單一值時為空 \\
+\texttt{expected\_\allowbreak{}adult\_\allowbreak{}weight\_\allowbreak{}kg\_\allowbreak{}min} & \texttt{decimal(\allowbreak{}5,2)} & 預期成年體重下限；$> 0$ \\
+\texttt{expected\_\allowbreak{}adult\_\allowbreak{}weight\_\allowbreak{}kg\_\allowbreak{}max} & \texttt{decimal(\allowbreak{}5,2)} & 預期成年體重上限；$\geq$ min \\
+\texttt{age\_\allowbreak{}month\_\allowbreak{}min} & \texttt{decimal(\allowbreak{}4,1)} & 月齡下限；$\geq 0$；週齡已換成月 \\
+\texttt{age\_\allowbreak{}month\_\allowbreak{}max} & \texttt{decimal(\allowbreak{}4,1)} & 月齡上限；$\geq$ min \\
+\texttt{dry\_\allowbreak{}g\_\allowbreak{}min} & \texttt{decimal(\allowbreak{}6,1)} & 乾糧每日克數；$> 0$ \\
+\texttt{dry\_\allowbreak{}g\_\allowbreak{}max} & \texttt{decimal(\allowbreak{}6,1)} & 乾糧克數上限；$\geq$ min；官網寫區間時才有 \\
+\texttt{wet\_\allowbreak{}pouch} & \texttt{decimal(\allowbreak{}4,2)} & 濕糧每日包數；$> 0$ \\
+\texttt{source\_\allowbreak{}text} & \texttt{varchar(\allowbreak{}60)} & 官網格子原文 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [C]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PET ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PET}：寵物檔案}\label{tab:dd:pet}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 寵物代號；自動遞增 \\
+\texttt{breed\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK,NN} & 品種；物種由品種取得 \\
+\texttt{owner\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 飼主；與 shelter\_id 恰好一個非空 \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK} & 照顧中的收容所 \\
+\texttt{source\_\allowbreak{}animal\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,UQ} & 對應的政府資料動物；建檔規則 \\
+\texttt{pet\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN} & 名字 \\
+\texttt{sex} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 性別；\{M, F, N\} \\
+\texttt{birth\_\allowbreak{}date} & \texttt{date}\newline{\bfseries NN} & 出生日期 \\
+\texttt{birth\_\allowbreak{}estimated} & \texttt{boolean}\newline{\bfseries NN} & 出生日期為估計值；預設 \texttt{false} \\
+\texttt{neutered} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 是否絕育；\{T, F, N\} \\
+\texttt{activity\_\allowbreak{}level} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries NN} & 活動量；\{LOW, MEDIUM, HIGH\} \\
+\texttt{adult\_\allowbreak{}size} & \texttt{varchar(\allowbreak{}6)} & 成年後體型；\{XSMALL, SMALL, MEDIUM, LARGE, GIANT\}；僅犬 \\
+\texttt{expected\_\allowbreak{}adult\_\allowbreak{}weight\_\allowbreak{}kg} & \texttt{decimal(\allowbreak{}5,2)} & 預期成年體重（kg）；$> 0$；犬貓皆可 \\
+\texttt{environment} & \texttt{varchar(\allowbreak{}7)} & 生活環境；\{INDOOR, OUTDOOR\}；空值＝未知 \\
+\texttt{status} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 檔案狀態；\{ACTIVE, DECEASED, DELETED\}；預設 \texttt{ACTIVE} \\
+\texttt{created\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 建檔時間；預設 \texttt{now(\allowbreak{})} \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{breed\_\allowbreak{}id} → \texttt{BREED(\allowbreak{}breed\_\allowbreak{}id)} [R]；\texttt{owner\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]；\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]；\texttt{source\_\allowbreak{}animal\_\allowbreak{}id} → \texttt{SHELTER\_\allowbreak{}ANIMAL(\allowbreak{}animal\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- ADOPTION_TRANSFER ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{ADOPTION\_TRANSFER}：領養移轉}\label{tab:dd:adoption_transfer}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{transfer\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 移轉代號；自動遞增 \\
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 寵物；同寵物最多一筆 PENDING \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK,NN} & 送養的收容所；發起當下寵物所在 \\
+\texttt{staff\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 發起員工；須為該所 STAFF \\
+\texttt{adopter\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 領養人；須為 USER \\
+\texttt{created\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 發起時間；預設 \texttt{now(\allowbreak{})} \\
+\texttt{status} & \texttt{varchar(\allowbreak{}10)}\newline{\bfseries NN} & 狀態；\{PENDING, ACCEPTED, REJECTED, CANCELLED\}；預設 \texttt{PENDING} \\
+\texttt{responded\_\allowbreak{}at} & \texttt{timestamptz} & 回覆時間；$\geq$ created\_at \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [R]；\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]；\texttt{staff\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]；\texttt{adopter\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PET_RECORD ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PET\_RECORD}：體重、體態與日常觀察}\label{tab:dd:pet_record}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 寵物 \\
+\texttt{recorded\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries PK} & 紀錄時間；資料庫時鐘；預設 \texttt{now(\allowbreak{})} \\
+\texttt{recorded\_\allowbreak{}by} & \texttt{bigint}\newline{\bfseries FK,NN} & 記錄者；員工或飼主 \\
+\texttt{weight\_\allowbreak{}kg} & \texttt{decimal(\allowbreak{}5,2)} & 體重（kg）；$> 0$ \\
+\texttt{bcs} & \texttt{varchar(\allowbreak{}5)} & 體態；\{UNDER, IDEAL, OVER\} \\
+\texttt{appetite} & \texttt{int} & 食慾；1--5 \\
+\texttt{stool} & \texttt{int} & 糞便；1--5 \\
+\texttt{activity} & \texttt{varchar(\allowbreak{}6)} & 當日活動量；\{LOW, MEDIUM, HIGH\} \\
+\texttt{note} & \texttt{varchar(\allowbreak{}200)} & 備註 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [C]；\texttt{recorded\_\allowbreak{}by} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- PET_CONDITION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{PET\_CONDITION}：寵物的健康狀況}\label{tab:dd:pet_condition}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 寵物 \\
+\texttt{condition\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 狀況 \\
+\texttt{since\_\allowbreak{}date} & \texttt{date}\newline{\bfseries NN} & 開始日期 \\
+\texttt{status} & \texttt{varchar(\allowbreak{}8)}\newline{\bfseries NN} & 狀態；\{ACTIVE, RESOLVED\}；預設 \texttt{ACTIVE} \\
+\texttt{note} & \texttt{varchar(\allowbreak{}200)} & 備註 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [C]；\texttt{condition\_\allowbreak{}id} → \texttt{CONDITION(\allowbreak{}condition\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- DIET_RECORD ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{DIET\_RECORD}：飲食歷程}\label{tab:dd:diet_record}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{diet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 飲食紀錄代號；自動遞增 \\
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 寵物 \\
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 平台產品；與 food\_name 至少一個非空 \\
+\texttt{recorded\_\allowbreak{}by} & \texttt{bigint}\newline{\bfseries FK,NN} & 記錄者 \\
+\texttt{food\_\allowbreak{}name} & \texttt{varchar(\allowbreak{}50)} & 其他食物名稱 \\
+\texttt{start\_\allowbreak{}date} & \texttt{date}\newline{\bfseries NN} & 開始日期 \\
+\texttt{end\_\allowbreak{}date} & \texttt{date} & 結束日期；$\geq$ start\_date；空值＝仍在吃 \\
+\texttt{daily\_\allowbreak{}grams} & \texttt{decimal(\allowbreak{}6,1)}\newline{\bfseries NN} & 每日份量（g）；$> 0$ \\
+\texttt{note} & \texttt{varchar(\allowbreak{}200)} & 備註 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [C]；\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [R]；\texttt{recorded\_\allowbreak{}by} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- RECOMMENDATION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{RECOMMENDATION}：推薦紀錄（表頭）}\label{tab:dd:recommendation}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{rec\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 推薦代號；自動遞增 \\
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 寵物 \\
+\texttt{requested\_\allowbreak{}by} & \texttt{bigint}\newline{\bfseries FK,NN} & 發起者；寵物當下的管理者 \\
+\texttt{rec\_\allowbreak{}time} & \texttt{timestamptz}\newline{\bfseries NN} & 推薦時間；預設 \texttt{now(\allowbreak{})} \\
+\texttt{budget} & \texttt{int} & 每月預算（NTD）；$> 0$ \\
+\texttt{preferred\_\allowbreak{}category} & \texttt{varchar(\allowbreak{}4)} & 偏好種類；\{DRY, WET, MILK\} \\
+\texttt{weight\_\allowbreak{}kg\_\allowbreak{}used} & \texttt{decimal(\allowbreak{}5,2)}\newline{\bfseries NN} & 當次體重；$> 0$ \\
+\texttt{age\_\allowbreak{}month\_\allowbreak{}used} & \texttt{int}\newline{\bfseries NN} & 當次月齡；$\geq 0$ \\
+\texttt{activity\_\allowbreak{}level\_\allowbreak{}used} & \texttt{varchar(\allowbreak{}6)}\newline{\bfseries NN} & 當次活動量；\{LOW, MEDIUM, HIGH\} \\
+\texttt{neutered\_\allowbreak{}used} & \texttt{char(\allowbreak{}1)}\newline{\bfseries NN} & 當次絕育狀態；\{T, F, N\} \\
+\texttt{bcs\_\allowbreak{}used} & \texttt{varchar(\allowbreak{}5)} & 當次體態；\{UNDER, IDEAL, OVER\} \\
+\texttt{adult\_\allowbreak{}size\_\allowbreak{}used} & \texttt{varchar(\allowbreak{}6)} & 當次體型；\{XSMALL, SMALL, MEDIUM, LARGE, GIANT\} \\
+\texttt{outcome} & \texttt{varchar(\allowbreak{}12)}\newline{\bfseries NN} & 結果；\{OK, NO\_MATCH, VET\_REFERRAL\}；與項目數一致 \\
+\texttt{model\_\allowbreak{}version} & \texttt{varchar(\allowbreak{}20)}\newline{\bfseries NN} & 規則版本；rules-v3[+llm] \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [R]；\texttt{requested\_\allowbreak{}by} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- RECOMMENDATION_ITEM ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{RECOMMENDATION\_ITEM}：推薦結果項目}\label{tab:dd:recommendation_item}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{rec\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 推薦代號 \\
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 推薦的產品；與寵物同物種 \\
+\texttt{rank\_\allowbreak{}no} & \texttt{int}\newline{\bfseries NN,UQ} & 排名；$\geq 1$ \\
+\texttt{daily\_\allowbreak{}grams} & \texttt{decimal(\allowbreak{}6,1)}\newline{\bfseries NN} & 建議每日份量（g）；$> 0$ \\
+\texttt{portion\_\allowbreak{}basis} & \texttt{varchar(\allowbreak{}7)}\newline{\bfseries NN} & 份量依據；\{GUIDE, FORMULA\} \\
+\texttt{reason} & \texttt{varchar(\allowbreak{}200)}\newline{\bfseries NN} & 推薦原因 \\
+\texttt{rule\_\allowbreak{}code} & \texttt{varchar(\allowbreak{}30)}\newline{\bfseries NN} & 觸發的規則；非空字串 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{rec\_\allowbreak{}id} → \texttt{RECOMMENDATION(\allowbreak{}rec\_\allowbreak{}id)} [C]；\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- RECOMMENDATION_CONDITION ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{RECOMMENDATION\_CONDITION}：推薦當下的健康狀況快照}\label{tab:dd:recommendation_condition}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{rec\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 推薦代號 \\
+\texttt{condition\_\allowbreak{}id} & \texttt{int}\newline{\bfseries PK,FK} & 當時持續中的狀況 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{rec\_\allowbreak{}id} → \texttt{RECOMMENDATION(\allowbreak{}rec\_\allowbreak{}id)} [C]；\texttt{condition\_\allowbreak{}id} → \texttt{CONDITION(\allowbreak{}condition\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- FEEDBACK ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{FEEDBACK}：飼料使用回饋}\label{tab:dd:feedback}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{feedback\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 回饋代號；自動遞增 \\
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 寵物 \\
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK,NN} & 產品 \\
+\texttt{feedback\_\allowbreak{}date} & \texttt{date}\newline{\bfseries NN} & 回饋日期；預設 \texttt{CURRENT\_\allowbreak{}DATE} \\
+\texttt{acceptance} & \texttt{int}\newline{\bfseries NN} & 接受程度；1--5 \\
+\texttt{comment} & \texttt{varchar(\allowbreak{}300)} & 心得 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [R]；\texttt{product\_\allowbreak{}id} → \texttt{PRODUCT(\allowbreak{}product\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- GROUP_SUMMARY ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{GROUP\_SUMMARY}：收容所／家戶飼料總結}\label{tab:dd:group_summary}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{summary\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK} & 總結代號；自動遞增 \\
+\texttt{scope} & \texttt{varchar(\allowbreak{}9)}\newline{\bfseries NN} & 範圍；\{SHELTER, HOUSEHOLD\}；與對象欄一致 \\
+\texttt{shelter\_\allowbreak{}id} & \texttt{int}\newline{\bfseries FK} & 收容所 \\
+\texttt{owner\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 飼主 \\
+\texttt{requested\_\allowbreak{}by} & \texttt{bigint}\newline{\bfseries FK,NN} & 發起者；該所員工或飼主本人 \\
+\texttt{created\_\allowbreak{}at} & \texttt{timestamptz}\newline{\bfseries NN} & 產生時間；預設 \texttt{now(\allowbreak{})} \\
+\texttt{budget} & \texttt{int} & 每月預算；$> 0$ \\
+\texttt{summary\_\allowbreak{}text} & \texttt{text}\newline{\bfseries NN} & 總結文字 \\
+\texttt{model\_\allowbreak{}version} & \texttt{varchar(\allowbreak{}20)}\newline{\bfseries NN} & 規則版本 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{shelter\_\allowbreak{}id} → \texttt{SHELTER(\allowbreak{}shelter\_\allowbreak{}id)} [R]；\texttt{owner\_\allowbreak{}id} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]；\texttt{requested\_\allowbreak{}by} → \texttt{ACCOUNT(\allowbreak{}account\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+% ---- GROUP_SUMMARY_PET ----
+\begin{minipage}{\linewidth}
+\captionsetup{type=table,labelfont=bf,font=footnotesize,skip=2pt,justification=raggedright,singlelinecheck=false}
+\captionof{table}{\texttt{GROUP\_SUMMARY\_PET}：總結涵蓋的寵物與採用的推薦}\label{tab:dd:group_summary_pet}
+\vspace{-1pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Column} & \textbf{Type / Key} & \textbf{Meaning / Domain} \\
+\midrule
+\texttt{summary\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 總結代號 \\
+\texttt{pet\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries PK,FK} & 寵物；當下屬於該範圍 \\
+\texttt{rec\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 採用的推薦；須為該寵物的推薦 \\
+\texttt{product\_\allowbreak{}id} & \texttt{bigint}\newline{\bfseries FK} & 採用的產品；FK (rec\_id, product\_id) → recommendation\_item；有產品必有推薦 \\
+\bottomrule
+\end{tabularx}
+{\fontsize{6.3}{7.6}\selectfont\par\noindent\textbf{FK（On Delete）：}
+\texttt{summary\_\allowbreak{}id} → \texttt{GROUP\_\allowbreak{}SUMMARY(\allowbreak{}summary\_\allowbreak{}id)} [C]；\texttt{pet\_\allowbreak{}id} → \texttt{PET(\allowbreak{}pet\_\allowbreak{}id)} [R]；\texttt{rec\_\allowbreak{}id} → \texttt{RECOMMENDATION(\allowbreak{}rec\_\allowbreak{}id)} [R]；(\texttt{rec\_\allowbreak{}id, product\_\allowbreak{}id}) → \texttt{RECOMMENDATION\_\allowbreak{}ITEM(\allowbreak{}rec\_\allowbreak{}id, product\_\allowbreak{}id)} [R]\par}
+\end{minipage}\par\vspace{0.3em}
+
+\end{multicols}
+\endgroup
