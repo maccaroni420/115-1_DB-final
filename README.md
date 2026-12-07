@@ -1,5 +1,13 @@
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
-> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過。
+> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（444 項）。
+>
+> **目前進度（2026-12-07）**
+> - 依計畫書評語統一意思相同的欄位：`feeding_guide.body_condition` 改為 {IDEAL, OVER, NA}（同 `pet_record.bcs`）、`recommendation_item.daily_grams` 改為 decimal(6,1)（同 `diet_record`）。
+> - 期末報告初版在 [report/](report/)：`report/report_LaTex/` 可直接壓縮繳交（20 頁），格式要求與待補清單見 [report/報告要求與格式.md](report/報告要求與格式.md)。
+> - **繳交前還要做**（期限 2026-12-14 23:59）：
+>   - 展示影片與 YouTube 連結，以及 NTU COOL 上的 100 字摘要、系統截圖、投影片 PDF；
+>   - 報告第 4 節分工、第 5 節每位組員的心得；
+>   - 用目前的 schema 重新產生 stress 資料庫並重新備份（雲端上的備份是改欄位前產生的）。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
@@ -40,6 +48,7 @@
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
 | `frontend/` | React 單頁網站 |
 | `docs/` | 規格（`SPEC.md`）、背景資料（`context/`）、報告用說明 |
+| `report/` | 期末報告：`report_LaTex/`（LaTeX 原始檔與 PDF，可直接繳交）、`tools/`（由 `db/ddl` 產生 ER／Schema 圖與 Data Dictionary，`build.sh` 一次重建） |
 
 ## 安裝與啟動（本機開發）
 
@@ -69,7 +78,7 @@ python -m venv .venv
 
 ### 3. 取得資料包
 
-Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改用資料包（`data.zip`）另外分享，請向組員索取雲端硬碟連結。下載後解壓縮到 `pipeline/`，讓檔案位於 `pipeline/data/clean/`：
+Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改用資料包（`data.zip`）另外分享：請從[雲端硬碟](https://drive.google.com/file/d/1j0ygt9qq9g4uqUwosLnutw_oa1IMss6L/view?usp=drive_link)下載（與備份檔放在同一個[雲端資料夾](https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing)）。下載後解壓縮到 `pipeline/`，讓檔案位於 `pipeline/data/clean/`：
 
 ```powershell
 Expand-Archive data.zip -DestinationPath pipeline
@@ -218,7 +227,9 @@ $env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stre
 | `db/backup/petfeed_stress_events.archive.gz` | MongoDB `mongodump --archive --gzip`（`events`） | 約 14 MB |
 | `db/backup/petfeed_stress_manifest.json` | 各表筆數與兩個檔案的 SHA-256（在 git 中） | |
 
-**取得方式**：備份檔含 Royal Canin 衍生的產品資料，依資料使用授權**不放進 GitHub**。請向組員索取雲端連結（與資料包放在同一個資料夾），下載後把兩個檔案放到 `db/backup/`。
+**取得方式**：備份檔含 Royal Canin 衍生的產品資料，依資料使用授權**不放進 GitHub**。請從[雲端資料夾](https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing)下載兩個備份檔，放到 `db/backup/`。
+
+> ⚠️ 2026-12-07 修改了 `feeding_guide.body_condition` 與 `recommendation_item.daily_grams`，目前雲端上的備份是修改前產生的，繳交前要用目前的 schema 重新產生 stress 資料庫並重新備份（見本節最後的「重新備份」）。
 
 **還原**（先完成「安裝與啟動」的第 1、2 步；不需要資料包，本機也不用安裝 PostgreSQL／MongoDB 工具，腳本會用容器內的工具）：
 
