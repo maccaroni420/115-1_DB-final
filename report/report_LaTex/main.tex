@@ -62,7 +62,7 @@
 
 \begin{center}
 \textbf{\Large 資料庫管理（115-1） \\[5pt]
-期末專案完整報告：糧伴——收容所到家庭不中斷的寵物飼料推薦平台} \\[10pt]
+期末專案報告：糧伴——收容所到家庭不中斷的寵物飼料推薦平台} \\[10pt]
 第 11 組 \\
 B12902008 翁子晴、B12902106 何易儒、B12902125 張晏華、B12902136 劉又甄 \\
 2026 年 12 月 14 日 \\
@@ -224,7 +224,12 @@ ER Diagram 轉換成圖 \ref{fig:schema1} 到圖 \ref{fig:schema4} 的 30 個關
 
 \subsection{前端設計}
 
-前端是 React 單頁網站（Vite、TypeScript、Ant Design），上方選單依角色顯示不同功能；寵物詳情頁分為基本資料、體重與體態（折線圖）、健康狀況、飲食、回饋、推薦六個分頁。推薦結果顯示份量依據標籤（「官網餵食表」或「熱量公式估算（暫定）」）、免責聲明與官網出處；產品頁顯示官網特色原文、官方建議搭配、餵食表與參考價的來源與日期。後端在每個 API 都再檢查角色與資料歸屬，前端選單只是方便使用。
+前端是 React 單頁網站（Vite、TypeScript、Ant Design），上方選單依角色顯示不同功能；寵物詳情頁分為基本資料、體重與體態（折線圖）、健康狀況、飲食、回饋、推薦六個分頁。推薦結果顯示份量依據標籤（「官網餵食表」或「熱量公式估算（暫定）」）、免責聲明與官網出處；產品頁顯示官網特色原文、官方建議搭配、餵食表與參考價的來源與日期。後端在每個 API 都再檢查角色與資料歸屬，前端選單只是方便使用。全系統只有這一個前端，三種角色登入後依權限看到不同選單，主要操作流程如下（未登入的訪客可以瀏覽「飼料目錄」與「待領養動物」）：
+\begin{itemize}
+\item \textbf{STAFF}：註冊員工帳號 $\rightarrow$ 在「合作狀態」送出合作申請，等待管理者核准 $\rightarrow$ 在「本所動物」把政府公告的動物一鍵建立寵物檔案 $\rightarrow$ 在「寵物檔案」記錄體重、健康狀況與飲食，並在「推薦」分頁取得飼料與份量建議 $\rightarrow$ 在「飼料總結」彙整全所的用量 $\rightarrow$ 動物被領養時，在寵物頁按「發起送養移轉」並輸入領養人的註冊信箱，之後可在「送養移轉」追蹤或取消。
+\item \textbf{USER}：註冊 $\rightarrow$ 在「領養移轉」接受收容所發起的移轉，寵物連同收容期間的紀錄出現在「我的寵物」（也可以自行建檔）$\rightarrow$ 持續記錄、執行推薦並回饋是否接受 $\rightarrow$ 在「家戶總結」查看多隻寵物合計的飼料用量。
+\item \textbf{ADMIN}：在「申請審核」核准或退回合作申請 $\rightarrow$ 在「產品管理」維護產品、包裝、參考價與上下架 $\rightarrow$ 在「資料同步」手動同步政府資料並查看結果 $\rightarrow$ 在「統計」查看去識別化的分析。
+\end{itemize}
 
 \subsection{前後端整合}
 
@@ -431,7 +436,14 @@ db.events.aggregate([
 \subsection{SQL 指令效能優化與索引建立分析}
 \label{subsection:performance}
 
-除了主鍵與唯一性限制，\tb{04\_indexes.sql} 建立了 35 個效能索引，主要是三類：(1) PostgreSQL 不會自動為外部鍵建索引，常用的外部鍵都要補上，例如 \tb{ix\_pet\_shelter}、\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)}；(2) 只索引有效資料的部分索引，例如 \tb{ix\_pet\_owner (owner\_id) WHERE status = 'ACTIVE'}；(3) 覆蓋索引 \tb{ix\_petrecord\_weight (pet\_id, recorded\_at DESC) INCLUDE (weight\_kg) WHERE weight\_kg IS NOT NULL}，讓「取最新體重」只讀索引、不回表。
+除了主鍵與唯一性限制，\tb{04\_indexes.sql} 建立了 35 個效能索引，主要是三類：(1) PostgreSQL 不會自動為外部鍵建索引，常用的外部鍵都要補上，例如 \tb{ix\_pet\_shelter}、\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)}；(2) 只索引有效資料的部分索引，例如 \tb{ix\_pet\_owner (owner\_id) WHERE status = 'ACTIVE'}；(3) 覆蓋索引 \tb{ix\_petrecord\_weight (pet\_id, recorded\_at DESC) INCLUDE (weight\_kg) WHERE weight\_kg IS NOT NULL}，讓「取最新體重」只讀索引、不回表。程式碼 \ref{lst:indexes} 是以下 E1–E3 用到的索引。
+\begin{lstlisting}[caption={E1--E3 用到的索引（節錄自 db/ddl/04\_indexes.sql）}, label={lst:indexes}]
+CREATE INDEX ix_pet_owner   ON pet (owner_id)   WHERE status = 'ACTIVE';
+CREATE INDEX ix_pet_shelter ON pet (shelter_id) WHERE status = 'ACTIVE';
+CREATE INDEX ix_petrecord_weight ON pet_record (pet_id, recorded_at DESC)
+    INCLUDE (weight_kg) WHERE weight_kg IS NOT NULL;
+CREATE INDEX ix_transfer_shelter ON adoption_transfer (shelter_id, created_at DESC);
+\end{lstlisting}
 
 測量方法（\tb{db/perf/run\_perf.py}）：在 stress 資料庫（\tb{pet\_record} 163 萬筆、222 MB）\tb{VACUUM ANALYZE} 後，分別在「只有主鍵與唯一性限制」與「建立效能索引」兩種狀態下，每個查詢暖機 1 次再執行 5 次 \tb{EXPLAIN (ANALYZE, BUFFERS)} 取平均。環境為本機 Docker 的 PostgreSQL 16.16，執行計畫在 \tb{db/perf/plans/}。
 
