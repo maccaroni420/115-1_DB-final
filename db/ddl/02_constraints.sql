@@ -151,7 +151,7 @@ ALTER TABLE product_package
 ALTER TABLE feeding_guide
     ADD CONSTRAINT ck_guide_no        CHECK (guide_no >= 1),
     ADD CONSTRAINT ck_guide_mode      CHECK (feed_mode IN ('DRY_ONLY','MIXED','WET_ONLY')),
-    ADD CONSTRAINT ck_guide_body_cond CHECK (body_condition IN ('IDEAL','OVERWEIGHT','NA')),
+    ADD CONSTRAINT ck_guide_body_cond CHECK (body_condition IN ('IDEAL','OVER','NA')),
     ADD CONSTRAINT ck_guide_activity  CHECK (activity_level IN ('LOW','MEDIUM','HIGH','NA')),
     ADD CONSTRAINT ck_guide_ranges
         CHECK ((body_weight_kg_min IS NULL OR body_weight_kg_min > 0)

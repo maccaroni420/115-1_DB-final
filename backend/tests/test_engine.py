@@ -89,7 +89,7 @@ def test_c_weight_outside_table_uses_formula():
 CAT_TABLES = [
     row(bw=4, bc="IDEAL", dry=53), row(bw=6, bc="IDEAL", dry=70),
     row(bw=4, bc="NA", dry=63), row(bw=6, bc="NA", dry=84),            # 資料包把「體重不足」表標成 NA
-    row(bw=4, bc="OVERWEIGHT", dry=42), row(bw=6, bc="OVERWEIGHT", dry=56),
+    row(bw=4, bc="OVER", dry=42), row(bw=6, bc="OVER", dry=56),
 ]
 CAT = {"species": "CAT", "breed_name": "米克斯貓", "adult_size": None, "size_used": None}
 

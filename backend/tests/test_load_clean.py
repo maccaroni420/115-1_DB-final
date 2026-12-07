@@ -203,6 +203,15 @@ def test_unknown_reference_rolls_back_everything(db, tmp_path):
     assert one(db, "SELECT count(*) FROM area") == 0
 
 
+def test_overweight_guide_maps_to_pet_bcs_domain(db, tmp_path):
+    # 資料包標成 OVERWEIGHT，資料庫與 pet_record.bcs 同為 OVER
+    p = mini_pack()
+    p["feeding_guide"].append({**guide("A1", 5, "", 60, raw="60 g"), "body_condition": "OVERWEIGHT"})
+    load_clean.load(db, write_pack(tmp_path, p))
+    assert db.execute("SELECT DISTINCT body_condition FROM feeding_guide ORDER BY 1").fetchall() == [
+        ("IDEAL",), ("OVER",)]
+
+
 def test_missing_pack_gives_clear_instructions(db, tmp_path):
     with pytest.raises(load_clean.LoadError) as exc:
         load_clean.load(db, tmp_path)

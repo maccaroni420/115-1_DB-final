@@ -212,7 +212,7 @@ def list_items(conn, rec_id):
     return conn.execute(
         """
         SELECT i.rank_no, i.product_id, p.product_name, p.category, p.image_url, p.status,
-               i.daily_grams, i.portion_basis, i.reason, i.rule_code, p.source_url,
+               i.daily_grams::float AS daily_grams, i.portion_basis, i.reason, i.rule_code, p.source_url,
                (SELECT min(k.list_price::float / k.net_weight_g)
                   FROM product_package k
                  WHERE k.product_id = i.product_id AND k.status = 'ON_SALE'

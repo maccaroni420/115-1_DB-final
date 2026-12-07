@@ -74,7 +74,7 @@ def _guide_rows(rows, snap, category):
     mode = "WET_ONLY" if category == "WET" else "DRY_ONLY"   # MIXED（乾濕混餵）v1 不使用
     rows = [r for r in rows if r["feed_mode"] == mode]
     if snap["bcs"] == "OVER":
-        rows = [r for r in rows if r["body_condition"] == "OVERWEIGHT"]
+        rows = [r for r in rows if r["body_condition"] == "OVER"]
     else:
         # 同一產品有「理想體重」表時只用它：資料包把「體重不足」表也標成 NA（例：2531），不能混用
         ideal = [r for r in rows if r["body_condition"] == "IDEAL"]

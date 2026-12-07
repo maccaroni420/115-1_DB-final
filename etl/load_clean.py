@@ -94,6 +94,9 @@ def read_pack(clean_dir):
 
 # ------------------------------------------------------------------ 餵食指南
 
+# 資料包的體態標記 → 與 pet_record.bcs 相同的值域（評語：同義欄位應同值域）
+BODY_CONDITION = {"OVERWEIGHT": "OVER", "IDEAL": "IDEAL", "NA": "NA"}
+
 GUIDE_COLUMNS = [
     "product_id", "guide_no", "feed_mode", "body_condition", "activity_level",
     "body_weight_kg_min", "body_weight_kg_max", "expected_adult_weight_kg_min",
@@ -137,7 +140,7 @@ def guide_rows(rows, product_ids, skips):
             skips["feeding_guide：區間由大到小，已交換後載入"] += 1
         pid = lookup(product_ids, r["rc_item_code"], "feeding_guide 的產品代碼")
         dims = (
-            pid, mode, r["body_condition"] or "NA", r["activity_level"] or "NA",
+            pid, mode, BODY_CONDITION.get(r["body_condition"] or "NA", r["body_condition"]), r["activity_level"] or "NA",
             num(r["body_weight_kg_min"]), num(r["body_weight_kg_max"]),
             num(r["expected_adult_weight_kg_min"]), num(r["expected_adult_weight_kg_max"]),
             num(r["age_month_min"]), num(r["age_month_max"]), dry, dry_max, wet,

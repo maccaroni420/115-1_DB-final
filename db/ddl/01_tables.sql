@@ -234,7 +234,7 @@ CREATE TABLE feeding_guide (
         REFERENCES product(product_id) ON UPDATE CASCADE ON DELETE CASCADE,
     guide_no                      int           NOT NULL,
     feed_mode                     varchar(8)    NOT NULL,   -- DRY_ONLY | MIXED | WET_ONLY
-    body_condition                varchar(10)   NOT NULL DEFAULT 'NA',  -- IDEAL | OVERWEIGHT | NA
+    body_condition                varchar(5)    NOT NULL DEFAULT 'NA',  -- IDEAL | OVER | NA（與 pet_record.bcs 同值域）
     activity_level                varchar(6)    NOT NULL DEFAULT 'NA',
     body_weight_kg_min            decimal(5,2),
     body_weight_kg_max            decimal(5,2),             -- 單一數值時為空
@@ -357,7 +357,7 @@ CREATE TABLE recommendation_item (
     product_id   bigint        NOT NULL
         REFERENCES product(product_id) ON UPDATE CASCADE ON DELETE RESTRICT,
     rank_no      int           NOT NULL,
-    daily_grams  int           NOT NULL,
+    daily_grams  decimal(6,1)  NOT NULL,  -- 與 diet_record.daily_grams 同型別
     portion_basis varchar(7)   NOT NULL,   -- 【v4】GUIDE（餵食表）| FORMULA（熱量公式）
     reason       varchar(200)  NOT NULL,
     rule_code    varchar(30)   NOT NULL,

@@ -31,7 +31,7 @@ export const PORTION_BASIS: Record<string, { text: string; color: string; tip: s
              tip: "官網餵食表不適用或超出表格範圍，改以熱量公式估算；係數為暫定值，建議向獸醫師確認" },
 };
 export const FEED_MODE: Record<string, string> = { DRY_ONLY: "只餵乾糧", MIXED: "乾濕混餵", WET_ONLY: "只餵濕糧" };
-export const BODY_CONDITION: Record<string, string> = { IDEAL: "理想體重", OVERWEIGHT: "過重", NA: "—" };
+export const BODY_CONDITION: Record<string, string> = { IDEAL: "理想體重", OVER: "過重", NA: "—" };
 export const BCS: Record<string, string> = { UNDER: "偏瘦", IDEAL: "理想", OVER: "偏胖" };
 export const OUTCOME: Record<string, { text: string; color: string }> = {
   OK: { text: "有推薦", color: "green" },

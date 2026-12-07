@@ -75,7 +75,7 @@ export interface ProductPackage {
 export interface FeedingGuideRow {
   guide_no: number;
   feed_mode: "DRY_ONLY" | "MIXED" | "WET_ONLY";
-  body_condition: "IDEAL" | "OVERWEIGHT" | "NA";
+  body_condition: "IDEAL" | "OVER" | "NA";
   activity_level: Activity;
   body_weight_kg_min: number | null;
   body_weight_kg_max: number | null;

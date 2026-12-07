@@ -40,6 +40,11 @@ def passes_checks(text: str, allowed_text: str, must_include: list[str]) -> bool
 
 # ---------------------------------------------------------------- 單隻推薦的原因
 
+def _grams(g) -> str:
+    """公克數顯示：千分位、最多一位小數，整數不顯示 .0（daily_grams 為 decimal(6,1)）。"""
+    return f"{g:,.1f}".rstrip("0").rstrip(".")
+
+
 def template_reason(f: dict) -> str:
     parts = []
     if f["matched"]:
@@ -147,7 +152,7 @@ def template_summary(s: dict) -> str:
     if s["products"]:
         top = s["products"][0]
         lines.append(f"採用 {len(s['products'])} 種產品，其中「{top['product_name']}」涵蓋最多（{top['pet_count']} 隻），"
-                     f"每日合計約 {top['daily_grams']:,} 公克。")
+                     f"每日合計約 {_grams(top['daily_grams'])} 公克。")
     if s["monthly_cost"] is not None:
         cost = f"已知價格的產品每月參考花費約 {s['monthly_cost']:,} 元"
         if s["unknown_price_products"]:

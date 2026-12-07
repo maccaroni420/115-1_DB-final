@@ -19,7 +19,7 @@ def items_for_recs(conn, rec_ids):
     """多筆推薦的推薦項目，附上產品名稱與目前最低每公克單價（沒有價格為 NULL）。"""
     return conn.execute(
         """
-        SELECT i.rec_id, i.rank_no, i.product_id, p.product_name, p.species, i.daily_grams,
+        SELECT i.rec_id, i.rank_no, i.product_id, p.product_name, p.species, i.daily_grams::float AS daily_grams,
                (SELECT min(k.list_price::float / k.net_weight_g)
                   FROM product_package k
                  WHERE k.product_id = i.product_id AND k.status = 'ON_SALE'
