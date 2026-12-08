@@ -1,31 +1,31 @@
 {
   "database": "petfeed_stress",
-  "created_at": "2026-12-06T15:03:01+08:00",
+  "created_at": "2026-12-08T16:24:00+08:00",
   "postgres_version": "16.16 (Debian 16.16-1.pgdg13+1)",
   "files": {
     "petfeed_stress.dump": {
-      "bytes": 27961093,
-      "sha256": "5620f6cf4b4c3e5950c7c99cf69dfdc73d15fa8291c490ddbbd416a21e448a9f"
+      "bytes": 27986904,
+      "sha256": "41f340ec06fd38fc465241e1865642c5f44f48438b0d074a087d901d7760b8f8"
     },
     "petfeed_stress_events.archive.gz": {
-      "bytes": 13953877,
-      "sha256": "56f453a863056cd66b06e8bbd0922fe23a06ce33eab1f63dcdb4b724934bf97e"
+      "bytes": 13954270,
+      "sha256": "a415fc342f646505448f76d83ad5abb32f14ff5ebbba01abea61cfe132853498"
     }
   },
   "table_counts": {
-    "account": 6220,
-    "adoption_transfer": 26257,
+    "account": 6219,
+    "adoption_transfer": 26250,
     "area": 22,
     "breed": 36,
     "condition": 26,
-    "diet_record": 79495,
-    "feedback": 100570,
-    "feeding_guide": 1117,
+    "diet_record": 79496,
+    "feedback": 100572,
+    "feeding_guide": 1151,
     "group_summary": 1996,
     "group_summary_pet": 59204,
     "ingredient": 170,
     "ingredient_allergen": 42,
-    "pet": 50024,
+    "pet": 50016,
     "pet_condition": 57738,
     "pet_record": 1635174,
     "product": 106,
@@ -38,10 +38,10 @@
     "product_size": 95,
     "recommendation": 46697,
     "recommendation_condition": 34290,
-    "recommendation_item": 99835,
+    "recommendation_item": 99853,
     "shelter": 33,
     "shelter_animal": 8726,
-    "shelter_application": 35,
+    "shelter_application": 34,
     "sync_log": 1
   },
   "mongo_events": 320000
