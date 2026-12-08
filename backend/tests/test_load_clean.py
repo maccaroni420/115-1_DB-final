@@ -103,7 +103,7 @@ def mini_pack():
             guide("A1", 6, "", "", raw="—"),                    # OK 但沒有克數 -> 略過
             guide("A1", 8, "", 100, status="PARTIAL"),          # 非 OK -> 略過
             guide("A2", 4, "", "", wet=2.5, mode="WET_ONLY", raw="2+1/2 包"),
-            # 表頭是月齡／預期成犬體重，但月齡被放進體重欄、預期體重沒解析（資料包 3000 的情況）-> 略過
+            # 表頭是月齡／預期成犬體重，但月齡被放進體重欄、預期體重沒解析（2026-12-07 前資料包 3000 的情況；管線已修正，保護機制保留）-> 略過
             {**guide("A1", 2, "", 49, raw="49 g"), "table_title": "只餵乾糧 幼犬幾個月/公斤",
              "row_key_raw": "2", "col_key_raw": "成犬預期體重 2 kg"},
         ],
@@ -226,8 +226,10 @@ def test_real_pack_counts(db):
         "area": 22, "shelter": 33, "sync_log": 1, "shelter_animal": 8726, "breed": 36, "condition": 26,
         "ingredient": 170, "ingredient_allergen": 42, "product": 106, "product_size": 95,
         "product_benefit": 360, "product_pair": 108, "product_breed": 29, "product_condition": 33,
-        "product_ingredient": 1481, "product_package": 180, "feeding_guide": 1117,
+        "product_ingredient": 1481, "product_package": 180, "feeding_guide": 1151,
     }
     assert skips["product_pair：搭配產品不在產品清單中（未載入）"] == 1
     assert skips["feeding_guide：區間由大到小，已交換後載入"] == 4
-    assert skips["feeding_guide：表頭是月齡或預期成犬體重，但沒有解析到對應欄位（未載入）"] == 34
+    # 2026-12-07 修正 pipeline/clean_rc.py 之後，3000 的月齡／預期成犬體重都解析到了：保護機制不再觸發
+    # （修正前的資料包是 1,117 列、略過 34 列；見 docs/worklog/A6-fix.md）
+    assert skips.get("feeding_guide：表頭是月齡或預期成犬體重，但沒有解析到對應欄位（未載入）", 0) == 0

@@ -292,104 +292,150 @@ def parse_amount(cell, mode, plain_is_dry=False):
 NUM_ONLY = re.compile(rf"\s*{RANGE}\s*$")
 
 
+def _is_data_key(key):
+    return parse_kg(key)[0] != "" or parse_age(key)[0] != "" or bool(NUM_ONLY.fullmatch(key))
+
+
+def split_segments(grid):
+    """同一個 <table> 可能疊著兩段以上的表（例：3000『只餵乾糧』＋『乾濕換餵…』）。
+    判斷：已經出現過資料列之後，又連續出現 ≥2 列「第一欄不是資料」的表頭列 → 從第一個表頭列起另起一段。"""
+    cuts, seen_data = [], False
+    for i, r in enumerate(grid):
+        key = r[0] if r else ""
+        if _is_data_key(key):
+            if i >= 1:
+                seen_data = True
+            continue
+        nxt = grid[i + 1][0] if i + 1 < len(grid) and grid[i + 1] else ""
+        prev = grid[i - 1][0] if i >= 1 and grid[i - 1] else ""
+        if seen_data and _is_data_key(prev) and nxt and not _is_data_key(nxt):
+            cuts.append(i)
+            seen_data = False
+    bounds = [0] + cuts + [len(grid)]
+    return [grid[a:b] for a, b in zip(bounds, bounds[1:])]
+
+
+def title_wet_pouch(title):
+    """段落標題裡的每日濕糧包數，例：『乾濕換餵 每日1/2包皇家幼犬主食濕糧 85 g』→ 0.5。"""
+    m = re.search(r"每日\s*([0-9]+(?:\s*/\s*[0-9]+|\.[0-9]+)?)\s*包", title)
+    return frac(m.group(1)) if m else None
+
+
 def parse_guides(pid, category, html):
     p = TableParser()
     p.feed(html or "")
     out = []
     for ti, (caption, rows) in enumerate(p.tables, 1):
-        grid = build_grid(rows)
-        if len(grid) < 2:
+        whole = build_grid(rows)
+        if len(whole) < 2:
             continue
-        w = max(len(r) for r in grid)
-        grid = [r + [""] * (w - len(r)) for r in grid]
-        # 橫向表：表頭是一排重量、左欄是活動量 → 轉置成「列＝重量、欄＝活動量」
-        if (all(parse_kg(c)[0] != "" for c in grid[0][1:] if c)
-                and any(re.search("輕度|中度|重度|活動", r[0]) for r in grid[1:])):
-            grid = [list(col) for col in zip(*grid)]
-        ncols = max(len(r) for r in grid)
-        # 找出第一個資料列：第一欄是「重量／月齡」；純數字時，需要表頭說明單位（公斤／體重／月）
-        first_data, unit_hint = None, ""
-        for i, r in enumerate(grid):
-            if not r:
-                continue
-            key = r[0]
-            head_txt = " ".join(g[0] for g in grid[:i] if g)
-            if parse_kg(key)[0] != "" or parse_age(key)[0] != "":
-                first_data = i
-                break
-            if i >= 1 and NUM_ONLY.fullmatch(key) and re.search(r"公斤|kg|體重|月|週|周", head_txt, re.I):
-                first_data = i
-                unit_hint = ("week" if re.search(r"週|周", head_txt) else
-                             "age" if (re.search(r"月", head_txt) and not re.search(r"公斤|kg|體重", head_txt, re.I)) else "kg")
-                break
-        if first_data is None:
+        w = max(len(r) for r in whole)
+        whole = [r + [""] * (w - len(r)) for r in whole]
+        segments = split_segments(whole)
+        row_offset = 0
+        for grid in segments:
+            if len(grid) >= 2:
+                out.extend(_parse_segment(pid, category, ti, caption, grid, len(segments) > 1, row_offset))
+            row_offset += len(grid)
+    return out
+
+
+def _parse_segment(pid, category, ti, caption, grid, split, row_offset):
+    out = []
+    # 橫向表：表頭是一排重量、左欄是活動量 → 轉置成「列＝重量、欄＝活動量」
+    if (all(parse_kg(c)[0] != "" for c in grid[0][1:] if c)
+            and any(re.search("輕度|中度|重度|活動", r[0]) for r in grid[1:])):
+        grid = [list(col) for col in zip(*grid)]
+    ncols = max(len(r) for r in grid)
+    # 找出第一個資料列：第一欄是「重量／月齡」；純數字時，需要表頭說明單位（公斤／體重／月）
+    first_data, unit_hint = None, ""
+    for i, r in enumerate(grid):
+        if not r:
             continue
-        heads = []
-        for r in grid[:first_data]:
-            r = [""] * (ncols - len(r)) + r
-            fixed, last = [], ""
-            for x in r:
-                if x in ("-", "–", "—"):
-                    x = last
-                elif x:
-                    last = x
-                fixed.append(x)
-            heads.append(fixed)
-        col_head = []
-        for ci in range(ncols):
-            parts = []
-            for h in heads:
-                if h[ci] and h[ci] not in parts:
-                    parts.append(h[ci])
-            col_head.append(" ".join(parts))
-        title = col_head[0]
-        cond = "OVERWEIGHT" if "過重" in title else "IDEAL" if "理想" in title else "NA"
-        cap_age = parse_age(caption)
-        age_cols = [ci for ci in range(1, ncols) if re.search(r"幾個月|月齡", col_head[ci])]
-        for ri, row in enumerate(grid[first_data:], 1):
-            key = row[0] if row else ""
-            if not row or not (parse_kg(key)[0] != "" or parse_age(key)[0] != "" or NUM_ONLY.fullmatch(key)):
+        key = r[0]
+        head_txt = " ".join(g[0] for g in grid[:i] if g)
+        if parse_kg(key)[0] != "" or parse_age(key)[0] != "":
+            first_data = i
+            break
+        if i >= 1 and NUM_ONLY.fullmatch(key) and re.search(r"公斤|kg|體重|月|週|周", head_txt, re.I):
+            first_data = i
+            unit_hint = ("week" if re.search(r"週|周", head_txt) else
+                         "age" if (re.search(r"幾個月|月齡", head_txt)
+                                   or (re.search(r"月", head_txt) and not re.search(r"公斤|kg|體重", head_txt, re.I))) else "kg")
+            break
+    if first_data is None:
+        return out
+    heads = []
+    for r in grid[:first_data]:
+        r = [""] * (ncols - len(r)) + r
+        fixed, last = [], ""
+        for x in r:
+            if x in ("-", "–", "—"):
+                x = last
+            elif x:
+                last = x
+            fixed.append(x)
+        heads.append(fixed)
+    col_head = []
+    for ci in range(ncols):
+        parts = []
+        for h in heads:
+            if h[ci] and h[ci] not in parts:
+                parts.append(h[ci])
+        col_head.append(" ".join(parts))
+    title = col_head[0]
+    cond = "OVERWEIGHT" if "過重" in title else "IDEAL" if "理想" in title else "NA"
+    cap_age = parse_age(caption)
+    age_cols = [ci for ci in range(1, ncols) if re.search(r"幾個月|月齡", col_head[ci])]
+    for ri, row in enumerate(grid[first_data:], 1):
+        key = row[0] if row else ""
+        if not row or not (parse_kg(key)[0] != "" or parse_age(key)[0] != "" or NUM_ONLY.fullmatch(key)):
+            continue
+        w_lo, w_hi = parse_kg(key)
+        a_lo, a_hi = parse_age(key)
+        if w_lo == "" and a_lo == "":
+            m = NUM_ONLY.fullmatch(key)
+            v, v2 = float(m.group(1)), (float(m.group(2)) if m.group(2) else "")
+            if unit_hint == "week":
+                a_lo, a_hi = round(v / 4.345, 1), (round(v2 / 4.345, 1) if v2 != "" else "")
+            elif unit_hint == "age":
+                a_lo, a_hi = round(v), (round(v2) if v2 != "" else "")
+            else:
+                w_lo, w_hi = v, v2
+        row_age = None                       # 『幾個月』欄：把月齡套用到同一列的其他欄
+        for ci in age_cols:
+            if ci < len(row):
+                row_age = parse_age(row[ci] + "月") if re.fullmatch(rf"\s*{RANGE}\s*", row[ci]) else None
+        for ci in range(1, len(row)):
+            hdr = col_head[ci]
+            if ci in age_cols:
                 continue
-            w_lo, w_hi = parse_kg(key)
-            a_lo, a_hi = parse_age(key)
-            if w_lo == "" and a_lo == "":
-                m = NUM_ONLY.fullmatch(key)
-                v, v2 = float(m.group(1)), (float(m.group(2)) if m.group(2) else "")
-                if unit_hint == "week":
-                    a_lo, a_hi = round(v / 4.345, 1), (round(v2 / 4.345, 1) if v2 != "" else "")
-                elif unit_hint == "age":
-                    a_lo, a_hi = round(v), (round(v2) if v2 != "" else "")
-                else:
-                    w_lo, w_hi = v, v2
-            row_age = None                       # 『幾個月』欄：把月齡套用到同一列的其他欄
-            for ci in age_cols:
-                if ci < len(row):
-                    row_age = parse_age(row[ci] + "月") if re.fullmatch(rf"\s*{RANGE}\s*", row[ci]) else None
-            for ci in range(1, len(row)):
-                hdr = col_head[ci]
-                if ci in age_cols:
-                    continue
-                mode = feed_mode(hdr + " " + (caption if "只餵" in caption else ""), category)
-                hw = header_wet(hdr)
-                ww_lo, ww_hi = (w_lo, w_hi) if w_lo != "" else parse_kg(hdr)
-                aa_lo, aa_hi = (a_lo, a_hi) if a_lo != "" else (row_age or parse_age(hdr))
-                if aa_lo == "" and cap_age[0] != "":
-                    aa_lo, aa_hi = cap_age
-                # 幼犬／幼貓表：列是月齡，表頭的重量是「預期成年體重」，不是目前體重
-                exp_lo = exp_hi = ""
-                if w_lo == "" and ww_lo != "" and (aa_lo != "" or "預期" in hdr or "預期" in title):
-                    exp_lo, exp_hi, ww_lo, ww_hi = ww_lo, ww_hi, "", ""
-                act = "LOW" if "輕度" in hdr else "MEDIUM" if "中度" in hdr else "HIGH" if "重度" in hdr else "NA"
-                dmin, dmax, wet, cup, status = parse_amount(row[ci], mode, plain_is_dry=hw is not None)
-                if hw is not None and dmin != "":
-                    wet = hw
-                out.append({"rc_item_code": pid, "table_no": ti, "row_no": ri, "col_no": ci,
-                            "table_title": title, "caption": caption, "row_key_raw": key, "col_key_raw": hdr,
-                            "body_weight_kg_min": ww_lo, "body_weight_kg_max": ww_hi,
-                            "expected_adult_weight_kg_min": exp_lo, "expected_adult_weight_kg_max": exp_hi,
-                            "age_month_min": aa_lo, "age_month_max": aa_hi, "activity_level": act, "feed_mode": mode,
-                            "body_condition": cond, "dry_g_min": dmin, "dry_g_max": dmax, "wet_pouch": wet,
-                            "cup_text": cup, "cell_raw": row[ci], "parse_status": status})
+            mode = feed_mode(hdr + " " + (caption if "只餵" in caption else ""), category)
+            hw = header_wet(hdr)
+            if split:                            # 同一個 <table> 疊了多段表：模式與濕糧包數看該段的標題
+                if re.search(r"乾|濕", title):
+                    mode = feed_mode(title, category)
+                if hw is None:
+                    hw = title_wet_pouch(title)
+            ww_lo, ww_hi = (w_lo, w_hi) if w_lo != "" else parse_kg(hdr)
+            aa_lo, aa_hi = (a_lo, a_hi) if a_lo != "" else (row_age or parse_age(hdr))
+            if aa_lo == "" and cap_age[0] != "":
+                aa_lo, aa_hi = cap_age
+            # 幼犬／幼貓表：列是月齡，表頭的重量是「預期成年體重」，不是目前體重
+            exp_lo = exp_hi = ""
+            if w_lo == "" and ww_lo != "" and (aa_lo != "" or "預期" in hdr or "預期" in title):
+                exp_lo, exp_hi, ww_lo, ww_hi = ww_lo, ww_hi, "", ""
+            act = "LOW" if "輕度" in hdr else "MEDIUM" if "中度" in hdr else "HIGH" if "重度" in hdr else "NA"
+            dmin, dmax, wet, cup, status = parse_amount(row[ci], mode, plain_is_dry=hw is not None)
+            if hw is not None and dmin != "":
+                wet = hw
+            out.append({"rc_item_code": pid, "table_no": ti, "row_no": row_offset + ri, "col_no": ci,
+                        "table_title": title, "caption": caption, "row_key_raw": key, "col_key_raw": hdr,
+                        "body_weight_kg_min": ww_lo, "body_weight_kg_max": ww_hi,
+                        "expected_adult_weight_kg_min": exp_lo, "expected_adult_weight_kg_max": exp_hi,
+                        "age_month_min": aa_lo, "age_month_max": aa_hi, "activity_level": act, "feed_mode": mode,
+                        "body_condition": cond, "dry_g_min": dmin, "dry_g_max": dmax, "wet_pouch": wet,
+                        "cup_text": cup, "cell_raw": row[ci], "parse_status": status})
     return out
 
 

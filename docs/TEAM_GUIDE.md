@@ -1,9 +1,8 @@
-> ⚠️ **本文件描述的是 v4 之前（26 張表）的狀態，部分內容已過時。** 目前的施工規格與優先順序請看 **[SPEC.md](SPEC.md)**。
-> 仍然有效的：§1 課程要求與日期、§4 分層規則、§8 開發約定、§9 Git 流程。已過時的：§2 完成項目中的「26 張表」「Royal Canin 抓取（rc_*）」、§5 的 `etl/` 與 `data/curated/` 說明、§7 中與 `allergen_group`／`feeding_guide` 相關的對照。
+> ✅ **2026-12-07 已依 DB v4 與 WP1–WP9 的成果更新 §1–§7。** 施工規格與取捨清單請看 **[SPEC.md](SPEC.md)**，每個 WP 的做法與驗證紀錄在 [worklog/](worklog/)。API 的細節以程式（`backend/app/routers/`）與 `http://localhost:8000/docs` 為準。
 
 # 糧伴｜組員協作指南
 
-> 最後更新：2026-12-02。規格依組長更新的簡報與 `專案.md`（26 張表、飼料總結功能）。
+> 最後更新：2026-12-07（v4：30 張表；資料來源改為 `pipeline/` 的資料包）。
 > 環境安裝請先看根目錄的 [README.md](../README.md)。
 
 目錄
@@ -33,80 +32,76 @@
 |---|---|---|---|
 | R1 | 前後端分離、透過 API | ✅ | React SPA ↔ FastAPI REST |
 | R2 | 單一前端、依角色顯示功能 | ✅ | `frontend/src/App.tsx`、`layouts/AppLayout.tsx` |
-| R3 | ≥10 張表、≥1 張表上萬筆 | ⚠️ 26 張表已建；目前最大的 `shelter_animal` 約 8,700 筆，**還差合成資料** | `db/ddl/`；待做 `etl/gen_synthetic.py` |
-| R4 | 真實資料 | ✅ | 政府動物認領養 API、Royal Canin 官網 |
-| R5 | NoSQL 存行為資料並被分析使用 | ⚠️ 寫入已完成；**分析還沒做** | `backend/app/mongo.py`、`routers/events.py` |
-| R6 | 索引＋最慢查詢的優化分析 | ❌ 索引已建；**前後對比實驗還沒做** | `db/ddl/04_indexes.sql`；待做 `db/perf/` |
-| R7 | 交易管理＋併行控制 | ✅ 5 個併行情境都有自動化測試 | `backend/tests/test_api_workflow.py`、`test_gov_sync.py` |
-| R8 | 報告列 ≥10 個功能的 SQL（≥5 操作、≥5 分析、≥1 NoSQL） | ⚠️ 操作類 SQL 都在 repositories；**分析類還沒寫** | 待做 `db/analysis/` |
+| R3 | ≥10 張表、≥1 張表上萬筆 | ✅ 30 張表；真實資料最大的 `shelter_animal` 8,726 筆，stress 資料的 `pet_record` 160 萬筆以上 | `db/ddl/`、`etl/gen_synthetic.py` |
+| R4 | 真實資料 | ✅ 政府動物認領養資料；Royal Canin 臺灣官網公開資料（106 項產品、1,151 列餵食表）；PChome 參考價 | `pipeline/`、`etl/load_clean.py` |
+| R5 | NoSQL 存行為資料並被分析使用 | ✅ 寫入＋3 個 MongoDB 分析（M1–M3，其中 M2 與 PostgreSQL 合併） | `backend/app/mongo.py`、`db/analysis/m*.json` |
+| R6 | 索引＋最慢查詢的優化分析 | ✅ 三個實驗（E1–E3）：有無索引、不同寫法，`EXPLAIN (ANALYZE, BUFFERS)` | `db/ddl/04_indexes.sql`、`db/perf/` |
+| R7 | 交易管理＋併行控制 | ✅ 6 個併行情境都有自動化測試與展示腳本（可用 `DEMO_TX_DELAY` 做兩個分頁的現場展示） | `backend/tests/test_api_workflow.py`、`test_gov_sync.py`、`scripts/concurrency_demo.py` |
+| R8 | 報告列 ≥10 個功能的 SQL（≥5 操作、≥5 分析、≥1 NoSQL） | ✅ 操作類 SQL 在 repositories；分析類 6 個 SQL＋3 個 MongoDB | `db/analysis/`（結果 `results.md`） |
 | R9 | 軟刪除 | ✅ | 帳號、寵物、產品、包裝都用 `status` |
-| R10 | GitHub＋README＋DB 備份檔 | ⚠️ README 已寫；**備份檔還沒產生** | 待做 `db/backup/` |
+| R10 | GitHub＋README＋DB 備份檔 | ✅ README 與還原腳本已完成；備份檔以雲端連結交付，manifest 在 git。⚠️ 2026-12-07 切換資料包後要重建一次（見 [A6-fix.md](worklog/A6-fix.md)） | `db/backup/`、`etl/backup.py`、README |
 
 ---
 
 ## 2. 目前完成了哪些
 
-### 資料庫（WP1）✅
-- 26 張表、所有 CHECK／UNIQUE、14 個 trigger（跨表規則）、效能索引
-- 新增的兩張表：`group_summary`（一份總結）、`group_summary_pet`（總結涵蓋的寵物與當次採用的推薦／產品）
-- 與規格不同之處記在 [schema_deviations.md](schema_deviations.md)
+### 資料庫（DB v4）✅
+- 30 張表、16 個 trigger（跨表規則）、約 180 個約束、78 個索引（含效能索引）；**軟刪除**（`status`），外鍵預設 `ON DELETE RESTRICT`
+- 與 v4 設計文件不同之處記在 [schema_deviations.md](schema_deviations.md)；設計取捨（寫報告「正規化」章節用）在 [SPEC.md §6.3](SPEC.md)
 
-### 真實資料 ETL（WP2）✅
-- 政府資料同步：分頁抓取、欄位正規化、只收犬貓（其他略過並計入 `rows_skipped`）、advisory lock 防止重複執行、`sync_log` 紀錄
-- Royal Canin：抓取 197 個產品頁 → 解析出產品、包裝、成分（含過敏原歸類）、餵食指南、適用品種與需求
-- 處理細節記在 [data_notes.md](data_notes.md)
+### 資料管線與載入 ✅
+- `pipeline/`（資料負責人）：抓取 → 清洗 → 價格比對，輸出 `pipeline/data/clean/*.csv`
+- `etl/load_clean.py`：資料包 → 30 張表（單一交易、`COPY`、可重複執行、缺資料包時給明確訊息）
+- `etl/gov_sync.py`：政府資料同步（advisory lock、`sync_log`、已消失的動物標為 `NONE`），正規化規則與 `pipeline/clean_shelter.py` 逐欄相同（有對照測試）
+- 2026-12-07：修正 `pipeline/clean_rc.py` 對 3000 號產品餵食表的解析並切換資料包，細節見 [worklog/A6-fix.md](worklog/A6-fix.md)
+- 處理細節與資料來源筆數記在 [data_notes.md](data_notes.md)
 
-### 後端 API（WP3–WP6）✅
-- 註冊／登入（JWT）、帳號設定、軟刪除
-- 寵物檔案、體重與體態紀錄、健康狀況、飲食紀錄、使用回饋、從非合作收容所匯入
-- 飼料目錄查詢（多條件篩選）、待領養動物查詢
-- **推薦引擎 rules-v2**：規則表驅動、轉介獸醫、待補資料、前 3 名、份量計算、預算、AI 撰寫原因（含輸出檢查與模板備援）
-- **飼料總結**：收容所／家戶，24 小時內相同條件的推薦會重用；各產品合計用量與花費即時計算不另存
-- Staff：員工申請（註冊時自動送出）、本所動物建檔、發起／取消送養移轉
-- User：接受／拒絕移轉
-- Admin：產品與子資料管理、健康狀況管理（含「僅轉介獸醫」）、帳號管理、申請審核、收容所合作狀態（停用／恢復）、政府資料同步與資料品質檢查
-- 行為紀錄寫入 MongoDB（搜尋、瀏覽、點擊推薦）
-- **387 項 pytest 全數通過**（約束、trigger、API、併行）
+### 後端 ✅
+- 註冊／登入（JWT）、帳號設定、軟刪除；寵物檔案、體重與體態、健康狀況、飲食、回饋、匯入政府資料動物
+- **推薦引擎 rules-v3**：規則表驅動（19 條規則）、轉介獸醫、待補資料、前 3 名；硬篩選含生活環境、成犬體型、過敏原（`ingredient_allergen`）；份量「官網餵食表內插、算不出才用熱量公式」並記錄 `portion_basis`；預算與價格；AI 只撰寫原因（輸出檢查＋模板備援）
+- **飼料總結**（收容所／家戶）、產品特色（先過濾再顯示、原文不改寫）、官方建議搭配
+- 官網資料唯讀（餵食表、成分、特色、搭配）；Admin 可管產品主檔、包裝與價格、健康狀況、帳號、申請審核、合作狀態、政府資料同步、統計
+- 行為紀錄寫入 MongoDB；Admin 統計頁取用分析查詢的去識別化結果
 
-### 前端（WP8）✅（除了統計頁）
-- 公開頁：首頁、登入、註冊、飼料目錄、產品詳情、待領養動物、動物詳情
-- USER：我的寵物、寵物詳情（5 個分頁）、家戶總結、領養移轉
-- STAFF：合作狀態、本所動物、寵物檔案、飼料總結、送養移轉
-- ADMIN：產品管理、申請審核、帳號管理、資料同步（統計頁目前是「即將推出」）
+### 前端 ✅
+- 公開頁、USER、STAFF、ADMIN 各角色頁面（含 Admin 統計頁）；推薦頁顯示份量依據與「暫定」標示、每個推薦畫面都有免責聲明
+
+### 課程要求項目 ✅
+- stress 合成資料（`etl/gen_synthetic.py`）、併行控制展示、分析查詢、索引與優化實驗、備份與還原腳本
+
+### 測試
+- `pytest backend/tests`：**446 通過、1 略過**（略過的一個需要 `pipeline/data/raw` 的政府原始快照，有 `data.zip` 完整資料夾時會執行）
 
 ---
 
 ## 3. 接下來要做的事
 
-依優先順序排列。認領時請在群組說一聲，並開一個分支（見 §9）。
-
-### P1｜課程硬性要求，必須在 12/14 前完成
-
-| 工作 | 內容 | 會動到的檔案 | 對應要求 |
-|---|---|---|---|
-| **A. 合成資料**（WP7） | 寫 `etl/gen_synthetic.py`：用固定亂數種子產生帳號（數千）、寵物（數萬）、體重紀錄（**≥100 萬筆**，依品種成長曲線＋雜訊）、飲食、回饋、移轉、申請；推薦紀錄要**呼叫真正的推薦引擎**產生，不能亂數配對；另產生數十萬筆 MongoDB 行為事件。大量寫入用 `COPY` | `etl/gen_synthetic.py`（新）、`data/curated/` | R3、R5 |
-| **B. 分析 SQL**（WP9） | 在 `db/analysis/` 寫 ≥5 支分析查詢，每支一個檔案、檔頭註解說明用途。建議題目：各健康狀況的產品平均接受度排名（視窗函式）、推薦後 30 天內實際採用率、換糧前後食慾／糞便變化、各收容所送養成效、需求缺口（寵物多但產品少的狀況）、體重異常偵測 | `db/analysis/*.sql`（新） | R8 |
-| **C. NoSQL 分析**（WP9） | MongoDB aggregation：零結果搜尋的條件組合、推薦名次點擊率（需與 SQL 的曝光數合併）、看多吃少的產品 | `db/analysis/*.js` 或 `.py`（新） | R5、R8 |
-| **D. 效能實驗**（WP9） | `init_db.py --no-indexes` 量基準 → 套用 `04_indexes.sql` 再量；用 `EXPLAIN (ANALYZE, BUFFERS)` 比較；也比較不同寫法（例：取最新體重用相關子查詢 vs `DISTINCT ON` vs `LATERAL`）。結果存檔供報告製表 | `db/perf/`（新） | R6 |
-| **E. Admin 統計頁** | 規格 Admin 功能 4：產品推薦情形（去識別化、各推薦結果比例）與基本統計。後端加 `GET /admin/stats/{name}`（可直接用 B、C 的查詢），前端把 `/admin/stats` 的「即將推出」換成表格／圖 | `routers/admin.py`、`services/`、`repositories/`、`frontend/src/pages/admin/` | 規格功能 |
-| **F. 備份檔** | `pg_dump -Fc` → `db/backup/petfeed.dump`；`mongodump --archive --gzip`。檔案大就放 GitHub Release，README 寫下載與還原方式 | `db/backup/`、README | R10 |
-
-### P2｜讓 demo 更完整
-
+### P0｜12/14 之前
 | 工作 | 內容 |
 |---|---|
-| G. Docker Compose（WP10） | 一個 `docker compose up` 啟動 PostgreSQL、MongoDB、後端、前端（nginx 提供靜態檔並轉發 `/api`）；空資料庫時自動還原備份 |
-| H. 每日自動同步 | 規格寫「每日更新」。目前只有 Admin 手動同步；用 APScheduler 在後端啟動時排程每天 03:00 執行（同步本身已有 advisory lock，不會與手動執行衝突） |
-| I. 推薦階段 ① 對話補資料 | 規格中「選用」的功能：使用者用自然語言描述寵物，LLM 轉成結構化欄位、追問缺漏，**經使用者確認才寫入** |
-| J. demo 腳本 | 寫一份 demo 操作順序（三個角色、兩個分頁的併行情境），12/16 照著走 |
+| 重建 stress 與備份 | 照 [worklog/A6-fix.md](worklog/A6-fix.md)「還要做」的指令：重新下載 `data.zip` → 重建 `petfeed_stress`（約 12 分鐘）→ 重跑 `db/analysis/run_all.py` → `etl/backup.py dump` → 覆蓋雲端備份檔；報告引用的 A6 分析請用新結果 |
+| 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
+| 報告與影片 | 見下方 P3 |
+
+### P1｜比賽決賽（12/14 之後，見 [SPEC.md §11 WP10](SPEC.md)）
+- 以約 100 組寵物×產品的組合，對照官網餵食查詢的結果（golden test）
+- 3 分鐘 demo 腳本（三個角色、兩個分頁的併行情境）
+- Docker Compose 一鍵啟動
+
+### P2｜選用
+- 推薦階段 ① 對話補資料（LLM 轉結構化欄位、追問缺漏，**使用者確認才寫入**）
+- 每日自動同步（目前只有 Admin 手動同步）
 
 ### P3｜報告與影片
-- 報告要引用的：ER 圖與正規化（`專案.md`）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試（`backend/tests/test_api_workflow.py`）、效能實驗結果（`db/perf/`）
+- 報告要引用的：ER 圖與正規化（`專案.md`＋[SPEC.md §6.3](SPEC.md)）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試與展示（`backend/tests/test_api_workflow.py`、`scripts/concurrency_demo.py`）、效能實驗（`db/perf/results.md`）、分析結果（`db/analysis/results.md`，合成資料只用來示範方法）
+- 展示影片出現 Royal Canin 產品名稱或圖片時，要附上官方要求的出處聲明（README 與 [SPEC.md §10.3](SPEC.md) 有原文）
 
 ### 已知限制（不用修，但報告要說明）
-- 官網沒有價格：預設 `list_price` 為 NULL；展示資料用 `rc_load.py --simulated-prices` 填入估算參考價
-- 獸醫處方食品預設不載入；腎臟、糖尿病、心臟、肝臟、胰臟炎等狀況一律轉介獸醫
-- `condition_code` 長度由規格的 30 改為 40（官網代碼最長 34 字）
+- 價格只有 PChome 一個來源（單一平台參考價），144／180 個包裝有價格、13 項產品沒有價格（預算比較時排除）；官網本身沒有價格
+- 轉介獸醫的 8 個狀況、熱量公式係數、體重變化門檻、產品特色排除清單**尚未經專業審核**，介面與文件標示「暫定，待審核」
+- 乾濕混餵（`MIXED`）的餵食表已載入但 v1 不使用；20 項產品沒有可用的餵食表，只能用熱量公式
+- 26 格 `PARTIAL` 的餵食表格未載入（8 項產品）；備援為熱量公式
+- `condition_code` 長度由規格的 30 改為 40（官網代碼最長 34 字）；合成資料只用來展示方法與效能，不代表真實分布
 
 ---
 
@@ -123,12 +118,14 @@ flowchart LR
         S --> RW["reason_writer<br/>AI 文字"]
     end
     SPA -- "/api (JSON, JWT)" --> R
-    Repo --> PG[("PostgreSQL 16<br/>26 張表")]
+    Repo --> PG[("PostgreSQL 16<br/>30 張表")]
     R -. 行為事件 .-> MG[("MongoDB 7<br/>events")]
     RW -. 選用 .-> CL["Claude API"]
-    ETL["etl/ 腳本"] --> PG
-    GOV["政府動物認領養 API"] --> ETL
-    RC["Royal Canin 官網"] --> ETL
+    ETL["etl/ 腳本<br/>load_clean、gov_sync"] --> PG
+    PIPE["pipeline/ 資料管線<br/>抓取→清洗→價格比對"] -- "資料包 CSV" --> ETL
+    GOV["政府動物認領養 API"] --> PIPE
+    RC["Royal Canin 官網／PChome"] --> PIPE
+    GOV -- "手動同步" --> ETL
 ```
 
 **分層規則（一定要遵守）**
@@ -150,6 +147,9 @@ final/
 ├─ README.md                 專案簡介、安裝、示範帳號
 ├─ .env.example              環境變數樣板（複製成 .env 使用，.env 不進版控）
 ├─ db/
+│  ├─ analysis/              分析查詢（6 個 SQL＋3 個 MongoDB）與 run_all.py、results.md
+│  ├─ perf/                  索引與查詢優化實驗（run_perf.py、results.md、plans/）
+│  ├─ backup/                備份檔（不進 git）；只有 manifest.json 進 git
 │  └─ ddl/                   資料庫結構，依檔名順序套用
 │     ├─ 01_tables.sql       30 張表（欄位、PK、FK）— DB v4
 │     ├─ 02_constraints.sql  CHECK、UNIQUE、部分唯一索引
@@ -157,7 +157,7 @@ final/
 │     └─ 04_indexes.sql      效能索引（與 PK/UQ 分開，方便做前後對比）
 ├─ pipeline/                 資料負責人的資料管線（抓取 → 清洗 → 價格比對）
 │  ├─ seed/                  縣市、品種、健康狀況種子（進版控）
-│  └─ data/clean/            管線輸出；不進版控，由資料包 data.zip 解壓取得
+│  └─ data/                  clean/（輸出）與 raw/（原始抓取）；Royal Canin 衍生資料不進版控，由資料包 data.zip（整個 data/）取得
 ├─ data/
 │  ├─ raw/gov/               政府資料的快照 JSON（gov_sync --from-file 與測試使用）
 │  └─ curated/demo_accounts.json  示範帳號
@@ -167,7 +167,10 @@ final/
 │  ├─ load_clean.py          （WP2）資料包 → 30 張表
 │  ├─ gov_sync.py            政府資料同步（後端的「手動同步」也呼叫同一份程式）
 │  ├─ seed_demo.py           建立示範帳號、示範寵物與合作收容所
-│  └─ gen_synthetic.py       （WP5）大量合成資料
+│  ├─ gen_synthetic.py       大量合成資料（--profile stress／small）
+│  └─ backup.py              備份與還原（dump／restore）
+├─ scripts/
+│  └─ concurrency_demo.py    併行控制展示
 ├─ backend/
 │  ├─ requirements.txt       Python 套件
 │  ├─ app/
@@ -182,7 +185,7 @@ final/
 │  │  ├─ services/           業務邏輯
 │  │  ├─ repositories/       SQL
 │  │  ├─ schemas/            Pydantic 輸入／輸出格式
-│  │  └─ rules/rules-v2.json 推薦規則表（改規則只要改這個檔）
+│  │  └─ rules/rules-v3.json 推薦規則表（改規則只要改這個檔）
 │  └─ tests/                 pytest（會清空重建 petfeed_test 資料庫）
 ├─ frontend/
 │  └─ src/
@@ -194,9 +197,13 @@ final/
 │     ├─ lib/                代碼→中文標籤、行為事件上報、共用 hooks
 │     └─ pages/              各頁面（public / pets / staff / admin / 總結）
 └─ docs/
+   ├─ SPEC.md                施工規格、決策表與取捨清單
    ├─ TEAM_GUIDE.md          本文件
-   ├─ schema_deviations.md   與規格不同的 schema 實作（報告用）
-   └─ data_notes.md          資料來源、筆數與處理方式（報告用）
+   ├─ schema_deviations.md   與 v4 設計文件不同的 schema 實作（報告用）
+   ├─ data_notes.md          資料來源、筆數與處理方式（報告用）
+   ├─ context/               背景資料：資料洞察、v4 變更說明、比賽規則、Royal Canin 回覆
+   ├─ reference/             拋棄式的載入原型（只用來驗證 DDL）
+   └─ worklog/               WP1–WP9 與 A6 的做法、驗證與決定
 ```
 
 ---
@@ -243,8 +250,8 @@ final/
 
 | # | 功能 | API | 後端 | 前端頁面 |
 |---|---|---|---|---|
-| 1 | 管理飼料產品 | `/admin/products`（含 packages、conditions、breeds、feeding-guide、下架／重新上架） | `routers/admin.py` → `services/admin.py` → `repositories/admin.py` | `admin/AdminPages.tsx`（產品管理） |
-| 2 | 管理健康狀況與成分 | `/admin/conditions`、`/admin/ingredients/{id}` | 同上 | `admin/AdminPages.tsx` |
+| 1 | 管理飼料產品 | `/admin/products`（含 packages、conditions、breeds、下架／重新上架；餵食表、成分、特色、搭配是官網資料，唯讀） | `routers/admin.py` → `services/admin.py` → `repositories/admin.py` | `admin/AdminPages.tsx`（產品管理） |
+| 2 | 管理健康狀況 | `/admin/conditions` | 同上 | `admin/AdminPages.tsx` |
 | 3 | 帳號與資格審核、合作狀態 | `/admin/accounts`、`/admin/applications/{id}/review`、`PATCH /admin/shelters/{id}/partner` | 同上＋`services/application.py` | `admin/AdminPages.tsx`（申請審核、帳號管理） |
 | 4 | 查詢系統資料（統計） | **尚未實作**（見 §3 E） | — | `/admin/stats` 目前為 `ComingSoonPage.tsx` |
 | 5 | 管理動物認領養資料 | `GET /admin/sync-logs`、`POST /admin/sync/run`、`GET /admin/animals/quality` | `routers/admin.py` → `services/sync.py` → `etl/gov_sync.py` | `admin/AdminPages.tsx`（資料同步） |
@@ -271,15 +278,15 @@ final/
 | ① 資料收集（LLM 對話補資料，選用） | — | 未做（§3 I） |
 | ② 驗證：缺體重、幼犬缺成年體型 → 回 422 `DATA_REQUIRED` | `services/recommendation.py` 的 `_prepare` | ✅ |
 | ③ 安全檢查：有 `vet_referral` 狀況 → `VET_REFERRAL` | `services/recommendation.py` | ✅ |
-| ④ 規則引擎：硬性篩選＋規則表 | SQL：`repositories/recommendations.py` 的 `CANDIDATES`；規則：`rules/rules-v2.json`、`services/rules.py` | ✅ |
+| ④ 規則引擎：硬性篩選＋規則表 | SQL：`repositories/recommendations.py` 的 `CANDIDATES`；規則：`rules/rules-v3.json`、`services/rules.py` | ✅ |
 | ⑤ 排序取前 3（規則優先度、符合需求數、偏好種類、目前在吃、不喜歡、月花費、名稱） | `services/recommendation.py` 的 `_evaluate` | ✅ |
-| ⑥ 份量：餵食指南內插；超出範圍改用熱量公式並交叉檢查 | `services/recommendation.py` 的 `daily_grams` | ✅ |
+| ⑥ 份量：官網餵食表內插（超出表格範圍不外推）；算不出來才用熱量公式（`portion_basis` = `GUIDE`／`FORMULA`），並與公式交叉檢查 | `services/recommendation.py` 的 `daily_grams` | ✅ |
 | ⑦ 預算：超出預算或沒有價格的產品排除 | `services/recommendation.py` | ✅ |
 | ⑧ 解釋：LLM 只能引用給定事實；檢查禁用字、數字、克數，失敗重試一次再退回模板 | `services/reason_writer.py` | ✅ |
 | ⑨ 寫入 `recommendation`、`recommendation_item`、`recommendation_condition` | `repositories/recommendations.py` | ✅ |
 | 飼料總結：對每隻寵物重用或產生推薦，以貪婪集合覆蓋挑最少種產品，再彙總用量與花費 | `services/summary.py` | ✅ |
 
-`model_version` 欄位會記錄 `rules-v2`（模板文字）或 `rules-v2+llm`（AI 文字），報告可據此說明。
+`model_version` 欄位會記錄 `rules-v3`（模板文字）或 `rules-v3+llm`（AI 文字），報告可據此說明。
 
 ---
 

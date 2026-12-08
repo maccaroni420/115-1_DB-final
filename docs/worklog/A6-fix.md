@@ -57,3 +57,62 @@ WP7 的 A6 分析發現「MNP 小型幼犬專用乾糧」「MNPW 小型幼犬主
   1. `parse_guides` 判斷 `unit_hint` 時，表頭有「幾個月」或「月齡」就當月齡，即使同時出現「公斤」。
   2. 同一個 `<table>` 中遇到新的表頭列時，要另起一段，重新計算表頭、`feed_mode` 與 `wet_pouch`。3000 的第二段應為 `MIXED`、`wet_pouch = 0.5`。
 - 新版資料包修好後，這些列的月齡與預期成犬體重會填在正確欄位，自動通過載入檢查，不用改程式。只需更新 `test_load_clean.py` 的預期筆數、重建資料庫、重新備份。
+
+---
+
+## 後續（2026-12-07）：資料管線已修正，資料包已切換
+
+### 已完成
+- **資料管線**：`pipeline/clean_rc.py` 的 `parse_guides` 兩個問題都修好了。表頭有「幾個月」或「月齡」就當月齡（即使同時有「公斤」）；同一個 `<table>` 內遇到連續的新表頭列就另起一段，該段的標題決定 `feed_mode` 與 `wet_pouch`。細節見 `pipeline/README.md`「餵食指南的解析規則」。
+- 用真實原始頁面重跑整條清洗：**只有 `feeding_guide.csv` 的 3000 那 40 列不同**（其餘檔案內容相同，只有重跑時的觀察日期不同，已忽略）。3000 修正後：17 格 `DRY_ONLY`＋17 格 `MIXED`（`wet_pouch = 0.5`）皆為 `OK`，月齡與預期成犬體重都填在正確欄位，另 6 格 `PARTIAL`（「轉換皇家小型成犬」）。1,215 格總數與 OK／EMPTY／PARTIAL 的數量都不變。
+- **資料包已切換**：資料負責人把新的 `feeding_guide.csv` 放進 `pipeline/data/clean/`，並更新雲端的 `data.zip`（整個 `pipeline/data/`）。**組員請重新下載 `data.zip` 並覆蓋本機的 `pipeline/data/`**；沒有更新的話，本機的 `test_real_pack_counts` 會失敗（預期值已改為 1,151，舊資料包載入是 1,117），這是預期中的提醒，不是程式錯誤。
+- **程式只改一處**：`backend/tests/test_load_clean.py::test_real_pack_counts` 的預期值 `feeding_guide` 1,117 → **1,151**、「表頭是月齡…」略過 34 → **0**。`etl/load_clean.py` 沒有改，載入端的保護機制保留。新增回歸測試 `backend/tests/test_pipeline_parse_guides.py`（4 個，虛構數字、不需要資料包；在舊版 `clean_rc.py` 上 2 個失敗，修正後全過）。
+- **`pytest backend/tests`：446 通過、1 略過。**
+
+| | 舊資料包 | 修正後資料包 |
+|---|---|---|
+| `feeding_guide` 載入列數 | 1,117 | **1,151** |
+| 「表頭是月齡…沒有解析到對應欄位」略過數 | 34 | **0** |
+| 有餵食表的產品數 | 85 | **86**（MNP 3000 回來；沒有餵食表的剩 20 項） |
+| 載入的 `MIXED` 列數 | 191 | 208（3000 的 17 列；引擎 v1 不使用 MIXED） |
+| 載入的 `wet_pouch` 列數 | 293 | 310 |
+
+### 對推薦結果的影響（已驗證）
+- **demo 資料不受影響**：用新舊兩個資料包各建一份 demo 資料庫，16 隻示範寵物的推薦結果（產品、份量、`portion_basis`）**完全相同**，因為沒有示範寵物會用到 MNP。
+- **MNP（2–10 個月、成犬預期 ≤10 kg 的小型幼犬）的份量改變**：舊資料包沒有 MNP 的餵食表，所有幼犬不論預期體重都得到同一個公式值（78 g、`FORMULA`）；新資料包直接查官網表：
+
+| 幼犬月齡 / 預期成犬體重 | 舊 | 新 | 官網表 |
+|---|---|---|---|
+| 4 個月 / 5 kg | 78 g `FORMULA` | **110 g `GUIDE`** | 110 g |
+| 4 個月 / 2 kg | 78 g `FORMULA` | **55 g `GUIDE`** | 55 g |
+| 6 個月 / 7 kg | 78 g `FORMULA` | **141 g `GUIDE`** | 141 g |
+| 8 個月 / 6 kg | 78 g `FORMULA` | 121 g `GUIDE` | 官網表沒有 8 個月：8 與 6、10 個月等距，引擎取較小的 6 個月那列，再依預期體重在 5 kg（100 g）與 7 kg（141 g）之間內插 |
+
+### 還要做：重建 stress 資料庫與備份（約 25 分鐘機器時間，不用改程式）
+`petfeed_stress`、`db/backup/` 和 `db/analysis/results.md` 目前還是舊資料包的結果（合成推薦是用舊資料包的引擎輸出產生的，MNP 一律走公式）。要與新資料包一致就需要重建；沒有重建也不會出錯，只是 A6 分析與備份 manifest 仍顯示舊的筆數。
+
+```powershell
+# 1. 先用新資料包確認載入沒有警告（應顯示 feeding_guide 1,151，且沒有「表頭是月齡」那一行）
+.venv\Scripts\python -X utf8 etl/load_clean.py --reset
+.venv\Scripts\python -X utf8 etl/seed_demo.py                      # demo 資料庫（petfeed）
+
+# 2. 重建 stress（--anchor 沿用上次的基準日，日期型的分析結果才能與上次比較）
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stress"
+$env:MONGO_DB = "petfeed_stress"
+.venv\Scripts\python -X utf8 etl/init_db.py --reset
+.venv\Scripts\python -X utf8 etl/load_clean.py
+.venv\Scripts\python -X utf8 etl/seed_demo.py
+.venv\Scripts\python -X utf8 etl/gen_synthetic.py --profile stress --seed 115 --anchor 2026-12-05   # 約 12 分鐘
+
+# 3. 重新跑分析（更新 db/analysis/results.md）與效能實驗（結果只會因資料微小差異而略有不同，可選）
+.venv\Scripts\python -X utf8 db/analysis/run_all.py
+.venv\Scripts\python -X utf8 db/perf/run_perf.py --runs 5          # 可選
+
+# 4. 重新備份、更新 manifest，並覆蓋雲端上的兩個備份檔
+.venv\Scripts\python -X utf8 etl/backup.py dump --db petfeed_stress
+```
+
+重建後預期會變的地方：
+- `db/analysis/results.md` 的 **A6**（「最常只能用公式估算份量的產品」）：MNP 不應再是 100% 公式；MNPW（只有乾濕混餵表，v1 不使用）仍然只能用公式，這是設計。其他分析（A1–A5、M1–M3）的數字會因合成推薦略有不同而小幅變動。
+- `db/backup/petfeed_stress_manifest.json`：`feeding_guide` 1117 → 1151，兩個備份檔的雜湊與大小。
+- 報告若引用 A6，請改用新的結果；WP7、WP9 的 worklog 是當時的紀錄，不需要改。

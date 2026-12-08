@@ -3,6 +3,8 @@
 > **Status:** v1.0, 2026-12-05. Written by the data/DB owner (with an AI assistant) for a stronger coding agent.
 > **Language:** English prose; Chinese product terms, UI strings and quoted text are kept exactly as they must appear.
 > **Read first:** [`AGENTS.md`](../AGENTS.md). **Schema:** [`db/ddl/01–04_*.sql`](../db/ddl/) (DB v4, 30 tables) is the source of truth.
+>
+> **Implementation status (2026-12-07):** WP1–WP9 are done — how each was built and verified is in [`docs/worklog/`](worklog/); the current state of the code is described in `docs/TEAM_GUIDE.md`. Sections written in the future tense (§0, §4 "Delete when migrated", §11 work-package table, Appendix A) are the original plan and are kept as the record of intent; §5–§10 remain the **design reference** (data contract, trade-off register, engine rules, compliance) and were updated where the build changed them (e.g. §5.3 for the 2026-12-07 data-pack fix). Open items are in §12.
 
 ---
 
@@ -110,7 +112,7 @@ Delete when migrated: `etl/rc_scrape.py rc_parse.py rc_load.py seed_reference.py
 | Data | Source | Rows (real) |
 |---|---|---|
 | area, shelter, shelter_animal (dogs/cats only) | 政府資料開放平臺「動物認領養」 via `pipeline/fetch_shelter.py` (snapshot 2026-12-03: fetched 8 741, kept 8 726 = 5 978 dogs + 2 748 cats, skipped 15, rejected 0) | 22 / 33 / 8 726 |
-| product, package, size, ingredient(+allergen), feeding guide, benefit, pair, product↔condition/breed | Royal Canin Taiwan public site via `pipeline/fetch_rc.py` + `clean_rc.py` | 106 / 180 / 95 / 170 (+42) / 1 151 loaded of 1 215 / 360 / 108 / 33 / 29 |
+| product, package, size, ingredient(+allergen), feeding guide, benefit, pair, product↔condition/breed | Royal Canin Taiwan public site via `pipeline/fetch_rc.py` + `clean_rc.py` | 106 / 180 / 95 / 170 (+42) / 1 151 loaded of 1 215 (the pre-2026-12-07 pack loaded 1 117, see §5.3) / 360 / 108 / 33 / 29 |
 | package prices | PChome 24h search API via `fetch_pchome.py` + `match_prices.py` (single source, median, reference only) | 144 of 180 packages priced; 93 of 106 products have ≥1 price |
 | breed, condition | **our seed tables** (`pipeline/seed/`), condition vet-referral list is *unreviewed* | 36 / 26 |
 | accounts, pets, records, recommendations, … | **generated** (demo fixtures or `stress` profile) — never presented as real | — |
@@ -137,8 +139,8 @@ CLI: `python etl/load_clean.py [--clean-dir pipeline/data/clean] [--reset]`. Req
 
 ### 5.3 Feeding-guide loading rules
 
-`guide_no` = 1..n per product in CSV order. `source_text` = `cell_raw` plus ` (cup_text)` when present. Of 1 215 cells: 1 152 `OK`, 37 `EMPTY`, 26 `PARTIAL`. Loaded **1 117** (was 1 151 before the 2026-12-06 A6 fix): 1 `OK` cell is `DRY_ONLY` with no gram value (violates `ck_guide_mode_portion`) → skip and count; 4 `OK` cells (product 2522, e.g. raw `70-67`) have the range written high→low → **swap min/max**, keep raw text in `source_text`, count. Content-duplicate detection is the loader's job (no UNIQUE, by design — §6.3 #3). 34 `OK` cells of product 3000 (MNP, table 「幼犬幾個月/公斤」) have the puppy age parsed into `body_weight_kg_min` and the expected adult weight not parsed at all; the same `<table>` also holds a second block (「乾濕換餵每日1/2包…」, a MIXED table) whose header row the parser skipped, so its values are mislabelled `DRY_ONLY`. Root cause: `pipeline/clean_rc.py` `parse_guides` — (1) `unit_hint` treats a header containing both 月 and 公斤 as kg; (2) only the header rows before the first data row are used. The CSV alone cannot be remapped safely → rows whose header mentions 月齡/幾個月 or 預期 but whose age / expected-adult-weight columns are empty are **skipped and counted**.
-Coverage after load: 85 products have ≥1 guide row; **21 products have none** (→ formula fallback); 26 `PARTIAL` cells are excluded (8 products affected; they fall back to the formula for pet states those cells would have covered).
+`guide_no` = 1..n per product in CSV order. `source_text` = `cell_raw` plus ` (cup_text)` when present. Of 1 215 cells: 1 152 `OK`, 37 `EMPTY`, 26 `PARTIAL`. Loaded **1 151** (data pack since 2026-12-07; the earlier pack loaded 1 117 — see the product-3000 note below): 1 `OK` cell is `DRY_ONLY` with no gram value (violates `ck_guide_mode_portion`) → skip and count; 4 `OK` cells (product 2522, e.g. raw `70-67`) have the range written high→low → **swap min/max**, keep raw text in `source_text`, count. Content-duplicate detection is the loader's job (no UNIQUE, by design — §6.3 #3). **Product 3000 (MNP) history (A6):** its page holds two sub-tables in one `<table>` (「只餵乾糧」, then 「乾濕換餵 每日1/2包…濕糧 85 g」); rows are puppy age in months, columns are expected adult weight, header 「幼犬幾個月/公斤」. The pre-2026-12-07 pack mislabelled 34 `OK` cells (age in `body_weight_kg_min`, expected weight missing, second block marked `DRY_ONLY`) because `parse_guides` (1) read a header with both 月 and 公斤 as kg and (2) ignored a second header row; the loader's guard `_header_not_parsed` skipped those 34 rows, so MNP had no feeding table and every puppy got the same formula value (78 g). **Fixed in `pipeline/clean_rc.py` on 2026-12-07** (see `pipeline/README.md`; regression test `backend/tests/test_pipeline_parse_guides.py`) and the data pack was switched the same day: product 3000 now has 17 `DRY_ONLY` + 17 `MIXED` (`wet_pouch` 0.5) `OK` cells with age and expected weight filled, plus 6 `PARTIAL`; **only these 40 rows of `feeding_guide.csv` changed**. The guard stays as a safety net (0 rows skipped with the current pack). Engine check on the loaded data: 4 months / expected 5 kg → 110 g `GUIDE` (was 78 g `FORMULA`); 4 months / 2 kg → 55 g; 6 months / 7 kg → 141 g — equal to the official table.
+Coverage after load: **86 products have ≥1 guide row; 20 have none** (→ formula fallback); 26 `PARTIAL` cells are excluded (8 products affected; they fall back to the formula for pet states those cells would have covered). Loaded rows by mode: `DRY_ONLY` 841 · `WET_ONLY` 102 · `MIXED` 208 (MIXED is ignored by the v1 engine).
 
 ### 5.4 Known data traps (handle in code; report to data owner if they change)
 
@@ -152,16 +154,16 @@ Coverage after load: 85 products have ≥1 guide row; **21 products have none** 
 | no body weight / birth date in gov data | gov data | staff must supply when filing a PET |
 | product name has trailing space | `product.csv` | strip |
 | pair → missing partner `2444` | `product_mixfeed.csv` | skip + count |
-| 1 `OK` DRY_ONLY cell without grams; 4 reversed ranges; 34 `OK` cells of 3000 with age/expected-weight in the wrong columns | `feeding_guide.csv` | §5.3 |
+| 1 `OK` DRY_ONLY cell without grams; 4 reversed ranges; (old pack only) 34 `OK` cells of 3000 with age/expected-weight in the wrong columns | `feeding_guide.csv` | §5.3 |
 | 1099 (MNPW, wet) has only a `MIXED` table | `feeding_guide.csv` | MIXED ignored in v1 (§7.4) → formula, by design |
 | ~25 English-only ingredient names; 15 `origin_unspecified`; **4 products with no ingredients** | ingredient data | §7.2 allergy rules |
 | `animal_closeddate`/status: dataset only contains `OPEN` | gov data | `gov_sync` marks animals that vanish from a full fetch (`mark_unlisted`) |
 
-**Suggested pipeline fixes (owner's call, not yours):** normalize reversed ranges in `clean_rc.py`; drop dangling `product_mixfeed` rows; mark the grams-less OK cell `PARTIAL`.
+**Suggested pipeline fixes (owner's call, not yours):** normalize reversed ranges in `clean_rc.py`; drop dangling `product_mixfeed` rows; mark the grams-less OK cell `PARTIAL`. (Done 2026-12-07: the product-3000 parsing fix, §5.3.)
 
 ### 5.5 Data pack & git policy (D4)
 
-`pipeline/data/clean/*` is git-ignored **except** government/seed files (see `.gitignore`). Everyone else obtains `data-pack.zip` (= the ignored files of `pipeline/data/clean/`: `product*.csv, ingredient*.csv, feeding_guide.csv, price_*.csv, pchome_listing.csv, unmatched_pchome.csv, packages_without_price.csv, rc_qa.json, price_qa.json, ingredient_review.csv`) from a link the data owner will put in the README, and unzips it into `pipeline/data/clean/`. **README must describe this step and `etl/load_clean.py` must fail with a clear message if the pack is missing.** Never `git add -f` those files; never commit `pipeline/.env` (holds a Royal Canin front-end key).
+`pipeline/data/clean/*` is git-ignored **except** government/seed files (see `.gitignore`); `pipeline/data/raw/` is ignored entirely. Everyone else obtains **`data.zip` = the whole `pipeline/data/` folder** (`clean/` including the Royal Canin–derived files such as `product*.csv, ingredient*.csv, feeding_guide.csv, price_*.csv, pchome_listing.csv, unmatched_pchome.csv, packages_without_price.csv, rc_qa.json, price_qa.json, ingredient_review.csv`, plus `raw/`) from a cloud link in the README, and unzips it into `pipeline/`. With `raw/` present the `test_gov_sync` parity test also runs. **README must describe this step and `etl/load_clean.py` must fail with a clear message if the pack is missing.** Never `git add -f` those files; never commit `pipeline/.env` (holds a Royal Canin front-end key).
 
 ### 5.6 Profiles
 
@@ -364,7 +366,7 @@ Plus a **data-backed smoke test** (skipped when the data pack is absent): load r
 |---|---|---|
 | O1 | **Course asks for the DB backup on GitHub; D4 forbids Royal Canin data in git.** A `stress` dump contains product data | **Resolved 2026-12-06 (owner): cloud link.** Dump + data pack shared via the same cloud folder, referenced in README; only `db/backup/*_manifest.json` is committed |
 | O2 | Nobody with vet-nutrition expertise has reviewed the 8-item vet-referral list, energy coefficients, 10 %/30-day and 20 % thresholds, or the benefit deny-list | Shown as "暫定，待專業審核" (D5) |
-| O3 | 26 `PARTIAL` feeding cells (8 products); 3000's puppy table mis-parsed (34 cells, §5.3) | Excluded; formula fallback. Owner may fix parser or hand-check against `rc_qa.json`; 3000 fix (both `parse_guides` issues, §5.3) after 12-14 |
+| O3 | 26 `PARTIAL` feeding cells (8 products) | Excluded; formula fallback. Owner may hand-check against `rc_qa.json`. (The product-3000 puppy-table mis-parse was **fixed in the pipeline and the data pack switched on 2026-12-07**, §5.3; `petfeed_stress`, `db/backup/` and `db/analysis/results.md` must be regenerated from the new pack — steps in `docs/worklog/A6-fix.md`) |
 | O4 | Only one price source (PChome); 13 products unpriced; 7 PChome-only models not imported | Reference price + source/date shown; unpriced excluded from budget comparisons only |
 | O5 | The engine's `size_used` for adult dogs is derived from weight, but `product_size` is "adult size" — a young-adult dog (just past `young_max_month`) may be mis-sized | Existing behaviour retained; note in report |
 | O6 | Data owner's suggested pipeline fixes (§5.4) | Loader handles them regardless |
@@ -384,7 +386,7 @@ Plus a **data-backed smoke test** (skipped when the data pack is absent): load r
 ## Appendix B — facts worth knowing before coding
 
 * Real catalog: 106 products (dog 59 / cat 47; dry 71 / wet 33 / milk 2; on-sale 103); 180 packages; 74 generic products; 32 with ≥1 special need; 7 INDOOR; 4 NEUTERED-only; 29 breed-specific; dog size links 95.
-* Wet products: 33; 26 have guide rows; 293 guide rows use `wet_pouch` (fractions like `3+1/2` already parsed to 3.5). Cat guide rows keyed on expected adult weight exist only for two kitten wet foods (values 3/4/5 kg).
+* Wet products: 33; 26 have guide rows; 310 loaded guide rows use `wet_pouch` (102 `WET_ONLY` + 208 `MIXED`; fractions like `3+1/2` already parsed to 3.5). Cat guide rows keyed on expected adult weight exist only for two kitten wet foods (values 3/4/5 kg).
 * Ingredients: 170 names, 40 touch an allergen group (42 links), a name can carry several groups.
 * Prices: 144/180 packages, `PACKAGE` 135, `DERIVED_PER_UNIT` 9; all dated 2026-12-03.
 * Local development DB ports from the README (`55432` Postgres, `57017` Mongo) are kept.

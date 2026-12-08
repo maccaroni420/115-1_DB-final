@@ -3,10 +3,9 @@
 ## 安裝與設定
 ```
 pip install requests curl_cffi
-cp env_example.txt .env   # Windows：copy env_example.txt .env；填入 RC_API_KEY（列表用，必填）；RC_DETAIL_API_KEY（詳情用，選填：留空就不帶金鑰，若回 401 再填）
-cp gitignore.txt .gitignore   # 之後放進 GitHub 時才需要
+cp .env.example .env   # Windows：copy .env.example .env；填入 RC_API_KEY（列表用，必填）；RC_DETAIL_API_KEY（詳情用，選填：留空就不帶金鑰，若回 401 再填）
 ```
-（`.env.example`、`.gitignore` 是隱藏檔，下載時可能被略過，所以另附 `env_example.txt`、`gitignore.txt`；內容相同。）
+（`.env.example`、`.gitignore` 是隱藏檔：Windows 檔案總管請開啟「顯示隱藏的項目」，終端機請用 `ls -a`／`dir /a` 才看得到。）
 `.env` 與 `data/raw/` 已列入 `.gitignore`，不要提交。
 
 ## 執行
@@ -40,5 +39,11 @@ python3 run_all.py --only prices --by-code   # PChome 依官網型號逐一查�
 
 ## 已驗證與未驗證
 - 已用你提供的樣本驗證：乾糧犬／貓、濕糧的詳情解析、餵食指南三種格式、PChome 價格比對（5/5 包裝正確）。
-- 未驗證：幼犬／幼貓、奶粉的餵食指南表格格式（樣本中沒有，無法解析者會標 PARTIAL／UNPARSED，不會丟棄）；
-  政府資料欄位以文件規格撰寫，未用真實資料跑過；`seed/area.csv` 的縣市代碼需對照資料集代碼表（腳本會自動檢查名稱前綴）。
+- 幼犬／幼貓、奶粉的餵食指南版型：已用真實頁面檢查（解析規則見下一節）；無法解析的格子標 PARTIAL，不會丟棄；
+  政府資料已用真實資料跑過（2026-12-03 快照：抓取 8,741 筆、保留犬貓 8,726 筆、略過 15 筆非犬貓、0 筆拒絕，見 `shelter_qa.json`）；`seed/area.csv` 的縣市代碼需對照資料集代碼表（腳本會自動檢查名稱前綴）。
+
+## 餵食指南的解析規則（`clean_rc.py` 的 `parse_guides`）
+- 列是月齡的表（如 3000 的表頭「幼犬幾個月/公斤」）：表頭只要有「幾個月」或「月齡」就把左欄當月齡，**即使表頭同時有「公斤」**；欄標題的「2 kg」「5 kg」是「成犬預期體重」，寫進 `expected_adult_weight_kg_*`，`body_weight_kg_*` 留空。
+- 同一個 `<table>` 疊了兩段以上的表時（3000：「只餵乾糧」＋「乾濕換餵 每日1/2包…濕糧 85 g」）：資料列之後又連續出現 ≥2 列非資料列，就從第一個表頭列另起一段，重新計算表頭。**只有被切成多段的表**才用該段標題決定 `feed_mode`（含「乾」又含「濕」＝`MIXED`）與 `wet_pouch`（「每日1/2包」＝0.5）；只有一段的表行為不變。`row_no` 跨段接續編號，`(rc_item_code, table_no, row_no, col_no)` 仍然唯一。
+- 寫不成份量的格子（如「轉換皇家小型成犬」）標 `PARTIAL`。
+- 2026-12-07 修正前的資料包中，3000 的 40 格（34 OK＋6 PARTIAL）是錯的；修正後 `feeding_guide.csv` 只有這 40 列不同，其餘輸出檔不變。回歸測試：`backend/tests/test_pipeline_parse_guides.py`（虛構數字，不需資料包）。

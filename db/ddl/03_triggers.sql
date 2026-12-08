@@ -128,7 +128,7 @@ CREATE TRIGGER trg_pet_insert_rules
 --    （4058 等）的餵食表以「預期成年體重 3／4／5 kg」為欄，限定為犬會讓幼貓永遠查不到表，
 --    因此 expected_adult_weight_kg 犬貓皆可填，只有 adult_size 限犬。
 --    「預期成年體重須落在 adult_size 的範圍內」刻意不放在資料庫：體型的公斤範圍是版本化的
---    規則參數（rules-v2.json 的 dog_size_kg），放在 trigger 會有兩份真相；改由 service 驗證。
+--    規則參數（rules-v3.json 的 dog_size_kg），放在 trigger 會有兩份真相；改由 service 驗證。
 CREATE FUNCTION fn_pet_adult_size() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

@@ -78,13 +78,13 @@ python -m venv .venv
 
 ### 3. 取得資料包
 
-Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改用資料包（`data.zip`）另外分享：請從[雲端硬碟](https://drive.google.com/file/d/1j0ygt9qq9g4uqUwosLnutw_oa1IMss6L/view?usp=drive_link)下載（與備份檔放在同一個[雲端資料夾](https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing)）。下載後解壓縮到 `pipeline/`，讓檔案位於 `pipeline/data/clean/`：
+Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改用資料包（`data.zip`，內容是整個 `pipeline/data/` 資料夾：`clean/` 與 `raw/`）另外分享：請從[雲端硬碟](https://drive.google.com/file/d/1j0ygt9qq9g4uqUwosLnutw_oa1IMss6L/view?usp=drive_link)下載（與備份檔放在同一個[雲端資料夾](https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing)）。下載後解壓縮到 `pipeline/`，讓檔案位於 `pipeline/data/clean/`：
 
 ```powershell
 Expand-Archive data.zip -DestinationPath pipeline
 ```
 
-確認 `pipeline/data/clean/product.csv` 存在即可。也可以自行執行 `pipeline/run_all.py` 重新產生（需要金鑰，見 [pipeline/README.md](pipeline/README.md)）。
+確認 `pipeline/data/clean/product.csv` 存在即可（有 `raw/` 時，`test_gov_sync` 的對照測試也會一併執行）。也可以自行執行 `pipeline/run_all.py` 重新產生（需要金鑰，見 [pipeline/README.md](pipeline/README.md)）。
 
 ### 4. 建立資料
 
@@ -97,7 +97,7 @@ Expand-Archive data.zip -DestinationPath pipeline
 | 步驟 | 作用 |
 |---|---|
 | `init_db.py --reset` | 清空資料庫，依序套用 `db/ddl/01`–`04`（`--no-indexes` 可不建效能索引，供效能實驗量基準） |
-| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,117 列等（WP2；A6 修正後） |
+| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等（WP2；資料包含 2026-12-07 的 A6 修正，見 [docs/worklog/A6-fix.md](docs/worklog/A6-fix.md)） |
 | `seed_demo.py` | 建立示範帳號與少量示範寵物，並把「臺北市動物之家」設為合作收容所 |
 
 課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生，**請用另一個資料庫**（例：`petfeed_stress`，並設 `MONGO_DB=petfeed_stress`），步驟見 `docs/worklog/WP5.md`。所有合成帳號的信箱都是 `…@synthetic.petfeed.test`，MongoDB 合成事件都有 `synthetic: true`。
