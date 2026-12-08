@@ -215,7 +215,7 @@ def test_overweight_guide_maps_to_pet_bcs_domain(db, tmp_path):
 def test_missing_pack_gives_clear_instructions(db, tmp_path):
     with pytest.raises(load_clean.LoadError) as exc:
         load_clean.load(db, tmp_path)
-    assert "data.zip" in str(exc.value) and "product.csv" in str(exc.value)
+    assert "pipeline/data/clean" in str(exc.value) and "product.csv" in str(exc.value)
 
 
 @pytest.mark.skipif(not (CLEAN_DIR / "product.csv").exists(), reason="本機沒有資料包（pipeline/data/clean）")

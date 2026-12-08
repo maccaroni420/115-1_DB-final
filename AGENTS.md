@@ -14,8 +14,8 @@ This repo is a **database-course final project** *and* an entry for the **Royal 
 - **Never rewrite, extend or cherry-pick official Royal Canin text.** Quote verbatim or omit. LLMs never choose products or compute portions.
 - **Every screen/API response that gives individualized advice carries the disclaimer** (text in `docs/SPEC.md` §10), not just a footer.
 - **Course rules shape the design:** soft delete via `status` (no hard deletes of business data), `ON DELETE RESTRICT` by default, hand-written SQL in `repositories/` (no ORM), transactions in `services/`, router→service→repository layering.
-- Pipeline code in `pipeline/` belongs to the data owner: don't change its output format; if you find a data bug, report it (SPEC §5.4 lists known ones) and handle it in the loader. The data pack (`data.zip` = the whole `pipeline/data/`) is shared outside git; after the owner updates it, re-download and run `python etl/load_clean.py --reset`.
+- Pipeline code in `pipeline/` belongs to the data owner: don't change its output format; if you find a data bug, report it (SPEC §5.4 lists known ones) and handle it in the loader. The data pack (the whole `pipeline/data/`, shared as a cloud folder — see README) is outside git; after the owner updates it, re-download and run `python etl/load_clean.py --reset`.
 - UI strings and code comments: Traditional Chinese (Taiwan). Identifiers: English.
 
 ## Commands
-See `README.md` §「安裝與啟動」. Tests: `python -m pytest backend/tests -q` must stay green (446 passed, 1 skipped as of 2026-12-07; tests that need the real data pack skip themselves when it is absent).
+See `README.md` §「安裝與啟動」. Tests: `python -m pytest backend/tests -q` must stay green (448 passed as of 2026-12-08 with the full data pack; tests that need the real data pack skip themselves when it is absent).

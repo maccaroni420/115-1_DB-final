@@ -82,7 +82,7 @@ def check_pack(clean_dir):
     if missing:
         raise LoadError(
             f"找不到資料包檔案（{clean_dir}）：{', '.join(missing)}\n"
-            "Royal Canin 衍生資料不在 GitHub 上。請向組員取得 data.zip，解壓縮到 pipeline/ "
+            "Royal Canin 衍生資料不在 GitHub 上。請從雲端資料夾下載 data 資料夾（連結見 README「取得資料包」），放到 pipeline/ "
             "讓檔案位於 pipeline/data/clean/（見 README「取得資料包」），或用 --clean-dir 指定位置。"
         )
 

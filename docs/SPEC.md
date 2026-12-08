@@ -163,7 +163,7 @@ Coverage after load: **86 products have ≥1 guide row; 20 have none** (→ form
 
 ### 5.5 Data pack & git policy (D4)
 
-`pipeline/data/clean/*` is git-ignored **except** government/seed files (see `.gitignore`); `pipeline/data/raw/` is ignored entirely. Everyone else obtains **`data.zip` = the whole `pipeline/data/` folder** (`clean/` including the Royal Canin–derived files such as `product*.csv, ingredient*.csv, feeding_guide.csv, price_*.csv, pchome_listing.csv, unmatched_pchome.csv, packages_without_price.csv, rc_qa.json, price_qa.json, ingredient_review.csv`, plus `raw/`) from a cloud link in the README, and unzips it into `pipeline/`. With `raw/` present the `test_gov_sync` parity test also runs. **README must describe this step and `etl/load_clean.py` must fail with a clear message if the pack is missing.** Never `git add -f` those files; never commit `pipeline/.env` (holds a Royal Canin front-end key).
+`pipeline/data/clean/*` is git-ignored **except** government/seed files (see `.gitignore`); `pipeline/data/raw/` is ignored entirely. Everyone else obtains **the whole `pipeline/data/` folder** (shared as a cloud folder) (`clean/` including the Royal Canin–derived files such as `product*.csv, ingredient*.csv, feeding_guide.csv, price_*.csv, pchome_listing.csv, unmatched_pchome.csv, packages_without_price.csv, rc_qa.json, price_qa.json, ingredient_review.csv`, plus `raw/`) from the cloud link in the README and places it under `pipeline/`. With `raw/` present the `test_gov_sync` parity test also runs. **README must describe this step and `etl/load_clean.py` must fail with a clear message if the pack is missing.** Never `git add -f` those files; never commit `pipeline/.env` (holds a Royal Canin front-end key).
 
 ### 5.6 Profiles
 

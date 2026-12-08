@@ -39,7 +39,7 @@
 | R7 | 交易管理＋併行控制 | ✅ 6 個併行情境都有自動化測試與展示腳本（可用 `DEMO_TX_DELAY` 做兩個分頁的現場展示） | `backend/tests/test_api_workflow.py`、`test_gov_sync.py`、`scripts/concurrency_demo.py` |
 | R8 | 報告列 ≥10 個功能的 SQL（≥5 操作、≥5 分析、≥1 NoSQL） | ✅ 操作類 SQL 在 repositories；分析類 6 個 SQL＋3 個 MongoDB | `db/analysis/`（結果 `results.md`） |
 | R9 | 軟刪除 | ✅ | 帳號、寵物、產品、包裝都用 `status` |
-| R10 | GitHub＋README＋DB 備份檔 | ✅ README 與還原腳本已完成；備份檔以雲端連結交付，manifest 在 git。⚠️ 2026-12-07 切換資料包後要重建一次（見 [A6-fix.md](worklog/A6-fix.md)） | `db/backup/`、`etl/backup.py`、README |
+| R10 | GitHub＋README＋DB 備份檔 | ✅ README 與還原腳本已完成；備份檔以雲端連結交付，manifest 在 git。2026-12-08 已用新資料包與目前的 schema 重建並重新備份（見 [A6-fix.md](worklog/A6-fix.md)） | `db/backup/`、`etl/backup.py`、README |
 
 ---
 
@@ -54,6 +54,7 @@
 - `etl/load_clean.py`：資料包 → 30 張表（單一交易、`COPY`、可重複執行、缺資料包時給明確訊息）
 - `etl/gov_sync.py`：政府資料同步（advisory lock、`sync_log`、已消失的動物標為 `NONE`），正規化規則與 `pipeline/clean_shelter.py` 逐欄相同（有對照測試）
 - 2026-12-07：修正 `pipeline/clean_rc.py` 對 3000 號產品餵食表的解析並切換資料包，細節見 [worklog/A6-fix.md](worklog/A6-fix.md)
+- 2026-12-08：資料包改放新的雲端資料夾；stress 資料庫以新資料包重建（約 14 分鐘）、重跑 `db/analysis/run_all.py`、重新備份並覆蓋雲端備份檔
 - 處理細節與資料來源筆數記在 [data_notes.md](data_notes.md)
 
 ### 後端 ✅
@@ -70,7 +71,7 @@
 - stress 合成資料（`etl/gen_synthetic.py`）、併行控制展示、分析查詢、索引與優化實驗、備份與還原腳本
 
 ### 測試
-- `pytest backend/tests`：**446 通過、1 略過**（略過的一個需要 `pipeline/data/raw` 的政府原始快照，有 `data.zip` 完整資料夾時會執行）
+- `pytest backend/tests`：**448 通過**（2026-12-08，使用完整資料包；沒有 `pipeline/data/raw` 時，需要政府原始快照的那一個測試會略過）
 
 ---
 
@@ -79,7 +80,6 @@
 ### P0｜12/14 之前
 | 工作 | 內容 |
 |---|---|
-| 重建 stress 與備份 | 照 [worklog/A6-fix.md](worklog/A6-fix.md)「還要做」的指令：重新下載 `data.zip` → 重建 `petfeed_stress`（約 12 分鐘）→ 重跑 `db/analysis/run_all.py` → `etl/backup.py dump` → 覆蓋雲端備份檔；報告引用的 A6 分析請用新結果 |
 | 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
 | 報告與影片 | 見下方 P3 |
 
@@ -157,7 +157,7 @@ final/
 │     └─ 04_indexes.sql      效能索引（與 PK/UQ 分開，方便做前後對比）
 ├─ pipeline/                 資料負責人的資料管線（抓取 → 清洗 → 價格比對）
 │  ├─ seed/                  縣市、品種、健康狀況種子（進版控）
-│  └─ data/                  clean/（輸出）與 raw/（原始抓取）；Royal Canin 衍生資料不進版控，由資料包 data.zip（整個 data/）取得
+│  └─ data/                  clean/（輸出）與 raw/（原始抓取）；Royal Canin 衍生資料不進版控，由雲端資料夾的資料包（整個 data/）取得
 ├─ data/
 │  ├─ raw/gov/               政府資料的快照 JSON（gov_sync --from-file 與測試使用）
 │  └─ curated/demo_accounts.json  示範帳號

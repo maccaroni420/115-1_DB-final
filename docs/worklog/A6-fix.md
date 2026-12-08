@@ -88,7 +88,9 @@ WP7 的 A6 分析發現「MNP 小型幼犬專用乾糧」「MNPW 小型幼犬主
 | 6 個月 / 7 kg | 78 g `FORMULA` | **141 g `GUIDE`** | 141 g |
 | 8 個月 / 6 kg | 78 g `FORMULA` | 121 g `GUIDE` | 官網表沒有 8 個月：8 與 6、10 個月等距，引擎取較小的 6 個月那列，再依預期體重在 5 kg（100 g）與 7 kg（141 g）之間內插 |
 
-### 還要做：重建 stress 資料庫與備份（約 25 分鐘機器時間，不用改程式）
+### 已完成（2026-12-08）：重建 stress 資料庫與備份
+2026-12-08 已照下列指令做完：`load_clean.py` 載入 `feeding_guide` 1,151 列且沒有「表頭是月齡」警告；stress 重建與合成資料產生共 856 秒；`etl/backup.py dump` 後 manifest 的 `feeding_guide` 為 1,151，兩個備份檔已覆蓋雲端；`db/analysis/results.md` 的 A6 不再列出 MNP（只剩 MNPW，設計如此）。資料包同時改放新的雲端資料夾（連結見 README「3. 取得資料包」）。合成資料的筆數與 12-06 版略有不同（例如 `pet` 50,024 → 50,016、`recommendation_item` 99,835 → 99,853），因為推薦引擎的輸出已隨新資料包改變；以下是當時規劃的步驟與預期，保留作紀錄。
+
 `petfeed_stress`、`db/backup/` 和 `db/analysis/results.md` 目前還是舊資料包的結果（合成推薦是用舊資料包的引擎輸出產生的，MNP 一律走公式）。要與新資料包一致就需要重建；沒有重建也不會出錯，只是 A6 分析與備份 manifest 仍顯示舊的筆數。
 
 ```powershell

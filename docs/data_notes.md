@@ -11,7 +11,7 @@ python etl/seed_demo.py              # 示範帳號、示範寵物與合作收�
 python etl/gen_synthetic.py --profile stress --seed 115   # 選用：大量合成資料（課程用，請用另一個資料庫）
 ```
 
-資料包（`data.zip`，整個 `pipeline/data/`）不在 GitHub 上，取得方式見 README「取得資料包」。重新抓取原始資料用 `pipeline/run_all.py`（需要金鑰，見 `pipeline/README.md`）；政府資料另可由後端的「手動同步」或 `python etl/gov_sync.py` 更新。
+資料包（整個 `pipeline/data/`，放在雲端資料夾）不在 GitHub 上，取得方式見 README「取得資料包」。重新抓取原始資料用 `pipeline/run_all.py`（需要金鑰，見 `pipeline/README.md`）；政府資料另可由後端的「手動同步」或 `python etl/gov_sync.py` 更新。
 
 ## 來源與筆數
 
