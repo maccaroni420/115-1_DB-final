@@ -295,18 +295,18 @@ def shots_json():
 
 def shots_md():
     names = {p["id"]: p["label"] for p in PAGES}
-    L = ["# 截圖檢查清單（WP-S 第 2 部分）", "",
+    L = ["# 截圖檢查清單（WP-S 第 2 部分，2026-12-11 已全部完成）", "",
          "> 由 `report/tools/gen_sitemap.py` 產生，請勿手改；要改請改產生器內的 `SHOTS` 再重新執行。", "",
-         "手動拍攝（約 15 分鐘）：先照 [docs/SITEMAP_SPEC.md](../SITEMAP_SPEC.md) §5 準備好示範資料、啟動後端與前端，"
+         "要重拍時（約 15 分鐘）：先照 [docs/SITEMAP_SPEC.md](../SITEMAP_SPEC.md) §5 準備好示範資料、啟動後端與前端，"
          "帳號與密碼見 README「示範帳號」。", "",
-         "1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 2，淺色主題，語言 `zh-TW`。",
+         "1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 14 張超過 8 MB），淺色主題，語言 `zh-TW`。",
          "2. 照下表登入對應角色、進入該頁並準備好「需要的狀態」；按 DevTools 選單 → *Capture screenshot*。",
-         "3. 存成下表的檔名，放進 `docs/site-map/img/`。不需要重新產生網頁，開啟網頁點節點就會看到。",
+         "3. 存成下表的檔名，放進 `docs/site-map/img/`（直接覆蓋）。整頁較長的圖可用 *Capture full size screenshot*，寬度維持 1440 px。不需要重新產生網頁，開啟網頁點節點就會看到。",
          "4. 畫面不可出現真實個資、API 金鑰、token 或檔案路徑（只能用示範帳號與產生的資料）。", "",
          "| 完成 | # | 檔案（`docs/site-map/img/`） | 節點 | 路由 | 帳號 | 需要的狀態 |",
          "|---|---|---|---|---|---|---|"]
     for i, (nid, f, route, acct, state) in enumerate(SHOTS, 1):
-        L.append(f"| ☐ | {i} | `{f}` | {names[nid]} | `{route}` | {acct or '—'} | {state} |")
+        L.append(f"| ☑ | {i} | `{f}` | {names[nid]} | `{route}` | {acct or '—'} | {state} |")
     L += ["", "圖 2、3、6 會出現 Royal Canin 產品名稱或圖片；網頁頁尾已放官方出處聲明，不需要在圖上另加。", ""]
     return "\n".join(L)
 

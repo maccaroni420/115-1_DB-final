@@ -1,6 +1,6 @@
 # Site map and screenshots — build spec (WP-S)
 
-> **Status (2026-12-10): Part 1 done** (tree, clickable map, tests; see [worklog/WP-S.md](worklog/WP-S.md)); **Part 2 (screenshots) not started.** Priority **P0-optional**; freeze target **2026-12-12**. The frontend is treated as **final**: screenshots are taken once, not kept in sync by a pipeline.
+> **Status (2026-12-11): done.** Part 1 (tree, clickable map, tests) was finished 2026-12-10; Part 2 (the 14 screenshots) was taken by hand on 2026-12-11 and wired in; see [worklog/WP-S.md](worklog/WP-S.md) for what differs from this spec (image width 1440 px instead of 2880, no Playwright script). Priority **P0-optional**; freeze target **2026-12-12**. The frontend is treated as **final**: screenshots are taken once, not kept in sync by a pipeline.
 > The work is split in two parts so that each can be given to the right worker:
 > - **Part 1** needs no running app: a page tree and a clickable map page with placeholders. Any worker with a shell can do it (web Claude is enough).
 > - **Part 2** needs the app running: taking the screenshots and wiring them in. Needs an agent on the team's own computer, or a human following `docs/site-map/SHOTS.md` by hand.
@@ -136,7 +136,7 @@ Nodes without a screenshot show their route and description only.
 3. **Pass B (shot 13 only):** restart the backend with `DATABASE_URL` and `MONGO_DB` pointing to `petfeed_stress`, run `--only admin-stats`, then restart the backend on `petfeed` again. The stress DB must exist (it is built by `etl/gen_synthetic.py --profile stress`, see README).
 
 **Acceptance**
-1. All 14 files exist with the dimensions of the context (2880 × 1800 or the 1.5× equivalent), each page-assert passed, total size ≤ 8 MB.
+1. All 14 files exist, each page-assert passed, total size ≤ 8 MB. *(As built: width 1440 px (DPR 1; 1.5× came to 9.5 MB, over the cap), heights 900–2,047 px, total 5.1 MB.)*
 2. No real personal data in any image (demo accounts and generated data only); no API keys, tokens or file paths visible.
 3. Screenshots 2, 3 and 6 are shown with the attribution footer on the site-map page (it is in the page from Part 1).
 4. Regenerated page: with the images in place, the Part 1 browser tests pass again and every image has `naturalWidth > 0` when its node is clicked.
@@ -149,7 +149,7 @@ Same as the DB viewer: `docs/site-map/` is served by GitHub Pages from `/docs` o
 ## 7. Order and handoff
 
 1. **Part 1** (web Claude) — **done 2026-12-10**: generator, tree, page with placeholders, tests, `shots.json` and `SHOTS.md`. A human reviews the tree and descriptions.
-2. **Part 2** (agent or human): state preparation, screenshots, regenerate the page, `WP-S.md`.
+2. **Part 2** (agent or human) — **done 2026-12-11 by hand**: state preparation, screenshots, `WP-S.md`.
 3. Update `README.md`, `docs/TEAM_GUIDE.md` and `report/報告要求與格式.md` to say the site map is done, and decide with the TA whether the report may then shrink its frontend section (`DB_VIEWER_SPEC.md` §12 lists the questions).
 
 Estimates (working time of the worker, not including review): Part 1 about 30–45 minutes; Part 2 about 45–90 minutes by agent including one or two fix rounds, or about 15 minutes by hand.
