@@ -7,6 +7,7 @@
 import csv
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -39,6 +40,18 @@ class Response:
         return json.loads(self.text)
 
 
+def _ssl_context():
+    """預設的憑證驗證，但關閉 Python 3.13 新增的 X509 嚴格模式。
+
+    政府網站（data.moa.gov.tw）的憑證鏈中有憑證缺少 Subject Key Identifier，嚴格模式會以
+    「Missing Subject Key Identifier」拒絕。這裡只放寬這一項格式檢查：簽章、有效期限、
+    主機名稱與信任根仍照常驗證（不是 verify=False）。
+    """
+    ctx = ssl.create_default_context()
+    ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return ctx
+
+
 def fetch(url, *, min_interval=1.0, timeout=60, retries=3):
     """GET 一個網址；兩次請求間至少間隔 min_interval 秒，失敗時指數退避重試。
 
@@ -54,7 +67,7 @@ def fetch(url, *, min_interval=1.0, timeout=60, retries=3):
         _last_request = time.monotonic()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
                 return Response(resp.read())
         except urllib.error.HTTPError as exc:
             if exc.code in (403, 404):
