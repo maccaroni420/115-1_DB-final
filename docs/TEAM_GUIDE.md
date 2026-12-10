@@ -82,6 +82,7 @@
 |---|---|
 | 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
 | 報告與影片 | 見下方 P3 |
+| 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary，規格見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)；做好後問助教報告可以移除或精簡哪些圖 |
 
 ### P1｜比賽決賽（12/14 之後，見 [SPEC.md §11 WP10](SPEC.md)）
 - 以約 100 組寵物×產品的組合，對照官網餵食查詢的結果（golden test）
@@ -94,6 +95,7 @@
 
 ### P3｜報告與影片
 - 報告要引用的：ER 圖與正規化（`專案.md`＋[SPEC.md §6.3](SPEC.md)）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試與展示（`backend/tests/test_api_workflow.py`、`scripts/concurrency_demo.py`）、效能實驗（`db/perf/results.md`）、分析結果（`db/analysis/results.md`，合成資料只用來示範方法）
+- 檢視器做好後問助教：Data Dictionary 可否改放精簡版、ER 圖可否只放總覽（問法見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) §12）；有結果再決定報告要移除哪些圖
 - 展示影片出現 Royal Canin 產品名稱或圖片時，要附上官方要求的出處聲明（README 與 [SPEC.md §10.3](SPEC.md) 有原文）
 
 ### 已知限制（不用修，但報告要說明）
@@ -198,6 +200,7 @@ final/
 │     └─ pages/              各頁面（public / pets / staff / admin / 總結）
 └─ docs/
    ├─ SPEC.md                施工規格、決策表與取捨清單
+   ├─ DB_VIEWER_SPEC.md      資料庫檢視器（互動式 ER 圖與 Data Dictionary）的施工規格
    ├─ TEAM_GUIDE.md          本文件
    ├─ schema_deviations.md   與 v4 設計文件不同的 schema 實作（報告用）
    ├─ data_notes.md          資料來源、筆數與處理方式（報告用）
