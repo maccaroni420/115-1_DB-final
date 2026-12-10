@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .gl{color:var(--muted);font-size:12px;margin-right:2px}
 
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+main{--panel-w:380px;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 8px var(--panel-w);min-height:0}
 #ui-tree{position:relative;overflow:hidden;min-height:0;cursor:grab;background:var(--bg)}
 #ui-tree.grabbing{cursor:grabbing}
 #ui-svg{display:block;width:100%;height:100%;touch-action:none;user-select:none}
@@ -69,7 +69,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .flowline{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-dasharray:6 4;marker-end:url(#ui-arrow)}
 #ui-arrowhead{fill:var(--accent)}
 
-#ui-panel{overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:16px 18px;min-height:0}
+#ui-split{position:relative;cursor:col-resize;background:var(--line);touch-action:none;user-select:none;transition:background .12s}
+#ui-split::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:36px;margin:-18px 0 0 -1px;border-radius:2px;background:var(--muted);opacity:.7}
+#ui-split:hover,#ui-split.dragging,#ui-split:focus-visible{background:var(--accent)}
+#ui-split:hover::after,#ui-split.dragging::after,#ui-split:focus-visible::after{background:#fff;opacity:1}
+#ui-split:focus-visible{outline:none}
+body.resizing{cursor:col-resize;user-select:none}
+#ui-panel{overflow:auto;background:var(--card);padding:16px 18px;min-height:0}
 #ui-flowbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;padding:8px 10px;
   background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:13px}
 .steps{display:flex;gap:6px}
@@ -99,8 +105,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
   html,body{height:auto}
   body{height:auto;min-height:100vh}
   main{display:block;flex:none}
+  #ui-split{display:none}
   #ui-tree{height:56vh;min-height:300px}
-  #ui-panel{border-left:0;border-top:1px solid var(--line)}
+  #ui-panel{border-top:1px solid var(--line)}
   #ui-head h1{width:100%}
 }
 
@@ -306,6 +313,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
       <button type="button" id="ui-fit" title="符合畫面（0）">符合畫面</button>
     </div>
   </section>
+  <div id="ui-split" role="separator" aria-orientation="vertical" aria-label="調整頁面樹與說明面板的寬度" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0" title="左右拖曳調整寬度（雙擊還原）"></div>
   <aside id="ui-panel" aria-live="polite">
     <div id="ui-flowbar" hidden>
       <span id="ui-flowlabel"></span>
@@ -403,6 +411,56 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
     if (n) select(n.id);
   }, true);
   window.addEventListener("resize", () => { if (view.fitted) fit(); });
+
+  /* ---------------- 中間分隔線：左右拖曳調整面板寬度 ---------------- */
+  const main = document.querySelector("main"), split = $("ui-split");
+  const PANEL_DEFAULT = 380, PANEL_MIN = 280, TREE_MIN = 240, SPLIT_W = 8, KEY = "sitemap.panelW";
+  let panelW = PANEL_DEFAULT;
+  const panelMax = () => Math.max(PANEL_MIN, main.getBoundingClientRect().width - SPLIT_W - TREE_MIN);
+  function setPanelW(w, save) {
+    panelW = Math.round(Math.min(panelMax(), Math.max(PANEL_MIN, w)));
+    main.style.setProperty("--panel-w", panelW + "px");
+    split.setAttribute("aria-valuemin", String(PANEL_MIN));
+    split.setAttribute("aria-valuemax", String(Math.round(panelMax())));
+    split.setAttribute("aria-valuenow", String(panelW));
+    if (view.fitted) fit();
+    if (save) { try { localStorage.setItem(KEY, String(panelW)); } catch (_) { /* 無痕模式等：不記住也沒關係 */ } }
+  }
+  let splitDrag = null;
+  split.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    splitDrag = { x: e.clientX, w: panelW };
+    split.setPointerCapture(e.pointerId);
+    split.classList.add("dragging");
+    document.body.classList.add("resizing");
+    e.preventDefault();
+  });
+  split.addEventListener("pointermove", (e) => {
+    if (splitDrag) setPanelW(splitDrag.w - (e.clientX - splitDrag.x), false); // 往左拖＝面板變寬
+  });
+  const endSplit = () => {
+    if (!splitDrag) return;
+    splitDrag = null;
+    split.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    setPanelW(panelW, true);
+  };
+  split.addEventListener("pointerup", endSplit);
+  split.addEventListener("pointercancel", endSplit);
+  split.addEventListener("dblclick", () => setPanelW(PANEL_DEFAULT, true));
+  split.addEventListener("keydown", (e) => {
+    const big = e.shiftKey ? 80 : 20;
+    let w = null;
+    if (e.key === "ArrowLeft") w = panelW + big;
+    else if (e.key === "ArrowRight") w = panelW - big;
+    else if (e.key === "Home") w = PANEL_DEFAULT;
+    if (w === null) return;
+    e.preventDefault();
+    e.stopPropagation(); // 不要觸發流程的方向鍵換頁
+    setPanelW(w, true);
+  });
+  window.addEventListener("resize", () => setPanelW(panelW, false)); // 視窗縮小時把面板寬度限制在允許範圍內
+  try { const saved = Number(localStorage.getItem(KEY)); if (saved) panelW = saved; } catch (_) { /* 同上 */ }
 
   $("ui-fit").addEventListener("click", fit);
   $("ui-zoomin").addEventListener("click", () => zoomAt(1.25, ...paneCenter()));
@@ -558,7 +616,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
   }
   window.addEventListener("hashchange", readHash);
 
-  window.__sitemap = { state: () => ({ x: view.x, y: view.y, s: view.s, fitted: view.fitted, ...st }), pages: DATA.pages };
+  window.__sitemap = { state: () => ({ x: view.x, y: view.y, s: view.s, fitted: view.fitted, panelW, ...st }), pages: DATA.pages };
+  setPanelW(panelW, false);
   fit();
   readHash();
 })();

@@ -542,6 +542,34 @@ def test_narrow_layout(browser, site_empty):
     pg.context.close()
 
 
+# ---- 中間分隔線：可左右拖曳，調整右側截圖面板寬度
+def test_splitter_resizes_panel(browser, site_empty):
+    pg = open_page(browser, site_empty)
+    width = lambda sel: pg.locator(sel).bounding_box()["width"]  # noqa: E731
+    w0 = width("#ui-panel")
+    assert abs(w0 - 380) < 2
+    sp = pg.locator("#ui-split").bounding_box()
+    x, y = sp["x"] + sp["width"] / 2, sp["y"] + sp["height"] / 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x - 200, y, steps=5)  # 往左拖：面板變寬
+    pg.mouse.up()
+    assert abs(width("#ui-panel") - (w0 + 200)) < 3
+    assert pg.evaluate("__sitemap.state().fitted")  # 樹仍維持「符合畫面」
+    pg.locator("#ui-split").focus()
+    pg.keyboard.press("ArrowRight")  # 往右：面板變窄 20px；且不能觸發流程換頁
+    assert abs(width("#ui-panel") - (w0 + 180)) < 3
+    pg.locator("#ui-split").dblclick()  # 雙擊還原
+    assert abs(width("#ui-panel") - 380) < 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(5, y, steps=5)  # 拖過頭：左邊的樹至少保留 240px
+    pg.mouse.up()
+    assert width("#ui-tree") >= 239
+    assert non_image_errors(pg) == []
+    pg.context.close()
+
+
 # ---- 6. 給人工檢查的截圖
 def test_save_review_screenshots(browser, site_empty):
     OUT.mkdir(parents=True, exist_ok=True)

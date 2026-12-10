@@ -72,6 +72,56 @@
   }, true);
   window.addEventListener("resize", () => { if (view.fitted) fit(); });
 
+  /* ---------------- 中間分隔線：左右拖曳調整面板寬度 ---------------- */
+  const main = document.querySelector("main"), split = $("ui-split");
+  const PANEL_DEFAULT = 380, PANEL_MIN = 280, TREE_MIN = 240, SPLIT_W = 8, KEY = "sitemap.panelW";
+  let panelW = PANEL_DEFAULT;
+  const panelMax = () => Math.max(PANEL_MIN, main.getBoundingClientRect().width - SPLIT_W - TREE_MIN);
+  function setPanelW(w, save) {
+    panelW = Math.round(Math.min(panelMax(), Math.max(PANEL_MIN, w)));
+    main.style.setProperty("--panel-w", panelW + "px");
+    split.setAttribute("aria-valuemin", String(PANEL_MIN));
+    split.setAttribute("aria-valuemax", String(Math.round(panelMax())));
+    split.setAttribute("aria-valuenow", String(panelW));
+    if (view.fitted) fit();
+    if (save) { try { localStorage.setItem(KEY, String(panelW)); } catch (_) { /* 無痕模式等：不記住也沒關係 */ } }
+  }
+  let splitDrag = null;
+  split.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    splitDrag = { x: e.clientX, w: panelW };
+    split.setPointerCapture(e.pointerId);
+    split.classList.add("dragging");
+    document.body.classList.add("resizing");
+    e.preventDefault();
+  });
+  split.addEventListener("pointermove", (e) => {
+    if (splitDrag) setPanelW(splitDrag.w - (e.clientX - splitDrag.x), false); // 往左拖＝面板變寬
+  });
+  const endSplit = () => {
+    if (!splitDrag) return;
+    splitDrag = null;
+    split.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    setPanelW(panelW, true);
+  };
+  split.addEventListener("pointerup", endSplit);
+  split.addEventListener("pointercancel", endSplit);
+  split.addEventListener("dblclick", () => setPanelW(PANEL_DEFAULT, true));
+  split.addEventListener("keydown", (e) => {
+    const big = e.shiftKey ? 80 : 20;
+    let w = null;
+    if (e.key === "ArrowLeft") w = panelW + big;
+    else if (e.key === "ArrowRight") w = panelW - big;
+    else if (e.key === "Home") w = PANEL_DEFAULT;
+    if (w === null) return;
+    e.preventDefault();
+    e.stopPropagation(); // 不要觸發流程的方向鍵換頁
+    setPanelW(w, true);
+  });
+  window.addEventListener("resize", () => setPanelW(panelW, false)); // 視窗縮小時把面板寬度限制在允許範圍內
+  try { const saved = Number(localStorage.getItem(KEY)); if (saved) panelW = saved; } catch (_) { /* 同上 */ }
+
   $("ui-fit").addEventListener("click", fit);
   $("ui-zoomin").addEventListener("click", () => zoomAt(1.25, ...paneCenter()));
   $("ui-zoomout").addEventListener("click", () => zoomAt(0.8, ...paneCenter()));
@@ -226,7 +276,8 @@
   }
   window.addEventListener("hashchange", readHash);
 
-  window.__sitemap = { state: () => ({ x: view.x, y: view.y, s: view.s, fitted: view.fitted, ...st }), pages: DATA.pages };
+  window.__sitemap = { state: () => ({ x: view.x, y: view.y, s: view.s, fitted: view.fitted, panelW, ...st }), pages: DATA.pages };
+  setPanelW(panelW, false);
   fit();
   readHash();
 })();

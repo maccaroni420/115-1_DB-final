@@ -30,7 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 .group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .gl{color:var(--muted);font-size:12px;margin-right:2px}
 
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+main{--panel-w:380px;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 8px var(--panel-w);min-height:0}
 #ui-tree{position:relative;overflow:hidden;min-height:0;cursor:grab;background:var(--bg)}
 #ui-tree.grabbing{cursor:grabbing}
 #ui-svg{display:block;width:100%;height:100%;touch-action:none;user-select:none}
@@ -62,7 +62,13 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .flowline{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-dasharray:6 4;marker-end:url(#ui-arrow)}
 #ui-arrowhead{fill:var(--accent)}
 
-#ui-panel{overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:16px 18px;min-height:0}
+#ui-split{position:relative;cursor:col-resize;background:var(--line);touch-action:none;user-select:none;transition:background .12s}
+#ui-split::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:36px;margin:-18px 0 0 -1px;border-radius:2px;background:var(--muted);opacity:.7}
+#ui-split:hover,#ui-split.dragging,#ui-split:focus-visible{background:var(--accent)}
+#ui-split:hover::after,#ui-split.dragging::after,#ui-split:focus-visible::after{background:#fff;opacity:1}
+#ui-split:focus-visible{outline:none}
+body.resizing{cursor:col-resize;user-select:none}
+#ui-panel{overflow:auto;background:var(--card);padding:16px 18px;min-height:0}
 #ui-flowbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;padding:8px 10px;
   background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:13px}
 .steps{display:flex;gap:6px}
@@ -92,7 +98,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
   html,body{height:auto}
   body{height:auto;min-height:100vh}
   main{display:block;flex:none}
+  #ui-split{display:none}
   #ui-tree{height:56vh;min-height:300px}
-  #ui-panel{border-left:0;border-top:1px solid var(--line)}
+  #ui-panel{border-top:1px solid var(--line)}
   #ui-head h1{width:100%}
 }
