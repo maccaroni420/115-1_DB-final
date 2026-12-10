@@ -6,6 +6,7 @@ OUT=../report_LaTex
 python3 gen_datadict.py        # db/ddl → sections/datadict.tex（HackMD 格式：每表一張欄位表＋referential triggers）
 python3 gen_schema_tikz.py     # db/ddl → figures/schema_1..4.pdf（TikZ，需要 tectonic）
 python3 gen_er.py              # → figures/er_1..5.pdf（Chen notation，neato 搜尋交叉最少的 seed）
+python3 gen_viewer.py          # db/ddl → ../../docs/db-viewer/index.html（互動式 ER 圖＋資料字典，有 Graphviz neato）
 dot -Tpdf architecture.dot -o "$OUT/figures/architecture.pdf"
 cd "$OUT"
 if command -v tectonic >/dev/null; then tectonic main.tex; else xelatex main.tex && xelatex main.tex; fi

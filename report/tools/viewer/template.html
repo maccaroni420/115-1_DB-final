@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>糧伴 資料庫檢視器</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body data-mode="split">
+<header id="bar">
+  <strong class="brand">糧伴 DB</strong>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-mode="er">ER 圖</button>
+    <button role="tab" data-mode="dict">資料字典</button>
+    <button role="tab" data-mode="split">並排</button>
+  </nav>
+  <input id="search" type="search" placeholder="搜尋表、欄位或關係（Enter 定位）" autocomplete="off" aria-label="搜尋">
+  <button id="fit" type="button">符合畫面</button>
+  <span id="hint">拖曳平移・滾輪縮放・+ − 0 鍵・點擊釘選</span>
+</header>
+<main id="panes">
+  <section class="pane" id="pane-er" aria-label="ER 圖"><div class="stage" id="stage-er"></div></section>
+  <div id="divider" role="separator" aria-orientation="vertical" aria-label="拖曳調整左右大小（雙擊還原）" tabindex="0"></div>
+  <section class="pane" id="pane-dict" aria-label="資料字典"><div class="stage" id="stage-dict"></div></section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

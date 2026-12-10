@@ -1,6 +1,6 @@
 # DB Viewer — build spec (WP-V)
 
-> **Status (2026-12-10): not started.** Written for a coding agent; everything needed is in this file and the files it names. Priority: **P0-optional** — it does not block submission, but if the TA agrees that the viewer replaces some report figures (§12), it frees report pages. Freeze target: **2026-12-12**.
+> **Status (2026-12-10): built — see [worklog/WP-V.md](worklog/WP-V.md); pending human review (§11) and the TA question (§12).** Original note:  Written for a coding agent; everything needed is in this file and the files it names. Priority: **P0-optional** — it does not block submission, but if the TA agrees that the viewer replaces some report figures (§12), it frees report pages. Freeze target: **2026-12-12**.
 > Language: this spec is English like `SPEC.md`; UI strings are Traditional Chinese (Taiwan); identifiers and code comments follow `AGENTS.md`.
 
 ## 1. Purpose

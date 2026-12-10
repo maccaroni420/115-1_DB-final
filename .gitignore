@@ -36,3 +36,5 @@ Thumbs.db
 
 # 報告圖表的中間檔
 report/tools/build/
+
+report/tools/out/

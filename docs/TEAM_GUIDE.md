@@ -82,7 +82,7 @@
 |---|---|
 | 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
 | 報告與影片 | 見下方 P3 |
-| 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary，規格見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)；做好後問助教報告可以移除或精簡哪些圖 |
+| 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary（已完成：`docs/db-viewer/index.html`，由 `report/tools/gen_viewer.py` 產生，見 [worklog/WP-V.md](worklog/WP-V.md)；規格 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)）；待人工看過版面後問助教報告可以移除或精簡哪些圖 |
 
 ### P1｜比賽決賽（12/14 之後，見 [SPEC.md §11 WP10](SPEC.md)）
 - 以約 100 組寵物×產品的組合，對照官網餵食查詢的結果（golden test）
