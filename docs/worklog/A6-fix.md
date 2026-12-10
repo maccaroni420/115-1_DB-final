@@ -118,3 +118,10 @@ $env:MONGO_DB = "petfeed_stress"
 - `db/analysis/results.md` 的 **A6**（「最常只能用公式估算份量的產品」）：MNP 不應再是 100% 公式；MNPW（只有乾濕混餵表，v1 不使用）仍然只能用公式，這是設計。其他分析（A1–A5、M1–M3）的數字會因合成推薦略有不同而小幅變動。
 - `db/backup/petfeed_stress_manifest.json`：`feeding_guide` 1117 → 1151，兩個備份檔的雜湊與大小。
 - 報告若引用 A6，請改用新的結果；WP7、WP9 的 worklog 是當時的紀錄，不需要改。
+
+## 補充（2026-12-10）：重新產生備份檔
+- 雲端資料夾還沒有 12-08 版的備份檔，所以用同樣的指令（`--seed 115 --anchor 2026-12-05`）在本機重建 `petfeed_stress`，約 14 分鐘，再重新備份，並覆蓋 manifest。
+- 與 12-08 的 manifest 相比，30 張表只有 `recommendation_item` 不同（99,853 → 99,876，多 23 筆），MongoDB 事件同為 320,000。原因是 `etl/seed_demo.py` 依執行當天的日期產生示範資料，`--anchor` 只固定合成資料的日期。A2–A6 分析結果因此有個位數的差異。
+- 同時用新資料包與新 schema 重建 demo 資料庫（`petfeed`）：`feeding_guide` 1,151 列，`body_condition` 為 IDEAL／OVER／NA。
+- 完整 `pytest backend/tests`：**448 個全部通過**（新資料包）。
+- 兩個新的備份檔需要上傳到 README「備份與還原」的雲端資料夾，覆蓋同名檔案；manifest 的雜湊對應這次的檔案。

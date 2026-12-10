@@ -1,15 +1,15 @@
 {
   "database": "petfeed_stress",
-  "created_at": "2026-12-08T16:24:00+08:00",
+  "created_at": "2026-12-10T23:55:02+08:00",
   "postgres_version": "16.16 (Debian 16.16-1.pgdg13+1)",
   "files": {
     "petfeed_stress.dump": {
-      "bytes": 27986904,
-      "sha256": "41f340ec06fd38fc465241e1865642c5f44f48438b0d074a087d901d7760b8f8"
+      "bytes": 27985085,
+      "sha256": "b06a218e51437d96af4b1652be4dcd78ccf2558a763647d41f45f36e3bd3a6f1"
     },
     "petfeed_stress_events.archive.gz": {
-      "bytes": 13954270,
-      "sha256": "a415fc342f646505448f76d83ad5abb32f14ff5ebbba01abea61cfe132853498"
+      "bytes": 13953535,
+      "sha256": "c256b75b8e5370843cf6ac69c199400c2b36ea5f9dcf064143a1056a13deed29"
     }
   },
   "table_counts": {
@@ -38,7 +38,7 @@
     "product_size": 95,
     "recommendation": 46697,
     "recommendation_condition": 34290,
-    "recommendation_item": 99853,
+    "recommendation_item": 99876,
     "shelter": 33,
     "shelter_animal": 8726,
     "shelter_application": 34,
