@@ -2,7 +2,7 @@
 
 讀 db/ddl（ddl.py）、Chen 模型（gen_er.py）與欄位說明（gen_datadict.py），
 用 Graphviz neato 在建置時算好 ER 圖座標，輸出單一自足的 docs/db-viewer/index.html（無 CDN、無網路）。
-用法：python report/tools/gen_viewer.py [--layout combined|panels] [--out PATH] [--tries N]
+用法：python report/tools/gen_viewer.py [--default-layout combined|panels] [--out PATH] [--tries N]
 同樣的輸入產生位元組完全相同的 HTML（固定 seed、排序鍵、無時間戳；內嵌 DDL 雜湊）。
 """
 import argparse
@@ -22,6 +22,7 @@ import gen_er as er  # noqa: E402
 from ddl import ROOT, parse  # noqa: E402
 
 DEFAULT_OUT = ROOT / "docs/db-viewer/index.html"
+DEFAULT_LAYOUT = "combined"
 ASSETS = HERE / "viewer"
 DDL_FILES = ["01_tables.sql", "02_constraints.sql", "03_triggers.sql", "04_indexes.sql"]
 
@@ -535,22 +536,24 @@ def layout_stats(layout):
 # --------------------------------------------------------------------------------------
 # 5. HTML
 # --------------------------------------------------------------------------------------
-def render_html(model, layout):
-    for k, v in layout["nodes"].items():
-        v.pop("dot", None)
-        v["id"] = k
-    # 只把前端需要的欄位送進頁面
+def _page_layout(layout):
+    """只把前端需要的欄位送進頁面。"""
     nodes = []
     for k in sorted(layout["nodes"]):
-        v = layout["nodes"][k]
+        v = dict(layout["nodes"][k], id=k)
         nodes.append({kk: v[kk] for kk in ("id", "ref", "kind", "label", "x", "y", "w", "h") if kk in v}
                      | {kk: v[kk] for kk in ("sub", "weak", "ext", "ident", "panel") if v.get(kk)})
-    lay = dict(mode=layout["mode"], nodes=nodes, edges=layout["edges"], bbox=layout["bbox"],
-               titles=layout.get("titles", []))
-    attrs = [{k: v for k, v in a.items() if k not in ("dot", "label") or k == "label"} for a in model["attributes"]]
-    data = dict(meta=model["meta"] | dict(layout=layout["mode"]), entities=model["entities"], attributes=attrs,
+    return dict(mode=layout["mode"], nodes=nodes, edges=layout["edges"], bbox=layout["bbox"],
+                titles=layout.get("titles", []))
+
+
+def render_html(model, layouts, default=DEFAULT_LAYOUT):
+    """layouts：{'combined': ..., 'panels': ...}，兩種版面都內嵌，頁面上可切換。"""
+    attrs = [{k: v for k, v in a.items() if k != "dot"} for a in model["attributes"]]
+    data = dict(meta=model["meta"] | dict(default_layout=default), entities=model["entities"], attributes=attrs,
                 relations=[{k: v for k, v in r.items() if k != "dot"} for r in model["relations"]],
-                dictionary=model["dictionary"], modules=model["modules"], layout=lay)
+                dictionary=model["dictionary"], modules=model["modules"],
+                layouts={m: _page_layout(l) for m, l in layouts.items()})
     blob = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).replace("</", "<\\/")
     tpl = (ASSETS / "template.html").read_text(encoding="utf-8")
     css = (ASSETS / "viewer.css").read_text(encoding="utf-8")
@@ -559,24 +562,28 @@ def render_html(model, layout):
     return html.replace("\r\n", "\n")
 
 
-def build(layout_mode="combined", tries=None, work=None):
+def build(tries=None, work=None, default=DEFAULT_LAYOUT):
+    """兩種版面都建置並檢查；tries = {'combined': n, 'panels': n} 或單一整數。回傳 (model, layouts, stats, html)。"""
     work = work or (ROOT / "report/tools/build/viewer")
     model = build_model()
-    tries = tries or (12 if layout_mode == "combined" else 60)
-    layout = (layout_combined if layout_mode == "combined" else layout_panels)(model, tries, work)
-    stats = layout_stats(layout)
-    if stats["overlaps"] or stats["outside_bbox"]:
-        sys.exit(f"版面有 {stats['overlaps']} 個重疊、{stats['outside_bbox']} 個超出邊界：{stats}")
-    return model, layout, stats, render_html(model, layout)
+    layouts, stats = {}, {}
+    for mode, fn, n in (("combined", layout_combined, 12), ("panels", layout_panels, 60)):
+        t = tries.get(mode, n) if isinstance(tries, dict) else (tries or n)
+        layouts[mode] = fn(model, t, work)
+        stats[mode] = layout_stats(layouts[mode])
+        if stats[mode]["overlaps"] or stats[mode]["outside_bbox"]:
+            sys.exit(f"{mode} 版面有重疊或超出邊界：{stats[mode]}")
+    return model, layouts, stats, render_html(model, layouts, default)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--layout", choices=["combined", "panels"], default="combined")
+    ap.add_argument("--default-layout", choices=["combined", "panels"], default=DEFAULT_LAYOUT,
+                    help="頁面開啟時的 ER 版面（頁面上仍可切換；兩種版面都內嵌）")
     ap.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT)
-    ap.add_argument("--tries", type=int, default=None, help="seed 搜尋次數（預設 combined 12、panels 60）")
+    ap.add_argument("--tries", type=int, default=None, help="seed 搜尋次數（預設 combined 12、panels 60；同時套用到兩種版面）")
     args = ap.parse_args()
-    _model, _layout, stats, html = build(args.layout, args.tries)
+    _model, _layouts, stats, html = build(args.tries, default=args.default_layout)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(html.encode("utf-8"))
     print("wrote", args.out, f"({len(html.encode('utf-8')) / 1024:.0f} KB)", json.dumps(stats, ensure_ascii=False))

@@ -1,3 +1,6 @@
+> 🔎 **互動式資料庫檢視器（ER 圖＋Data Dictionary，可縮放、互相連動）：<https://maccaroni420.github.io/115-1_DB-final/db-viewer/>**
+>  原始檔 [docs/db-viewer/index.html](docs/db-viewer/index.html)（單一檔案，也可直接用瀏覽器開啟）。網站由 GitHub Pages 提供：repo 改為公開後，到 Settings → Pages → Build and deployment，Source 選 *Deploy from a branch*，Branch 選 `main`、資料夾 `/docs`，儲存後約一分鐘生效。
+
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
 > 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（448 項）。
 >

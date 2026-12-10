@@ -24,14 +24,15 @@ WORK = ROOT / "report/tools/build/viewer_test"
 
 @pytest.fixture(scope="session")
 def built():
-    """{'combined': (model, layout, stats, html), 'panels': ...}"""
-    return {m: gv.build(m, tries=None, work=WORK) for m in ("combined", "panels")}
+    """{'combined': (model, layout, stats, html), 'panels': ...}（一次建置，兩種版面都在同一個 HTML）"""
+    model, layouts, stats, html = gv.build(work=WORK)
+    return {m: (model, layouts[m], stats[m], html) for m in layouts}
 
 
 # ---------------------------------------------------------------- 1. 決定性
 def test_deterministic():
-    a = gv.build("combined", tries=3, work=WORK)[3]
-    b = gv.build("combined", tries=3, work=WORK)[3]
+    a = gv.build(tries=3, work=WORK)[3]
+    b = gv.build(tries=3, work=WORK)[3]
     assert a.encode() == b.encode()
     assert "ddl_sha256" in a
 
@@ -121,22 +122,19 @@ def browser():
 @pytest.fixture(scope="session")
 def pages(built, tmp_path_factory):
     d = tmp_path_factory.mktemp("viewer")
-    paths = {}
-    for m, (_, _, _, html) in built.items():
-        p = d / f"{m}.html"
-        p.write_bytes(html.encode("utf-8"))
-        paths[m] = p
-    return paths
+    p = d / "viewer.html"
+    p.write_bytes(built["combined"][3].encode("utf-8"))
+    return {"combined": p, "panels": p}  # 同一個檔案；以 #layout= 選版面
 
 
-def open_page(browser, path, hash_="#mode=split", size=(1600, 900)):
+def open_page(browser, path, hash_="#mode=split", size=(1600, 900), layout=None):
     ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1)
     pg = ctx.new_page()
     pg.errors, pg.requests = [], []
     pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.on("request", lambda r: pg.requests.append(r.url))
-    pg.goto(path.as_uri() + hash_)
+    pg.goto(path.as_uri() + hash_ + (f"&layout={layout}" if layout else ""))
     pg.wait_for_function("window.__viewer && Object.values(__viewer.views).some(v => v.ready)")
     return pg
 
@@ -144,7 +142,7 @@ def open_page(browser, path, hash_="#mode=split", size=(1600, 900)):
 # ---- 6
 @pytest.mark.parametrize("mode", ["combined", "panels"])
 def test_loads_clean_no_network(browser, pages, mode):
-    pg = open_page(browser, pages[mode])
+    pg = open_page(browser, pages[mode], layout=mode)
     assert pg.errors == []
     assert [u for u in pg.requests if not u.startswith(("file:", "data:"))] == []
     assert len(pg.requests) == 1  # 只有頁面本身
@@ -381,11 +379,11 @@ def test_hover_oracle_dictionary_to_er(browser, pages):
 def test_real_mouse_hover(browser, pages):
     """真的把滑鼠移到圖形上（非 dispatch）。"""
     pg = open_page(browser, pages["combined"], "#mode=split")
-    pg.evaluate("__viewer.views.er.centerOn(__viewer.model.layout.nodes.find(n => n.ref === 'e:pet').x, __viewer.model.layout.nodes.find(n => n.ref === 'e:pet').y, 1.5)")
+    pg.evaluate("__viewer.views.er.centerOn(__viewer.layout.nodes.find(n => n.ref === 'e:pet').x, __viewer.layout.nodes.find(n => n.ref === 'e:pet').y, 1.5)")
     pg.mouse.move(2, 2)
     box = pg.locator("#pane-er").bounding_box()
     sx, sy = pg.evaluate("[innerWidth, innerHeight]")
-    n = pg.evaluate("__viewer.model.layout.nodes.find(n => n.ref === 'e:pet')")
+    n = pg.evaluate("__viewer.layout.nodes.find(n => n.ref === 'e:pet')")
     s = pg.evaluate("__viewer.state().er")
     pg.mouse.move(box["x"] + s["x"] + n["x"] * s["s"], box["y"] + s["y"] + n["y"] * s["s"])
     assert pg.evaluate("__viewer.highlighted().cards") == ["pet"]
@@ -406,7 +404,7 @@ def test_click_pins_and_pans_other_canvas_hover_does_not(browser, pages):
     assert st["er"] == before["er"] and st["dict"] == before["dict"]
     # 在 ER 點實體 → 字典移動並釘選
     pg.evaluate("__viewer.views.er.fit()")
-    n = pg.evaluate("__viewer.model.layout.nodes.find(n => n.ref === 'e:pet')")
+    n = pg.evaluate("__viewer.layout.nodes.find(n => n.ref === 'e:pet')")
     s = pg.evaluate("__viewer.state().er")
     d0 = pg.evaluate("__viewer.state().dict")
     pg.mouse.click(box["x"] + s["x"] + n["x"] * s["s"], box["y"] + s["y"] + n["y"] * s["s"])
@@ -460,9 +458,9 @@ def test_screenshots(browser, pages):
     OUT.mkdir(exist_ok=True)
     for mode in ("combined", "panels"):
         sfx = "" if mode == "combined" else "_panels"
-        pg = open_page(browser, pages[mode], "#mode=er", size=(1800, 1100))
+        pg = open_page(browser, pages[mode], "#mode=er", size=(1800, 1100), layout=mode)
         pg.screenshot(path=str(OUT / f"er_full{sfx}.png"))
-        n = pg.evaluate("__viewer.model.layout.nodes.find(n => n.ref === 'e:pet' && !n.ext)")
+        n = pg.evaluate("__viewer.layout.nodes.find(n => n.ref === 'e:pet' && !n.ext)")
         pg.evaluate("(n) => __viewer.views.er.centerOn(n.x, n.y, 3)", n)
         pg.screenshot(path=str(OUT / f"er_pet_300{sfx}.png"))
         pg.context.close()
@@ -499,4 +497,25 @@ def test_divider_drag(browser, pages):
     assert pg.locator("#pane-er").bounding_box()["width"] >= 0.14 * 1600  # 下限 15%
     pg.click("#tabs [data-mode=er]")
     assert abs(pg.locator("#pane-er").bounding_box()["width"] - 1600) < 3 and not pg.locator("#divider").is_visible()
+    pg.context.close()
+
+
+# ---- 版面切換（合併圖／分組圖）
+def test_layout_switch(browser, pages):
+    pg = open_page(browser, pages["combined"], "#mode=split&focus=pet")
+    n = lambda: pg.evaluate("__viewer.layout.nodes.length")  # noqa: E731
+    assert n() == 244 and pg.evaluate("__viewer.layout.mode") == "combined"
+    pg.click("#layouts [data-layout=panels]")
+    assert n() == 257 and pg.evaluate("__viewer.layout.mode") == "panels"
+    assert "layout=panels" in pg.evaluate("location.hash")
+    # 切換後釘選保留，分組圖中的虛線複本一起亮
+    h = pg.evaluate("__viewer.highlighted()")
+    assert "pet" in h["cards"] and pg.evaluate("document.querySelectorAll('.node.hl[data-ref=\"e:pet\"]').length") >= 2
+    pg.click("#layouts [data-layout=combined]")
+    assert n() == 244 and pg.errors == []
+    pg.click("#tabs [data-mode=dict]")
+    assert not pg.locator("#layouts").is_visible()
+    pg.context.close()
+    pg = open_page(browser, pages["panels"], "#mode=er", layout="panels")
+    assert pg.evaluate("__viewer.layout.mode") == "panels"
     pg.context.close()

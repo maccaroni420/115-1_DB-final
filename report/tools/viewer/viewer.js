@@ -160,15 +160,8 @@ class View {
 }
 
 // ------------------------------------------------------------------ ER 畫布
-const L = D.layout;
 const erStage = $("#stage-er"), dictStage = $("#stage-dict");
-const svg = el("svg", { width: L.bbox.w, height: L.bbox.h, viewBox: `0 0 ${L.bbox.w} ${L.bbox.h}` }, erStage);
-erStage.style.width = L.bbox.w + "px"; erStage.style.height = L.bbox.h + "px";
-const nodeById = new Map(L.nodes.map(n => [n.id, n]));
-const erEls = new Map();      // 模型 id → [g]
-const edgeEls = [];
-const gEdges = el("g", {}, svg), gNodes = el("g", {}, svg);
-(L.titles || []).forEach(t => { const x = el("text", { x: t.x, y: t.y + 8, class: "title" }, svg); x.textContent = t.text; });
+let layoutName = D.meta.default_layout, L, svg, nodeById, erEls, edgeEls;
 
 function textFit(g, n, size, cw, extra) {
   const t = el("text", { x: n.x, y: n.y + (extra || 0), "text-anchor": "middle", "dominant-baseline": "central" }, g);
@@ -177,45 +170,55 @@ function textFit(g, n, size, cw, extra) {
   t.setAttribute("lengthAdjust", "spacingAndGlyphs");
   return t;
 }
-L.nodes.forEach(n => {
-  const cls = ["node", n.kind];
-  if (n.ext) cls.push("ext");
-  if (n.sub === "derived") cls.push("derived");
-  const g = el("g", { class: cls.join(" "), "data-ref": n.ref, "data-id": n.id }, gNodes);
-  const x0 = n.x - n.w / 2, y0 = n.y - n.h / 2;
-  if (n.kind === "entity") {
-    el("rect", { x: x0, y: y0, width: n.w, height: n.h }, g);
-    if (n.weak) el("rect", { class: "inner", x: x0 + 4, y: y0 + 4, width: n.w - 8, height: n.h - 8 }, g);
-    textFit(g, n, 13, 7.9);
-  } else if (n.kind === "rel") {
-    const pts = (k) => `${n.x},${n.y - n.h / 2 * k} ${n.x + n.w / 2 * k},${n.y} ${n.x},${n.y + n.h / 2 * k} ${n.x - n.w / 2 * k},${n.y}`;
-    el("polygon", { points: pts(1) }, g);
-    if (n.ident) el("polygon", { class: "inner", points: pts(0.84) }, g);
-    textFit(g, n, 11, 6.8);
-  } else {
-    el("ellipse", { cx: n.x, cy: n.y, rx: n.w / 2, ry: n.h / 2 }, g);
-    if (n.sub === "multivalued") el("ellipse", { class: "inner", cx: n.x, cy: n.y, rx: n.w / 2 - 3.5, ry: n.h / 2 - 3.5 }, g);
-    const t = textFit(g, n, 12, 7.2);
-    if (n.sub === "key" || n.sub === "partial_key") {
-      const w = Math.min(n.label.length * 7.2, n.w * 0.9);
-      el("line", { class: "ul" + (n.sub === "partial_key" ? " dash" : ""), x1: n.x - w / 2, x2: n.x + w / 2, y1: n.y + 7.5, y2: n.y + 7.5 }, g);
+function buildEr(name) {
+  layoutName = name; L = D.layouts[name];
+  erStage.textContent = "";
+  svg = el("svg", { width: L.bbox.w, height: L.bbox.h, viewBox: `0 0 ${L.bbox.w} ${L.bbox.h}` }, erStage);
+  erStage.style.width = L.bbox.w + "px"; erStage.style.height = L.bbox.h + "px";
+  nodeById = new Map(L.nodes.map(n => [n.id, n]));
+  erEls = new Map(); edgeEls = [];
+  const gEdges = el("g", {}, svg), gNodes = el("g", {}, svg);
+  (L.titles || []).forEach(t => { const x = el("text", { x: t.x, y: t.y + 8, class: "title" }, svg); x.textContent = t.text; });
+  L.nodes.forEach(n => {
+    const cls = ["node", n.kind];
+    if (n.ext) cls.push("ext");
+    if (n.sub === "derived") cls.push("derived");
+    const g = el("g", { class: cls.join(" "), "data-ref": n.ref, "data-id": n.id }, gNodes);
+    const x0 = n.x - n.w / 2, y0 = n.y - n.h / 2;
+    if (n.kind === "entity") {
+      el("rect", { x: x0, y: y0, width: n.w, height: n.h }, g);
+      if (n.weak) el("rect", { class: "inner", x: x0 + 4, y: y0 + 4, width: n.w - 8, height: n.h - 8 }, g);
+      textFit(g, n, 13, 7.9);
+    } else if (n.kind === "rel") {
+      const pts = (k) => `${n.x},${n.y - n.h / 2 * k} ${n.x + n.w / 2 * k},${n.y} ${n.x},${n.y + n.h / 2 * k} ${n.x - n.w / 2 * k},${n.y}`;
+      el("polygon", { points: pts(1) }, g);
+      if (n.ident) el("polygon", { class: "inner", points: pts(0.84) }, g);
+      textFit(g, n, 11, 6.8);
+    } else {
+      el("ellipse", { cx: n.x, cy: n.y, rx: n.w / 2, ry: n.h / 2 }, g);
+      if (n.sub === "multivalued") el("ellipse", { class: "inner", cx: n.x, cy: n.y, rx: n.w / 2 - 3.5, ry: n.h / 2 - 3.5 }, g);
+      const t = textFit(g, n, 12, 7.2);
+      if (n.sub === "key" || n.sub === "partial_key") {
+        const w = Math.min(n.label.length * 7.2, n.w * 0.9);
+        el("line", { class: "ul" + (n.sub === "partial_key" ? " dash" : ""), x1: n.x - w / 2, x2: n.x + w / 2, y1: n.y + 7.5, y2: n.y + 7.5 }, g);
+      }
     }
-  }
-  (erEls.get(n.ref) || erEls.set(n.ref, []).get(n.ref)).push(g);
-});
-L.edges.forEach((e, i) => {
-  const a = nodeById.get(e.a), b = nodeById.get(e.b);
-  const g = el("g", { class: "edge", "data-a": a.ref, "data-b": b.ref, "data-i": i }, gEdges);
-  let d = `M${a.x},${a.y} L${b.x},${b.y}`;
-  if (e.bend) {
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, dl = Math.hypot(dx, dy) || 1;
-    d = `M${a.x},${a.y} Q${mx - dy / dl * e.bend * 2},${my + dx / dl * e.bend * 2} ${b.x},${b.y}`;
-  }
-  if (e.total) { el("path", { class: "tot-o", d }, g); el("path", { class: "tot-i", d }, g); } else el("path", { d }, g);
-  el("path", { class: "hit", d }, g);
-  if (e.card) { const t = el("text", { x: e.lx, y: e.ly }, g); t.textContent = e.card; }
-  edgeEls.push(g);
-});
+    (erEls.get(n.ref) || erEls.set(n.ref, []).get(n.ref)).push(g);
+  });
+  L.edges.forEach((e, i) => {
+    const a = nodeById.get(e.a), b = nodeById.get(e.b);
+    const g = el("g", { class: "edge", "data-a": a.ref, "data-b": b.ref, "data-i": i }, gEdges);
+    let d = `M${a.x},${a.y} L${b.x},${b.y}`;
+    if (e.bend) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, dl = Math.hypot(dx, dy) || 1;
+      d = `M${a.x},${a.y} Q${mx - dy / dl * e.bend * 2},${my + dx / dl * e.bend * 2} ${b.x},${b.y}`;
+    }
+    if (e.total) { el("path", { class: "tot-o", d }, g); el("path", { class: "tot-i", d }, g); } else el("path", { d }, g);
+    el("path", { class: "hit", d }, g);
+    if (e.card) { const t = el("text", { x: e.lx, y: e.ly }, g); t.textContent = e.card; }
+    edgeEls.push(g);
+  });
+}
 
 // ------------------------------------------------------------------ 字典畫布
 const rowEls = new Map(), cardEls = new Map();
@@ -270,7 +273,7 @@ function render() {
   lit.nodes.forEach(e => e.classList.remove("hl")); lit.edges.forEach(e => e.classList.remove("hl"));
   document.querySelectorAll(".node.pin").forEach(e => e.classList.remove("pin"));
   lit = { rows: [], cards: [], nodes: [], edges: [] };
-  svg.classList.toggle("dimming", !!H);
+  if (svg) svg.classList.toggle("dimming", !!H);
   if (!H) return;
   H.er.forEach(id => (erEls.get(id) || []).forEach(g => { g.classList.add("hl"); lit.nodes.push(g); }));
   edgeEls.forEach(g => { if (H.er.has(g.dataset.a) && H.er.has(g.dataset.b)) { g.classList.add("hl"); lit.edges.push(g); } });
@@ -283,11 +286,11 @@ function setHover(H) { if (hoverLock && H) return; hovered = H; render(); }
 
 // ------------------------------------------------------------------ 事件
 const views = { er: new View($("#pane-er"), erStage, "er"), dict: new View($("#pane-dict"), dictStage, "dict") };
-svg.addEventListener("mouseover", e => {
+erStage.addEventListener("mouseover", e => {
   const n = e.target.closest("[data-ref]"), ed = e.target.closest(".edge");
   if (n) setHover(hoverShape(n.dataset.ref)); else if (ed) setHover(edgeShape(ed.dataset.a, ed.dataset.b)); else setHover(null);
 });
-svg.addEventListener("mouseleave", () => setHover(null));
+erStage.addEventListener("mouseleave", () => setHover(null));
 dictStage.addEventListener("mouseover", e => {
   const tr = e.target.closest("tr[data-col]"), hd = e.target.closest(".card > header");
   if (tr) setHover(fromRow(tr.dataset.table, tr.dataset.col)); else if (hd) setHover(fromCard(hd.dataset.table)); else setHover(null);
@@ -342,6 +345,16 @@ function focusOfRef(ref) {
 
 // ------------------------------------------------------------------ 模式、搜尋、雜湊
 let mode = "split";
+function setLayout(name, noHash) {
+  if (!D.layouts[name]) return;
+  hovered = null; lit = { rows: lit.rows, cards: lit.cards, nodes: [], edges: [] };
+  buildEr(name);
+  document.querySelectorAll("#layouts button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.layout === name)));
+  render();
+  if (visible("er")) views.er.fit(); else views.er.ready = false;
+  if (!noHash) setHash(pinInfo && pinInfo.focus);
+}
+document.querySelectorAll("#layouts button").forEach(b => b.addEventListener("click", () => setLayout(b.dataset.layout)));
 function setMode(m, noHash) {
   mode = m; document.body.dataset.mode = m;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
@@ -350,7 +363,7 @@ function setMode(m, noHash) {
   if (!noHash) setHash(pinInfo && pinInfo.focus);
 }
 function setHash(focus) {
-  try { history.replaceState(null, "", "#mode=" + mode + (focus ? "&focus=" + encodeURIComponent(focus) : "")); } catch (e) { /* file:// 可能不允許 */ }
+  try { history.replaceState(null, "", "#mode=" + mode + "&layout=" + layoutName + (focus ? "&focus=" + encodeURIComponent(focus) : "")); } catch (e) { /* file:// 可能不允許 */ }
 }
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
 $("#fit").addEventListener("click", () => Object.values(views).forEach(v => visible(v.name) && v.fit()));
@@ -424,11 +437,11 @@ $("#search").addEventListener("keydown", e => {
 });
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  return { mode: ["er", "dict", "split"].includes(p.get("mode")) ? p.get("mode") : "split", focus: p.get("focus") };
+  return { mode: ["er", "dict", "split"].includes(p.get("mode")) ? p.get("mode") : "split", focus: p.get("focus"), layout: D.layouts[p.get("layout")] ? p.get("layout") : D.meta.default_layout };
 }
 
 window.__viewer = {
-  model: D, views, setMode, focusOn, find,
+  model: D, views, setMode, setLayout, get layout() { return L; }, focusOn, find,
   state: () => ({ mode, er: views.er.state(), dict: views.dict.state(), pinned: !!pinned }),
   highlighted: () => ({
     rows: [...document.querySelectorAll("tr.hl")].map(r => r.id.slice(4)).sort(),
@@ -438,6 +451,8 @@ window.__viewer = {
   hoverShape, fromRow, fromCard,
 };
 const hs = readHash();
+buildEr(hs.layout);
+document.querySelectorAll("#layouts button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.layout === hs.layout)));
 setMode(hs.mode, true);
 requestAnimationFrame(() => { Object.values(views).forEach(v => visible(v.name) && v.fit()); if (hs.focus) focusOn(hs.focus); });
 })();

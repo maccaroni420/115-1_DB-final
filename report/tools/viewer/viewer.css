@@ -9,6 +9,9 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);
 button,input{font:inherit;color:inherit}
 button{border:1px solid var(--bd);background:var(--bg);padding:4px 10px;border-radius:6px;cursor:pointer}
 button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+#layouts{display:flex;gap:2px}
+body[data-mode="dict"] #layouts{display:none}
+#layouts button[aria-selected="true"]{background:var(--hd);border-color:var(--acc);color:var(--fg);font-weight:700}
 #search{flex:1 1 220px;min-width:140px;max-width:420px;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg)}
 #search.nomatch{border-color:#c92a2a}
 #hint{color:var(--mut);font-size:12px}
