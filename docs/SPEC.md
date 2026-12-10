@@ -99,6 +99,8 @@ docs/
   SPEC.md                 this file
   DB_VIEWER_SPEC.md       WP-V: interactive ER / Data Dictionary viewer (spec)
   db-viewer/              (WP-V) generated viewer page, served by GitHub Pages
+  SITEMAP_SPEC.md         WP-S: page tree, clickable map and screenshots (spec)
+  site-map/               (WP-S) generated site-map page + img/ screenshots, served by GitHub Pages
   context/                background (data insights, v4 change log, competition rules, RC reply)
   reference/load_clean_prototype.py   throwaway loader that proved the DDL (WP2 may reuse its mapping)
 ```
@@ -351,6 +353,7 @@ Each WP lists what "done" means. Order matters; WP1→WP2→WP3 unblock the rest
 | **WP9** Delivery | `pg_dump -Fc` (stress) + `mongodump --archive --gzip` to `db/backup/` (git-ignored; distribution see §12-O1); README restore instructions; run README from a clean clone on a second machine/VM | TA can follow README without help | 12-12 |
 | **WP10** Contest polish (P1) | attribution line in UI; official pairing block on product page; golden tests vs the official feeding finder (~100 pet×product combos, pairwise); guard-rail/explanation-validation tests; 3-min demo script; Docker Compose | after 12-14 | — |
 | **WP-V** DB viewer (P0-optional) | Interactive ER diagram + Data Dictionary page in one HTML file, generated from `db/ddl`; full spec in [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) | tests in its §10 pass; a human has chosen the ER layout (§11) | 12-12 |
+| **WP-S** Site map + screenshots (P0-optional) | Page tree and clickable map page (Part 1, no running app), then 14 screenshots of the final frontend (Part 2, needs the app); full spec in [SITEMAP_SPEC.md](SITEMAP_SPEC.md) | tests in its §4 pass; the 14 images exist and pass their page assertions (§5) | 12-12 |
 
 **Golden tests for WP3** (put expected values in the test file with a comment on how they were derived; use a fixed small catalog built in `conftest`, *not* the Royal Canin data, so tests run without the data pack):
 (a) adult dog, interpolation inside a weight table; (b) weight exactly on a range cell; (c) weight outside the table ⇒ FORMULA; (d) `OVER` pet with and without an OVER table; (e) puppy: age bucket choice + expected-adult-weight interpolation; kitten with `expected_adult_weight_kg`; (f) wet food: pouches × `unit_weight_g`; (g) allergy: excluded by group, excluded by missing ingredients, `origin_unspecified` ⇒ warning only; (h) INDOOR product vs unknown environment; (i) vet-referral ⇒ no items; (j) budget with unpriced product; (k) determinism: same input ⇒ identical ordered output; (l) every `rules-v3` code exists.

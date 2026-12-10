@@ -12,6 +12,7 @@
 >   - 展示影片與 YouTube 連結，以及 NTU COOL 上的 100 字摘要、系統截圖、投影片 PDF；
 >   - 報告第 4 節分工、第 5 節每位組員的心得；
 >   - （選用）互動式資料庫檢視器已完成（[docs/db-viewer/index.html](docs/db-viewer/index.html)，規格 [docs/DB_VIEWER_SPEC.md](docs/DB_VIEWER_SPEC.md)，紀錄 [docs/worklog/WP-V.md](docs/worklog/WP-V.md)）：待人工確認版面，再問助教報告可以移除或精簡哪些圖；
+>   - （選用）前端頁面樹與截圖（規格見 [docs/SITEMAP_SPEC.md](docs/SITEMAP_SPEC.md)）：第 1 部分做頁面樹與可點擊地圖，第 2 部分在系統執行時拍 14 張截圖；
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
