@@ -1,0 +1,100 @@
+[
+  {
+    "id": "login",
+    "file": "01-login.png",
+    "route": "/login",
+    "account": null,
+    "state": "logged out"
+  },
+  {
+    "id": "products",
+    "file": "02-products.png",
+    "route": "/products",
+    "account": null,
+    "state": "filters set to 狗 + one 需求, results visible"
+  },
+  {
+    "id": "product-detail",
+    "file": "03-product-detail.png",
+    "route": "/products/:id",
+    "account": null,
+    "state": "a product with 成分, 營養, 餵食表 and 官方搭配"
+  },
+  {
+    "id": "animals",
+    "file": "04-animals.png",
+    "route": "/animals",
+    "account": null,
+    "state": "list with real animals"
+  },
+  {
+    "id": "pet-records",
+    "file": "05-pet-records.png",
+    "route": "/pets/:id",
+    "account": "user",
+    "state": "a pet with enough weights for the line chart"
+  },
+  {
+    "id": "pet-recommend",
+    "file": "06-pet-recommend.png",
+    "route": "/pets/:id",
+    "account": "user",
+    "state": "recommendation already run: product cards, 份量 and 份量依據 label, disclaimer visible"
+  },
+  {
+    "id": "summaries",
+    "file": "07-summaries.png",
+    "route": "/summaries/:id",
+    "account": "user",
+    "state": "household with ≥ 2 pets, summary generated"
+  },
+  {
+    "id": "user-transfers",
+    "file": "08-user-transfers.png",
+    "route": "/transfers",
+    "account": "user",
+    "state": "one pending transfer from the shelter"
+  },
+  {
+    "id": "staff-status",
+    "file": "09-staff-status.png",
+    "route": "/staff/status",
+    "account": "staff",
+    "state": "approved partner shelter"
+  },
+  {
+    "id": "staff-animals",
+    "file": "10-staff-animals.png",
+    "route": "/staff/animals",
+    "account": "staff",
+    "state": "list with the one-click 建立寵物檔案 action visible"
+  },
+  {
+    "id": "staff-transfers",
+    "file": "11-staff-transfers.png",
+    "route": "/staff/transfers",
+    "account": "staff",
+    "state": "transfers in more than one status"
+  },
+  {
+    "id": "admin-applications",
+    "file": "12-admin-applications.png",
+    "route": "/admin/applications",
+    "account": "admin",
+    "state": "at least one pending application (`staff-pending`)"
+  },
+  {
+    "id": "admin-stats",
+    "file": "13-admin-stats.png",
+    "route": "/admin/stats",
+    "account": "admin",
+    "state": "**stress data** so charts are filled (see Part 2, pass B)"
+  },
+  {
+    "id": "admin-sync",
+    "file": "14-admin-sync.png",
+    "route": "/admin/sync",
+    "account": "admin",
+    "state": "sync log with at least one batch"
+  }
+]

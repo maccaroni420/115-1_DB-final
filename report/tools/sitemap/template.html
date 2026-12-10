@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>糧伴・前端頁面地圖</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header id="ui-head">
+  <h1>糧伴・前端頁面地圖</h1>
+  <div class="group" id="ui-chips" role="group" aria-label="依角色標示">
+    <span class="gl">角色</span>
+    <button type="button" data-chip="all" aria-pressed="true">全部</button>
+    <button type="button" data-chip="public" aria-pressed="false">公開</button>
+    <button type="button" data-chip="USER" aria-pressed="false">飼主</button>
+    <button type="button" data-chip="STAFF" aria-pressed="false">員工</button>
+    <button type="button" data-chip="ADMIN" aria-pressed="false">管理者</button>
+  </div>
+  <div class="group" id="ui-flows" role="group" aria-label="主要流程">
+    <span class="gl">流程</span>
+    <button type="button" data-flow="staff" aria-pressed="false">員工流程</button>
+    <button type="button" data-flow="user" aria-pressed="false">飼主流程</button>
+    <button type="button" data-flow="admin" aria-pressed="false">管理者流程</button>
+  </div>
+</header>
+<main>
+  <section id="ui-tree" aria-label="頁面樹">
+    <svg id="ui-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" role="group" aria-label="頁面樹圖">
+      <defs><marker id="ui-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path id="ui-arrowhead" d="M0 0L10 5L0 10z"/></marker></defs>
+      <g id="ui-viewport">
+<!--SVG-->
+      </g>
+    </svg>
+    <div class="legend" aria-hidden="true">
+      <span class="sw r-public"></span>公開 <span class="sw r-USER"></span>飼主 <span class="sw r-STAFF"></span>員工
+      <span class="sw r-ADMIN"></span>管理者 <svg class="camsw" viewBox="0 0 14 12" width="14" height="12"><g class="cam"><rect x="0" y="2" width="14" height="10" rx="2"/><rect x="4" y="0" width="6" height="3" rx="1"/><circle cx="7" cy="7" r="2.6"/></g></svg>有截圖
+    </div>
+    <div class="zoombar" role="group" aria-label="縮放">
+      <button type="button" id="ui-zoomin" title="放大（+）" aria-label="放大">＋</button>
+      <button type="button" id="ui-zoomout" title="縮小（-）" aria-label="縮小">－</button>
+      <button type="button" id="ui-fit" title="符合畫面（0）">符合畫面</button>
+    </div>
+  </section>
+  <aside id="ui-panel" aria-live="polite">
+    <div id="ui-flowbar" hidden>
+      <span id="ui-flowlabel"></span>
+      <span class="steps"><button type="button" id="ui-prev">上一步</button><button type="button" id="ui-next">下一步</button></span>
+    </div>
+    <p id="ui-empty">點選左邊的頁面節點，查看該頁的說明與截圖。拖曳背景平移、滾輪縮放；上方可依角色標示，或播放各角色的主要流程（之後用方向鍵或「上一步／下一步」）。</p>
+    <article id="ui-detail" hidden>
+      <div class="meta"><span id="ui-role" class="role-tag"></span><span id="ui-kind" class="kind"></span></div>
+      <h2 id="ui-title"></h2>
+      <p class="route"><code id="ui-route"></code></p>
+      <p id="ui-desc"></p>
+      <figure id="ui-shotbox" hidden>
+        <a id="ui-shotlink" target="_blank" rel="noopener"><img id="ui-img" alt="" loading="lazy" decoding="async"></a>
+        <div id="ui-ph" hidden><strong>截圖待補</strong><code id="ui-phfile"></code></div>
+      </figure>
+    </article>
+  </aside>
+</main>
+<footer id="ui-foot">
+  <p id="ui-attr"><!--ATTRIBUTION--></p>
+  <p>畫面為展示用假資料。</p>
+</footer>
+<script type="application/json" id="ui-data">/*DATA*/</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

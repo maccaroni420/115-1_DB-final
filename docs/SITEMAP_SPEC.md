@@ -1,6 +1,6 @@
 # Site map and screenshots — build spec (WP-S)
 
-> **Status (2026-12-10): not started.** Priority **P0-optional**; freeze target **2026-12-12**. The frontend is treated as **final**: screenshots are taken once, not kept in sync by a pipeline.
+> **Status (2026-12-10): Part 1 done** (tree, clickable map, tests; see [worklog/WP-S.md](worklog/WP-S.md)); **Part 2 (screenshots) not started.** Priority **P0-optional**; freeze target **2026-12-12**. The frontend is treated as **final**: screenshots are taken once, not kept in sync by a pipeline.
 > The work is split in two parts so that each can be given to the right worker:
 > - **Part 1** needs no running app: a page tree and a clickable map page with placeholders. Any worker with a shell can do it (web Claude is enough).
 > - **Part 2** needs the app running: taking the screenshots and wiring them in. Needs an agent on the team's own computer, or a human following `docs/site-map/SHOTS.md` by hand.
@@ -24,7 +24,7 @@ Rough structure. It is a **tree** (no cycles): cross-links such as animal → pe
 ├─ 待領養動物 /animals ─ 動物詳情 /animals/:id
 └─ 登入 /login
    ├─ 飼主 USER
-   │  ├─ 我的寵物 /pets ─ 寵物詳情 /pets/:id（6 個分頁，合成一個節點）
+   │  ├─ 我的寵物 /pets ─ 寵物詳情 /pets/:id（5 個分頁，合成一個節點）
    │  │                    ├─ 分頁：體重與觀察   ← screenshot
    │  │                    └─ 分頁：飼料推薦     ← screenshot (the key feature)
    │  ├─ 家戶總結 /summaries（截圖用詳情頁 /summaries/:id）
@@ -51,7 +51,7 @@ Workflows to highlight (from the report §2.5; node order is the click path):
 
 ## 3. Shot list (14 key pages)
 
-Viewport 1440 × 900, light theme, locale `zh-TW`. File names are the interface between the two parts: Part 1 defines them, Part 2 produces them. Demo accounts and password are in README ("展示帳號").
+Viewport 1440 × 900, light theme, locale `zh-TW`. File names are the interface between the two parts: Part 1 defines them, Part 2 produces them. Demo accounts and password are in README ("示範帳號").
 
 | # | File (`docs/site-map/img/`) | Node | Route | Account | Required state |
 |---|---|---|---|---|---|
@@ -86,7 +86,7 @@ Nodes without a screenshot show their route and description only.
 | `report/tools/tests/test_gen_sitemap.py` | Tests below; `python -m pytest report/tools/tests -q` |
 | `report/tools/build.sh` | add a `python3 gen_sitemap.py` line |
 
-**Tree drawing:** `dot`, top-to-bottom, one color per role (public grey, USER blue, STAFF gold, ADMIN red, matching the app's role tags in `AppLayout.tsx`). Use **fixed-size nodes** (`fixedsize=true`, generous width) so layout does not depend on which CJK font measured the text. Node `id` attributes equal the `PAGES` ids so the page JavaScript can find them. Nodes with a screenshot get a small marker.
+**Tree drawing:** `dot`, **left-to-right** (the first draft said top-to-bottom, but the tree has 12 nodes on one level: top-to-bottom is ~1,700 units wide and shrinks the labels to ~8 px at "fit", while left-to-right is nearly square and readable at 1:1; set `RANKDIR = "TB"` in `gen_sitemap.py` to switch back, edges follow), one color per role (public grey, USER blue, STAFF gold, ADMIN red, matching the app's role tags in `AppLayout.tsx`). Use **fixed-size nodes** (`fixedsize=true`, generous width) so layout does not depend on which CJK font measured the text. Node `id` attributes equal the `PAGES` ids so the page JavaScript can find them. Nodes with a screenshot get a small marker.
 
 **Page behaviour (vanilla JS, no libraries, no network)**
 - Left: the tree with pan (drag background) and zoom (wheel, `+` `-` `0`, "符合畫面" button). Right: a side panel with title, role badge, route in code style, description, and the screenshot (`<img loading="lazy">`). If the image file is missing, show a placeholder box「截圖待補」with the file name it expects — the page must be fully usable with **no** images present.
@@ -148,7 +148,7 @@ Same as the DB viewer: `docs/site-map/` is served by GitHub Pages from `/docs` o
 
 ## 7. Order and handoff
 
-1. **Part 1** (web Claude): generator, tree, page with placeholders, tests, `shots.json` and `SHOTS.md`. A human reviews the tree and descriptions.
+1. **Part 1** (web Claude) — **done 2026-12-10**: generator, tree, page with placeholders, tests, `shots.json` and `SHOTS.md`. A human reviews the tree and descriptions.
 2. **Part 2** (agent or human): state preparation, screenshots, regenerate the page, `WP-S.md`.
 3. Update `README.md`, `docs/TEAM_GUIDE.md` and `report/報告要求與格式.md` to say the site map is done, and decide with the TA whether the report may then shrink its frontend section (`DB_VIEWER_SPEC.md` §12 lists the questions).
 

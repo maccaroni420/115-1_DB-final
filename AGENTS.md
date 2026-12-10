@@ -5,7 +5,7 @@ This repo is a **database-course final project** *and* an entry for the **Royal 
 
 ## Order of authority (when documents disagree)
 1. `db/ddl/01–04_*.sql` — the **DB v4 schema (30 tables, 16 triggers)**. Source of truth for tables/columns; deviations from the v4 design doc are in `docs/schema_deviations.md`.
-2. `docs/SPEC.md` — what to build, in which order, with acceptance criteria. The DB viewer (WP-V) has its own spec: `docs/DB_VIEWER_SPEC.md`; the site map and screenshots (WP-S) have theirs: `docs/SITEMAP_SPEC.md`.
+2. `docs/SPEC.md` — what to build, in which order, with acceptance criteria. The DB viewer (WP-V) has its own spec: `docs/DB_VIEWER_SPEC.md`; the site map and screenshots (WP-S) have theirs: `docs/SITEMAP_SPEC.md` (Part 1, tree and clickable map, is done — `docs/site-map/`, notes in `docs/worklog/WP-S.md`; Part 2, the 14 screenshots, is open).
 3. `docs/context/*` — background (data facts, v4 change log, competition rules, Royal Canin permission).
 4. `README.md` (setup, demo accounts, how to run each part), `docs/TEAM_GUIDE.md` (who does what, code map), `docs/data_notes.md` (data provenance) — kept current as of 2026-12-07. `docs/worklog/*` are dated history: trust the newest entry (e.g. `A6-fix.md` supersedes the 1,117-row numbers in `WP9.md`).
 

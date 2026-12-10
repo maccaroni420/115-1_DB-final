@@ -83,7 +83,7 @@
 | 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
 | 報告與影片 | 見下方 P3 |
 | 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary（已完成：`docs/db-viewer/index.html`，由 `report/tools/gen_viewer.py` 產生，見 [worklog/WP-V.md](worklog/WP-V.md)；規格 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)）；待人工看過版面後問助教報告可以移除或精簡哪些圖 |
-| 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加 14 張關鍵頁面截圖，規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)：第 1 部分（不需執行系統）與第 2 部分（需要系統執行、截圖）可分開做 |
+| 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加 14 張關鍵頁面截圖，規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)。**第 1 部分已完成**（`docs/site-map/index.html`，由 `report/tools/gen_sitemap.py` 產生，見 [worklog/WP-S.md](worklog/WP-S.md)；待人工看過樹與說明文字）；**第 2 部分（需要系統執行、拍 14 張截圖）尚未做**：照 `docs/site-map/SHOTS.md` 手動拍約 15 分鐘，或交給電腦上的 Claude Code，圖放進 `docs/site-map/img/` 即可 |
 
 ### P1｜比賽決賽（12/14 之後，見 [SPEC.md §11 WP10](SPEC.md)）
 - 以約 100 組寵物×產品的組合，對照官網餵食查詢的結果（golden test）
@@ -97,7 +97,7 @@
 ### P3｜報告與影片
 - 報告要引用的：ER 圖與正規化（`專案.md`＋[SPEC.md §6.3](SPEC.md)）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試與展示（`backend/tests/test_api_workflow.py`、`scripts/concurrency_demo.py`）、效能實驗（`db/perf/results.md`）、分析結果（`db/analysis/results.md`，合成資料只用來示範方法）
 - 檢視器做好後問助教：Data Dictionary 可否改放精簡版、ER 圖可否只放總覽（問法見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) §12）；有結果再決定報告要移除哪些圖
-- 頁面樹與截圖做好後，報告 2.5 節只放小的頁面樹圖（完整可點擊版放網站），並印出網址文字與超連結；截圖含 Royal Canin 產品名稱或圖片，頁面頁尾要有官方出處聲明（見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md) §4）
+- 頁面樹與截圖做好後，報告 2.5 節只放小的頁面樹圖（`report/report_LaTex/figures/sitemap.pdf` 已產生，尚未放進 `main.tex`；完整可點擊版放網站），並印出網址文字與超連結；截圖含 Royal Canin 產品名稱或圖片，頁面頁尾要有官方出處聲明（見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md) §4）
 - 展示影片出現 Royal Canin 產品名稱或圖片時，要附上官方要求的出處聲明（README 與 [SPEC.md §10.3](SPEC.md) 有原文）
 
 ### 已知限制（不用修，但報告要說明）
@@ -204,6 +204,7 @@ final/
    ├─ SPEC.md                施工規格、決策表與取捨清單
    ├─ DB_VIEWER_SPEC.md      資料庫檢視器（互動式 ER 圖與 Data Dictionary）的施工規格
    ├─ SITEMAP_SPEC.md        前端頁面樹、可點擊地圖與截圖的施工規格
+   ├─ site-map/              （WP-S）頁面樹網頁、shots.json、SHOTS.md；截圖放 img/
    ├─ TEAM_GUIDE.md          本文件
    ├─ schema_deviations.md   與 v4 設計文件不同的 schema 實作（報告用）
    ├─ data_notes.md          資料來源、筆數與處理方式（報告用）
