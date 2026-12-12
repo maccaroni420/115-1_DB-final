@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 01_tables.sql  —  30 張表（欄位、型別、NOT NULL、PK、FK）  【DB v4】
--- 依據：docs/context/schema_v4_changes.md（v4 變更與 Data Dictionary）。
---       CHECK / UNIQUE 見 02，trigger 見 03，效能索引見 04。
+-- CHECK / UNIQUE 見 02，trigger 見 03，效能索引見 04。
 -- v4 相對於舊版 26 張表：新增 product_size、ingredient_allergen、product_benefit、
 --       product_pair；改寫 product、product_package、feeding_guide、ingredient、breed、
 --       pet、recommendation_item（見各表註解的【v4】標記）。

@@ -1,26 +1,3 @@
-> 🔎 **互動式資料庫檢視器（ER 圖＋Data Dictionary，可縮放、互相連動）：<https://maccaroni420.github.io/115-1_DB-final/db-viewer/>**
->  原始檔 [docs/db-viewer/index.html](docs/db-viewer/index.html)（單一檔案，也可直接用瀏覽器開啟）。網站由 GitHub Pages 提供：repo 改為公開後，到 Settings → Pages → Build and deployment，Source 選 *Deploy from a branch*，Branch 選 `main`、資料夾 `/docs`，儲存後約一分鐘生效。
->
-> 🗺️ **前端頁面地圖（頁面樹，點節點看說明與截圖，可標示各角色的主要流程）：<https://maccaroni420.github.io/115-1_DB-final/site-map/>**
->  原始檔 [docs/site-map/index.html](docs/site-map/index.html)（單一檔案，也可直接用瀏覽器開啟；Pages 設定同上）。14 張截圖已放入 [docs/site-map/img/](docs/site-map/img/)，點節點即可在右側看到。
-
-> ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
-> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（448 項）。
->
-> **目前進度（2026-12-12）**
-> - 依計畫書評語統一意思相同的欄位：`feeding_guide.body_condition` 改為 {IDEAL, OVER, NA}（同 `pet_record.bcs`）、`recommendation_item.daily_grams` 改為 decimal(6,1)（同 `diet_record`）。
-> - 資料管線已修正 3000 號產品餵食表的解析，資料包已切換為新版（雲端資料夾連結見「3. 取得資料包」）；stress 資料庫已用目前的 schema 與新資料包重建、重新備份（見 [docs/worklog/A6-fix.md](docs/worklog/A6-fix.md)）。
-> - 期末報告在 [report/](report/)：`report/report_LaTex/` 可直接壓縮繳交（目前 19 頁），格式要求與待補清單見 [report/報告要求與格式.md](report/報告要求與格式.md)。
-> - **2026-12-12 報告更新**：
->   - 圖 1 ER 總覽、圖 2 Schema 總覽、圖 3 頁面樹、圖 4 系統架構已重畫並壓扁（產生程式在 `report/tools/`，紀錄 [docs/worklog/WP-FIG.md](docs/worklog/WP-FIG.md)）；
->   - 報告數據已用雲端 12-10 的 stress 備份逐項重跑核對（[docs/worklog/WP-R.md](docs/worklog/WP-R.md)）：只有 A6、M2 點擊率與 E1–E3 效能數字需要更新，結論不變；`db/analysis/results.md`、`db/perf/results.md` 已重新產生；
->   - 注意：本機若還是 12-03 的舊資料包，`test_real_pack_counts` 會失敗（餵食表 1,117 列而非 1,151），請換成雲端的新版資料包。
-> - **繳交前還要做**（期限 2026-12-14 23:59）：
->   - 展示影片與 YouTube 連結，以及 NTU COOL 上的 100 字摘要、系統截圖、投影片 PDF；
->   - 報告第 4 節分工、第 5 節每位組員的心得；
->   - （選用）互動式資料庫檢視器已完成（[docs/db-viewer/index.html](docs/db-viewer/index.html)，規格 [docs/DB_VIEWER_SPEC.md](docs/DB_VIEWER_SPEC.md)，紀錄 [docs/worklog/WP-V.md](docs/worklog/WP-V.md)）：待人工確認版面，再問助教報告可以移除或精簡哪些圖；
->   - （選用）前端頁面樹與截圖（規格 [docs/SITEMAP_SPEC.md](docs/SITEMAP_SPEC.md)，紀錄 [docs/worklog/WP-S.md](docs/worklog/WP-S.md)）：**已完成（2026-12-11）**：頁面樹與可點擊地圖 [docs/site-map/index.html](docs/site-map/index.html)，加 14 張真實畫面截圖（1440 px 寬、淺色主題，存於 `docs/site-map/img/`，清單與狀態見 [docs/site-map/SHOTS.md](docs/site-map/SHOTS.md)）；樹與說明文字仍待人工看過；
-
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 
 資料庫管理（115-1）期末專案，同時參加 Royal Canin「AI for Pets」競賽（收容主題）。平台串接政府「動物認領養」開放資料與 Royal Canin 臺灣官網的公開產品資料，讓合作收容所的員工為收容動物建立寵物檔案、記錄健康與飲食；動物被領養後，整份檔案移轉給飼主繼續使用。系統依寵物的月齡、體重、體態、活動量、絕育、生活環境與健康狀況，以**規則表**挑出飼料、依**官網餵食表**計算每日份量，AI 只負責把結果寫成說明文字。
@@ -30,7 +7,9 @@
 - **飼料總結**：一次彙整整個收容所或一位飼主名下所有寵物的推薦，計算各產品合計用量與花費，列出需轉介獸醫、待補資料的寵物
 - 領養移轉：員工發起、領養人接受，健康與飲食紀錄保留在同一份檔案
 
-> 開發規格與工作分配：**[docs/SPEC.md](docs/SPEC.md)**（AI 開發代理請先讀 [AGENTS.md](AGENTS.md)）。
+**線上檢視**（GitHub Pages，單一 HTML 檔，也可直接用瀏覽器開啟 `docs/` 內的原始檔）：
+- 🔎 [互動式資料庫檢視器](https://maccaroni420.github.io/115-1_DB-final/db-viewer/)：ER 圖與 Data Dictionary，可縮放、互相連動（`docs/db-viewer/index.html`）
+- 🗺️ [前端頁面地圖](https://maccaroni420.github.io/115-1_DB-final/site-map/)：頁面樹，點節點看說明與畫面截圖，可標示各角色的主要流程（`docs/site-map/index.html`）
 
 ## 技術
 
@@ -59,7 +38,7 @@
 | `data/curated/demo_accounts.json` | 示範帳號 |
 | `backend/` | FastAPI：`routers/`（HTTP）→ `services/`（業務規則、交易）→ `repositories/`（SQL） |
 | `frontend/` | React 單頁網站 |
-| `docs/` | 規格（`SPEC.md`）、背景資料（`context/`）、報告用說明 |
+| `docs/` | GitHub Pages 網站（`db-viewer/`、`site-map/`）、資料建置說明 `data_notes.md`、schema 實作差異 `schema_deviations.md` |
 | `report/` | 期末報告：`report_LaTex/`（LaTeX 原始檔與 PDF，可直接繳交）、`tools/`（由 `db/ddl` 產生 ER／Schema 圖與 Data Dictionary，`build.sh` 一次重建） |
 
 ## 安裝與啟動（本機開發）
@@ -90,7 +69,7 @@ python -m venv .venv
 
 ### 3. 取得資料包
 
-Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**，改放在雲端資料夾分享：請從[雲端資料夾](https://drive.google.com/drive/folders/1iIFiuxuihkIVr0oLnQggeqROvioV_kzc?usp=sharing)下載整個 `data` 資料夾（內容是 `pipeline/data/` 的 `clean/` 與 `raw/`），放到 `pipeline/` 底下，讓檔案位於 `pipeline/data/clean/`；已有舊的 `pipeline/data/` 時直接覆蓋。
+Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價格）依資料使用授權**不放進 GitHub**。資料包請**向作者索取**：取得的 `data` 資料夾（內容是 `pipeline/data/` 的 `clean/` 與 `raw/`）放到 `pipeline/` 底下，讓檔案位於 `pipeline/data/clean/`；已有舊的 `pipeline/data/` 時直接覆蓋。
 
 確認 `pipeline/data/clean/product.csv` 存在即可（有 `raw/` 時，`test_gov_sync` 的對照測試也會一併執行）。也可以自行執行 `pipeline/run_all.py` 重新產生（需要金鑰，見 [pipeline/README.md](pipeline/README.md)）。
 
@@ -105,10 +84,22 @@ Royal Canin 衍生的資料（產品、成分、餵食表、特色文字、價�
 | 步驟 | 作用 |
 |---|---|
 | `init_db.py --reset` | 清空資料庫，依序套用 `db/ddl/01`–`04`（`--no-indexes` 可不建效能索引，供效能實驗量基準） |
-| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等（WP2；資料包含 2026-12-07 的 A6 修正，見 [docs/worklog/A6-fix.md](docs/worklog/A6-fix.md)） |
+| `load_clean.py` | 把資料包載入 30 張表：縣市 22、收容所 33、待領養犬貓 8,726、產品 106、包裝 180、餵食表 1,151 列等 |
 | `seed_demo.py` | 建立示範帳號與少量示範寵物，並把「臺北市動物之家」設為合作收容所 |
 
-課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生，**請用另一個資料庫**（例：`petfeed_stress`，並設 `MONGO_DB=petfeed_stress`），步驟見 `docs/worklog/WP5.md`。所有合成帳號的信箱都是 `…@synthetic.petfeed.test`，MongoDB 合成事件都有 `synthetic: true`。
+課程要求的大量資料（體重紀錄 150 萬筆以上等）另外用 `etl/gen_synthetic.py --profile stress` 產生，**請用另一個資料庫**（約 12–15 分鐘；也可以直接還原備份，見「備份與還原」）：
+
+```powershell
+docker exec petfeed-test-pg createdb -U postgres petfeed_stress
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stress"
+$env:MONGO_DB = "petfeed_stress"
+.venv\Scripts\python -X utf8 etl/init_db.py --reset
+.venv\Scripts\python -X utf8 etl/load_clean.py
+.venv\Scripts\python -X utf8 etl/seed_demo.py
+.venv\Scripts\python -X utf8 etl/gen_synthetic.py --profile stress --seed 115 --anchor 2026-12-05
+```
+
+固定 `--seed` 與 `--anchor` 時結果可重現。所有合成帳號的信箱都是 `…@synthetic.petfeed.test`，MongoDB 合成事件都有 `synthetic: true`。
 
 ### 5. 啟動後端與前端
 
@@ -235,7 +226,7 @@ $env:DATABASE_URL = "postgresql://postgres:postgres@localhost:55432/petfeed_stre
 | `db/backup/petfeed_stress_events.archive.gz` | MongoDB `mongodump --archive --gzip`（`events`） | 約 14 MB |
 | `db/backup/petfeed_stress_manifest.json` | 各表筆數與兩個檔案的 SHA-256（在 git 中） | |
 
-**取得方式**：備份檔含 Royal Canin 衍生的產品資料，依資料使用授權**不放進 GitHub**。請從[雲端資料夾](https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing)下載兩個備份檔，放到 `db/backup/`。
+**取得方式**：備份檔含 Royal Canin 衍生的產品資料，依資料使用授權**不放進 GitHub**。兩個備份檔請**向作者索取**，放到 `db/backup/`。
 
 **還原**（先完成「安裝與啟動」的第 1、2 步；不需要資料包，本機也不用安裝 PostgreSQL／MongoDB 工具，腳本會用容器內的工具）：
 

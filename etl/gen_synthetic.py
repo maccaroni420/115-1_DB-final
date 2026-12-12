@@ -39,7 +39,7 @@ EMAIL_DOMAIN = "synthetic.petfeed.test"
 TZ = dt.timezone(dt.timedelta(hours=8))  # 臺灣沒有日光節約時間，固定 +08:00
 
 PROFILES = {
-    # 目標量見 SPEC §5.6；實際筆數會印在最後並寫進 docs/worklog/WP5.md
+    # 各表目標量；實際筆數會印在最後
     "stress": dict(partner_shelters=20, staff=200, pending_staff=12, users=6000,
                    shelter_pets=30000, user_pets=20000, record_interval=(5, 15), adopt_ratio=0.45,
                    recs=24000, household_summaries=1900, shelter_summaries=100, events=320000, workers=8),

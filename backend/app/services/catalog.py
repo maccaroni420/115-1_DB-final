@@ -4,7 +4,7 @@ from ..errors import not_found
 from ..repositories import animals, products
 from . import rules
 
-# Royal Canin 要求的出處聲明（見 docs/context/royal_canin_reply.md），產品頁與推薦頁顯示
+# Royal Canin 要求的出處聲明（官方回覆指定的文字，逐字照錄），產品頁與推薦頁顯示
 ATTRIBUTION = ("本簡報/影片所使用之產品名稱與圖片，均引用自 Royal Canin 官方網站及電商平台公開資訊，"
                "僅作為學術/競賽開發與成果展示之用途。")
 

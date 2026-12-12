@@ -1,9 +1,8 @@
-"""前端頁面樹與可點擊地圖產生器（WP-S 第 1 部分，規格見 docs/SITEMAP_SPEC.md）。
+"""前端頁面樹與可點擊地圖產生器。
 
 一份資料表 PAGES（節點）與 WORKFLOWS（各角色主要流程）產生：
   * docs/site-map/index.html   單一自足的 HTML（內嵌 SVG 頁面樹、無 CDN、無網路請求；截圖是 img/ 內的獨立檔案）
-  * docs/site-map/shots.json   14 張截圖的清單（給第 2 部分的截圖腳本讀）
-  * docs/site-map/SHOTS.md     手動拍攝用的檢查清單
+  * docs/site-map/shots.json   14 張截圖的清單（檔名、路由、帳號、需要的狀態；截圖放在 docs/site-map/img/）
   * report/report_LaTex/figures/sitemap.pdf   小型頁面樹（Graphviz；**尚未放進 main.tex**，報告已滿 20 頁）
 版面用 Graphviz dot 算（節點大小固定，所以不受字型量測影響），SVG 由本程式自己畫。
 用法：python report/tools/gen_sitemap.py [--no-pdf]
@@ -23,7 +22,7 @@ ASSETS = HERE / "sitemap"
 OUT_DIR = ROOT / "docs/site-map"
 PDF_OUT = ROOT / "report/report_LaTex/figures/sitemap.pdf"
 TREE_OUT = ROOT / "report/report_LaTex/sections/sitemap_tree.tex"   # 報告用：類似 Linux tree 指令的文字樹（比泡泡圖省版面）
-SPEC_MD = ROOT / "docs/SPEC.md"
+CATALOG_PY = ROOT / "backend/app/services/catalog.py"   # 官方出處聲明的唯一來源（ATTRIBUTION）
 
 PDF_FONT = "Noto Sans CJK TC"  # 只影響 sitemap.pdf；網頁版不使用 Graphviz 的字型
 
@@ -35,7 +34,7 @@ ROLE_COLORS = {  # 與 frontend/src/layouts/AppLayout.tsx 的角色標籤一致�
 }
 ROLE_LABEL = {"public": "公開", "USER": "飼主", "STAFF": "員工", "ADMIN": "管理者"}
 
-# 版面方向：LR（左到右）。規格 §4 寫 top-to-bottom，但本樹有 12 個節點在同一層，由上到下會有 ~1700 單位寬、
+# 版面方向：LR（左到右）。本樹有 12 個節點在同一層，由上到下會有 ~1700 單位寬、
 # 縮到螢幕上字只剩 8px；左到右接近正方形，1:1 就能讀。要改回由上到下，把這個常數改成 "TB" 即可（邊會跟著換方向）。
 RANKDIR = "LR"
 NODE_W, NODE_H = 1.6, 0.62  # 英吋；dot 的 fixedsize
@@ -107,7 +106,7 @@ PAGES = [
 ]
 
 # --------------------------------------------------------------------------------------
-# 2. 截圖清單（規格 §3；檔名是第 1、2 部分之間的介面）。state 與規格表格逐字相同（測試會對照）
+# 2. 截圖清單（檔名對應 docs/site-map/img/ 內的截圖）
 # --------------------------------------------------------------------------------------
 # 有截圖的節點由此決定（寫入 PAGES 的 shot 欄位）。(node id, file, 截圖用路由, 帳號, 需要的狀態)
 SHOTS = [
@@ -136,7 +135,7 @@ for _nid, _file, *_ in SHOTS:
     _by_id[_nid]["shot"] = _file
 
 # --------------------------------------------------------------------------------------
-# 3. 各角色的主要流程（規格 §2；節點順序就是點擊路徑）
+# 3. 各角色的主要流程（節點順序就是點擊路徑）
 # --------------------------------------------------------------------------------------
 WORKFLOWS = [
     dict(key="staff", label="員工流程", role="STAFF",
@@ -359,14 +358,15 @@ def build_svg(boxes, size):
 
 
 # --------------------------------------------------------------------------------------
-# 6. 頁尾的官方出處聲明：逐字取自 docs/SPEC.md §10.3
+# 6. 頁尾的官方出處聲明：與網站相同，逐字取自 backend/app/services/catalog.py 的 ATTRIBUTION
 # --------------------------------------------------------------------------------------
 def attribution():
-    text = SPEC_MD.read_text(encoding="utf-8").replace("\r\n", "\n")
-    m = re.search(r"\*\*Attribution line\*\*[^\n]*\n+> ([^\n]+)\n", text)
-    if not m:
-        sys.exit("docs/SPEC.md §10.3 找不到 Attribution line")
-    return m.group(1).strip()
+    import ast
+    tree = ast.parse(CATALOG_PY.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ATTRIBUTION" for t in node.targets):
+            return ast.literal_eval(node.value).strip()
+    sys.exit("backend/app/services/catalog.py 找不到 ATTRIBUTION")
 
 
 # --------------------------------------------------------------------------------------
@@ -378,24 +378,6 @@ def shots_list():
 
 def shots_json():
     return json.dumps(shots_list(), ensure_ascii=False, indent=2) + "\n"
-
-
-def shots_md():
-    names = {p["id"]: p["label"] for p in PAGES}
-    L = ["# 截圖檢查清單（WP-S 第 2 部分，2026-12-11 已全部完成）", "",
-         "> 由 `report/tools/gen_sitemap.py` 產生，請勿手改；要改請改產生器內的 `SHOTS` 再重新執行。", "",
-         "要重拍時（約 15 分鐘）：先照 [docs/SITEMAP_SPEC.md](../SITEMAP_SPEC.md) §5 準備好示範資料、啟動後端與前端，"
-         "帳號與密碼見 README「示範帳號」。", "",
-         "1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 14 張超過 8 MB），淺色主題，語言 `zh-TW`。",
-         "2. 照下表登入對應角色、進入該頁並準備好「需要的狀態」；按 DevTools 選單 → *Capture screenshot*。",
-         "3. 存成下表的檔名，放進 `docs/site-map/img/`（直接覆蓋）。整頁較長的圖可用 *Capture full size screenshot*，寬度維持 1440 px。不需要重新產生網頁，開啟網頁點節點就會看到。",
-         "4. 畫面不可出現真實個資、API 金鑰、token 或檔案路徑（只能用示範帳號與產生的資料）。", "",
-         "| 完成 | # | 檔案（`docs/site-map/img/`） | 節點 | 路由 | 帳號 | 需要的狀態 |",
-         "|---|---|---|---|---|---|---|"]
-    for i, (nid, f, route, acct, state) in enumerate(SHOTS, 1):
-        L.append(f"| ☑ | {i} | `{f}` | {names[nid]} | `{route}` | {acct or '—'} | {state} |")
-    L += ["", "圖 2、3、6 會出現 Royal Canin 產品名稱或圖片；網頁頁尾已放官方出處聲明，不需要在圖上另加。", ""]
-    return "\n".join(L)
 
 
 def build_html(boxes=None, size=None):
@@ -421,7 +403,7 @@ def build_html(boxes=None, size=None):
 
 def build_all():
     boxes, size = layout()
-    return {"index.html": build_html(boxes, size), "shots.json": shots_json(), "SHOTS.md": shots_md()}
+    return {"index.html": build_html(boxes, size), "shots.json": shots_json()}
 
 
 def build_pdf():

@@ -1,4 +1,4 @@
-"""頁面樹與可點擊地圖（WP-S 第 1 部分）驗收測試，規格 docs/SITEMAP_SPEC.md §4。
+"""前端頁面樹與可點擊地圖的驗收測試。
 
 純 Python 測試一律執行；瀏覽器測試用 Playwright（headless Chromium），沒有安裝就略過。
 用法：python -m pytest report/tools/tests -q
@@ -21,10 +21,9 @@ ROOT = gs.ROOT
 OUT = TOOLS / "out"
 APP_TSX = (ROOT / "frontend/src/App.tsx").read_text(encoding="utf-8")
 LAYOUT_TSX = (ROOT / "frontend/src/layouts/AppLayout.tsx").read_text(encoding="utf-8")
-SPEC = (ROOT / "docs/SITEMAP_SPEC.md").read_text(encoding="utf-8").replace("\r\n", "\n")
 PAGES = {p["id"]: p for p in gs.PAGES}
 
-# 規格 §2 刻意不畫的路由（其餘 App.tsx 路由都必須有節點）
+# 刻意不畫的路由（其餘 App.tsx 路由都必須有節點）
 OMITTED = {"register", "account", "admin/accounts", "summaries/:id", "staff/summaries/:id", "*"}
 
 
@@ -87,7 +86,7 @@ def test_menu_labels_and_routes_match_layout():
             assert p["label"] in labels, f"{p['label']} 不在 AppLayout.tsx 的選單／按鈕文字"
         else:
             assert p["kind"] in ("home", "detail", "tab", "role")
-    # 反向：選單上每個 key 都有節點（/admin/accounts 是規格刻意省略的葉節點）
+    # 反向：選單上每個 key 都有節點（/admin/accounts 是刻意省略的葉節點）
     keys = set(re.findall(r'key: "(/[^"]*)"', LAYOUT_TSX))
     drawn = {p["route"] for p in gs.PAGES if p["route"]}
     assert keys - drawn == {"/admin/accounts"}
@@ -144,30 +143,16 @@ def test_workflows():
         assert len(set(w["path"])) == len(w["path"])
 
 
-# ---------------------------------------------------------------- 截圖清單（規格 §3）
-def spec_shot_rows():
-    rows = []
-    for line in SPEC.splitlines():
-        m = re.match(r"\| (\d+) \| `([^`]+)` \| ([^|]+?) \| `([^`]+)` \| ([^|]+?) \| (.+) \|$", line)
-        if m:
-            rows.append(m.groups())
-    return rows
-
-
-def test_shots_match_spec_table(built):
-    rows = spec_shot_rows()
-    assert len(rows) == 14
+# ---------------------------------------------------------------- 截圖清單
+def test_shots_list_is_consistent(built):
     shots = json.loads(built["shots.json"])
-    assert len(shots) == 14
-    for (num, file, node, route, acct, state), s in zip(rows, shots):
-        assert s["file"] == file and s["route"] == route and s["state"] == state
-        assert gs.PAGES[[p["id"] for p in gs.PAGES].index(s["id"])]["label"] == node
-        assert s["account"] == (None if acct == "—" else acct)
-        assert file.startswith(f"{int(num):02d}-") and PAGES[s["id"]]["shot"] == file
-    md = built["SHOTS.md"]
-    for (_n, file, node, route, acct, state), _ in zip(rows, shots):
-        assert f"`{file}`" in md and state in md and f"`{route}`" in md
-    assert set(json.loads(built["shots.json"])[0]) == {"id", "file", "route", "account", "state"}
+    assert len(shots) == 14 == len(gs.SHOTS)
+    for num, s in enumerate(shots, 1):
+        assert set(s) == {"id", "file", "route", "account", "state"}
+        assert s["id"] in PAGES and PAGES[s["id"]]["shot"] == s["file"]
+        assert s["file"].startswith(f"{num:02d}-") and s["file"].endswith(".png")
+        assert (gs.OUT_DIR / "img" / s["file"]).is_file(), s["file"]
+        assert s["route"].startswith("/") and s["state"]
 
 
 # ---------------------------------------------------------------- 版面與產生物
@@ -202,7 +187,7 @@ def test_committed_outputs_are_up_to_date(built):
     座標由 Graphviz 算，不同版本可能有些微差異，所以 index.html 用「已提交檔案裡的座標」重建後比對，
     只檢查模板、資料、說明文字與繪圖程式是否過期；座標本身另由 test_layout_* 檢查。
     """
-    for name in ("shots.json", "SHOTS.md"):
+    for name in ("shots.json",):
         assert (gs.OUT_DIR / name).read_bytes() == built[name].encode("utf-8"), f"{name} 已過期：請執行 python report/tools/gen_sitemap.py"
     committed = (gs.OUT_DIR / "index.html").read_text(encoding="utf-8")
     data = json.loads(re.search(r'<script type="application/json" id="ui-data">(.*?)</script>', committed, re.S).group(1).replace("<\\/", "</"))
@@ -231,8 +216,9 @@ def test_footer_has_attribution_verbatim(built):
     html = built["index.html"]
     line = gs.attribution()
     assert line.startswith("本簡報/影片所使用之產品名稱與圖片") and line.endswith("展示之用途。")
-    spec_text = (ROOT / "docs/SPEC.md").read_text(encoding="utf-8")
-    assert "> " + line in spec_text  # 逐字出自 SPEC §10.3
+    src = (ROOT / "backend/app/services/catalog.py").read_text(encoding="utf-8")  # 與網站產品頁、推薦頁同一份文字
+    start = src.index("ATTRIBUTION = (")
+    assert line == "".join(re.findall(r'"([^"]*)"', src[start:src.index(")", start)]))
     assert f'<p id="ui-attr">{line}</p>' in html
     assert "畫面為展示用假資料" in html
 

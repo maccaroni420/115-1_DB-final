@@ -1,6 +1,6 @@
 # 資料建置說明（寫報告「資料建置方式」時引用）
 
-> 最後更新：2026-12-07。資料由資料負責人的 `pipeline/` 產生，再由 `etl/load_clean.py` 載入資料庫。逐項的資料觀察與數字來源見 [context/data_insights.md](context/data_insights.md)，已知問題與處理見 [SPEC.md §5](SPEC.md)。
+> 最後更新：2026-12-07。資料由資料負責人的 `pipeline/` 產生，再由 `etl/load_clean.py` 載入資料庫。已知的資料問題與處理方式見下方各節。
 
 ## 重建步驟
 
@@ -11,7 +11,7 @@ python etl/seed_demo.py              # 示範帳號、示範寵物與合作收�
 python etl/gen_synthetic.py --profile stress --seed 115   # 選用：大量合成資料（課程用，請用另一個資料庫）
 ```
 
-資料包（整個 `pipeline/data/`，放在雲端資料夾）不在 GitHub 上，取得方式見 README「取得資料包」。重新抓取原始資料用 `pipeline/run_all.py`（需要金鑰，見 `pipeline/README.md`）；政府資料另可由後端的「手動同步」或 `python etl/gov_sync.py` 更新。
+資料包（整個 `pipeline/data/`）不在 GitHub 上，請向作者索取，見 README「取得資料包」。重新抓取原始資料用 `pipeline/run_all.py`（需要金鑰，見 `pipeline/README.md`）；政府資料另可由後端的「手動同步」或 `python etl/gov_sync.py` 更新。
 
 ## 來源與筆數
 
@@ -33,7 +33,7 @@ python etl/gen_synthetic.py --profile stress --seed 115   # 選用：大量合�
 
 1. **官網沒有價格。** 官網臺灣站所有商品的 price 都是 0，改取 PChome 作為單一參考價：135 個包裝整包直接對上、9 個以整盒單價推算（官網只列單罐、PChome 賣整盒；`price_basis = DERIVED_PER_UNIT`），其餘 36 個沒有價格；另有 7 筆 PChome 商品（官網沒有的型號）未匯入。價格連同來源與查詢日期一起存（`price_source`、`price_observed_at`，四個價格欄位同有同無，由 CHECK 保證）；沒有價格的產品仍會被推薦，只是不納入預算比較。
 2. **官方文字不改寫。** 產品名稱、成分、營養、餵食表、產品特色都照官網原文使用；產品特色先經排除規則（百分比、研究／滿意度、疾病或器官宣稱）過濾才顯示，過濾規則在 `rules-v3.json`，標示「暫定，待審核」。Royal Canin 衍生資料依資料使用授權不進 GitHub。
-3. **餵食指南只載入能可靠解析的格子。** 1,215 格中 `OK` 1,152、`EMPTY` 37、`PARTIAL` 26（8 項產品）；`EMPTY`／`PARTIAL` 不載入。載入時另有 1 格份量欄位與餵食方式不一致（略過）、4 格區間寫成由大到小（交換後載入，原文留在 `source_text`）。乾濕混餵（`MIXED`，208 列）已載入但 v1 推薦不使用。86 項產品有餵食表，其餘 20 項只能用熱量公式。2026-12-07 修正了 3000 號產品（幼犬表）的月齡與乾濕換餵解析，詳見 [worklog/A6-fix.md](worklog/A6-fix.md)。
+3. **餵食指南只載入能可靠解析的格子。** 1,215 格中 `OK` 1,152、`EMPTY` 37、`PARTIAL` 26（8 項產品）；`EMPTY`／`PARTIAL` 不載入。載入時另有 1 格份量欄位與餵食方式不一致（略過）、4 格區間寫成由大到小（交換後載入，原文留在 `source_text`）。乾濕混餵（`MIXED`，208 列）已載入但 v1 推薦不使用。86 項產品有餵食表，其餘 20 項只能用熱量公式。2026-12-07 修正了 3000 號產品（幼犬表）的月齡與乾濕換餵解析（`pipeline/clean_rc.py`；載入程式另有保護：表頭是月齡或預期成犬體重、對應欄位卻是空的列不載入）。
 4. **營養分析缺漏保留為 NULL。** 官網未標示的營養項目不補 0；`kcal_per_kg` 是例外（必填，熱量公式需要）。
 5. **過敏原歸類。** 一個成分可涉及多個類別（`ingredient_allergen` 多對多，170 種成分中 40 種涉及過敏原）。只寫「動物」「肉類」等、來源未標示的成分（15 種，`origin_unspecified`）無法判斷，推薦時只提醒、不排除；沒有任何成分資料的 4 項產品，在寵物有過敏時一律不推薦。
 6. **政府資料只收犬、貓。** 其他動物於清洗／同步時略過，計入 `sync_log.rows_skipped`；`rows_fetched = rows_upserted + rows_skipped + error_count`（`ck_sync_rows_balance`）。

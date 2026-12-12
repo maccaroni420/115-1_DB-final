@@ -57,7 +57,7 @@ def main():
         f"- 產生時間：{dt.datetime.now().strftime('%Y-%m-%d %H:%M')}",
         f"- 資料庫：PostgreSQL `{db_name}`、MongoDB `{settings.mongo_db}`",
         "- 指令：`python -X utf8 db/analysis/run_all.py`（SQL 與 pipeline 原文見同資料夾的 `.sql`／`.json`）",
-        "- **資料說明**：stress 資料庫的帳號、寵物、紀錄、回饋與行為事件為合成資料（見 `docs/worklog/WP5.md`），"
+        "- **資料說明**：stress 資料庫的帳號、寵物、紀錄、回饋與行為事件為合成資料（產生方式見 README「4. 建立資料」），"
         "產品與收容所為真實資料。以下數字用來示範分析方法，不代表真實使用情形。",
         "",
         "| 分析 | 資料來源 | 執行時間（毫秒） | 結果列數 |",

@@ -301,7 +301,7 @@ def write_report(results, sizes, info, shelter_id, runs):
         "",
         f"- 產生時間：{dt.datetime.now().strftime('%Y-%m-%d %H:%M')}；指令：`python -X utf8 db/perf/run_perf.py --runs {runs}`",
         f"- 環境：{version.split(',')[0]}（Docker，本機）；shared_buffers {shared_buffers}、work_mem {work_mem}；JIT 關閉",
-        f"- 資料：stress 資料庫（合成資料，見 docs/worklog/WP5.md）；`pet_record` {rec_rows:,} 筆、{rec_size}；"
+        f"- 資料：stress 資料庫（合成資料，產生方式見 README「4. 建立資料」）；`pet_record` {rec_rows:,} 筆、{rec_size}；"
         f"實驗用收容所 {shelter_id}（在所寵物 {shelter_pets}、移轉 {shelter_transfers} 筆）；"
         f"`pet_record.recorded_at` 的物理排序相關係數 {corr:.2f}",
         f"- 方法：每個查詢先暖機 1 次，再執行 {runs} 次 `EXPLAIN (ANALYZE, BUFFERS)`，表中為執行時間平均（最小）。"

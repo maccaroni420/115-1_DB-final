@@ -1,6 +1,6 @@
 # Schema 實作與設計文件的差異（DB v4）
 
-設計來源：[context/schema_v4_changes.md](context/schema_v4_changes.md)（v4 變更與 Data Dictionary）與 `專案.md`（其餘資料表）。實作在 `db/ddl/01–04_*.sql`：30 張表、16 個 trigger。欄位、型別、值域、鍵與 FK 動作依設計實作；以下是必須偏離的地方，以及實作時補上的部分，寫報告時可引用。設計取捨（為什麼這樣正規化）另見 [SPEC.md §6.3](SPEC.md)。
+設計來源：期末報告第 2 節的 ER 圖與 Data Dictionary。實作在 `db/ddl/01–04_*.sql`：30 張表、16 個 trigger。欄位、型別、值域、鍵與 FK 動作依設計實作；以下是必須偏離的地方，以及實作時補上的部分，寫報告時可引用。設計取捨（為什麼這樣正規化）見期末報告。
 
 ## 必須偏離設計文件的地方
 

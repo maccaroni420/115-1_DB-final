@@ -2,7 +2,7 @@
 
 完整數字與執行計畫由 `run_perf.py` 自動產生在 [`results.md`](results.md)；每個計畫的全文在 `plans/`。本頁是解讀，表格可以直接貼進報告。
 
-- **資料**：stress 資料庫，`pet_record` 1,635,174 筆（222 MB），合成資料（見 `docs/worklog/WP5.md`）。
+- **資料**：stress 資料庫，`pet_record` 1,635,174 筆（222 MB），合成資料（產生方式見 README「4. 建立資料」）。
 - **環境**：本機 Docker PostgreSQL 16，`shared_buffers` 128 MB，JIT 關閉。
 - **方法**：每個查詢暖機 1 次後，跑 5 次 `EXPLAIN (ANALYZE, BUFFERS)` 取平均。
 - **索引情境**：「無效能索引」只有 PK／UNIQUE（刪掉 `db/ddl/04_indexes.sql`），「有效能索引」是正式設定。

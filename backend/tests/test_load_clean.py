@@ -1,7 +1,7 @@
 """WP2：資料包載入（etl/load_clean.py）。
 
 大部分測試用自己產生的小型資料包（欄位與管線輸出相同），不需要 Royal Canin 資料；
-test_real_pack_counts 只在本機有資料包（pipeline/data/clean）時執行，驗證 SPEC §5.2 的筆數。
+test_real_pack_counts 只在本機有資料包（pipeline/data/clean）時執行，驗證真實資料包的筆數。
 """
 import csv
 import sys
@@ -231,5 +231,5 @@ def test_real_pack_counts(db):
     assert skips["product_pair：搭配產品不在產品清單中（未載入）"] == 1
     assert skips["feeding_guide：區間由大到小，已交換後載入"] == 4
     # 2026-12-07 修正 pipeline/clean_rc.py 之後，3000 的月齡／預期成犬體重都解析到了：保護機制不再觸發
-    # （修正前的資料包是 1,117 列、略過 34 列；見 docs/worklog/A6-fix.md）
+    # （修正前的資料包是 1,117 列、略過 34 列）
     assert skips.get("feeding_guide：表頭是月齡或預期成犬體重，但沒有解析到對應欄位（未載入）", 0) == 0

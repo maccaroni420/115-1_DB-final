@@ -5,7 +5,7 @@
   python etl/load_clean.py --reset         # 先清空並重新套用 db/ddl，再載入
   python etl/load_clean.py --clean-dir D   # 指定資料包目錄（預設 pipeline/data/clean）
 
-規則（docs/SPEC.md §5.2–5.4）：
+規則：
   - 整個載入是單一交易；任何對照失敗（例如產品代碼找不到）就整批 rollback 並以非 0 結束
   - 可重複執行：資料庫已是同一份資料時不做任何事；已有其他資料時拒絕執行（請加 --reset）
   - 自然鍵換成代理鍵：rc_item_code、ingredient_name、breed_code、condition_code
@@ -82,7 +82,7 @@ def check_pack(clean_dir):
     if missing:
         raise LoadError(
             f"找不到資料包檔案（{clean_dir}）：{', '.join(missing)}\n"
-            "Royal Canin 衍生資料不在 GitHub 上。請從雲端資料夾下載 data 資料夾（連結見 README「取得資料包」），放到 pipeline/ "
+            "Royal Canin 衍生資料不在 GitHub 上。資料包請向作者索取，放到 pipeline/ "
             "讓檔案位於 pipeline/data/clean/（見 README「取得資料包」），或用 --clean-dir 指定位置。"
         )
 
@@ -108,7 +108,7 @@ GUIDE_COLUMNS = [
 def _header_not_parsed(r):
     """表頭寫的是月齡或預期成犬體重，對應欄位卻是空的：資料包把維度放錯欄（例：3000 的「幼犬幾個月/公斤」表，
     月齡被當成體重、預期成犬體重沒有解析）。這種列若載入，引擎會把月齡當體重查表，所以不載入。
-    源頭在 pipeline/clean_rc.py 的 parse_guides，說明見 docs/worklog/A6-fix.md；資料包修正後這些列會自動通過。"""
+    源頭在 pipeline/clean_rc.py 的 parse_guides（2026-12-07 已修正）；資料包正確時這些列會自動通過。"""
     header = f"{r['table_title']} {r['row_key_raw']} {r['col_key_raw']}"
     no_age = not nz(r["age_month_min"]) and not nz(r["age_month_max"])
     no_expected = not nz(r["expected_adult_weight_kg_min"]) and not nz(r["expected_adult_weight_kg_max"])

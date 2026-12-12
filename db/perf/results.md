@@ -2,7 +2,7 @@
 
 - 產生時間：2026-12-12 16:19；指令：`python -X utf8 db/perf/run_perf.py --runs 5`
 - 環境：PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on aarch64-unknown-linux-gnu（Docker，本機）；shared_buffers 128MB、work_mem 4MB；JIT 關閉
-- 資料：stress 資料庫（合成資料，見 docs/worklog/WP5.md）；`pet_record` 1,635,174 筆、223 MB；實驗用收容所 49（在所寵物 988、移轉 2631 筆）；`pet_record.recorded_at` 的物理排序相關係數 0.16
+- 資料：stress 資料庫（合成資料，產生方式見 README「4. 建立資料」）；`pet_record` 1,635,174 筆、223 MB；實驗用收容所 49（在所寵物 988、移轉 2631 筆）；`pet_record.recorded_at` 的物理排序相關係數 0.16
 - 方法：每個查詢先暖機 1 次，再執行 5 次 `EXPLAIN (ANALYZE, BUFFERS)`，表中為執行時間平均（最小）。「無效能索引」＝只有 PK／UNIQUE（刪除 `db/ddl/04_indexes.sql` 的索引，等同 `init_db --no-indexes`）。緩衝區為頂層節點的 shared hit／read（8 KB 區塊）。資料多半已在快取中，時間代表「熱快取」情況。
 - 索引大小：`ix_petrecord_weight` 51 MB、`pet_record_pkey` 49 MB、`perf_petrecord_time` 35 MB、`perf_petrecord_brin` 24 kB
 

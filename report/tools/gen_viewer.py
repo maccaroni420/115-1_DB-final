@@ -1,4 +1,4 @@
-"""互動式資料庫檢視器產生器（WP-V，規格見 docs/DB_VIEWER_SPEC.md）。
+"""互動式資料庫檢視器產生器。
 
 讀 db/ddl（ddl.py）、Chen 模型（gen_er.py）與欄位說明（gen_datadict.py），
 用 Graphviz neato 在建置時算好 ER 圖座標，輸出單一自足的 docs/db-viewer/index.html（無 CDN、無網路）。
@@ -93,7 +93,7 @@ def _slot(tables, spec):
 
 
 # --------------------------------------------------------------------------------------
-# 3. 模型（規格 §4）
+# 3. 模型
 # --------------------------------------------------------------------------------------
 def parse_triggers():
     """03_triggers.sql → {表: [{name, when, desc}]}；desc 取 CREATE FUNCTION 上方的註解。"""
@@ -230,7 +230,7 @@ def _slot_for_child(tables, jt, parent):
 
 
 def validate_model(model, tables):
-    """規格 §9：每張表可由實體或關係到達；每個外部鍵恰好屬於一個關係（或多值屬性）。"""
+    """每張表可由實體或關係到達；每個外部鍵恰好屬於一個關係（或多值屬性）。"""
     reach = {e["table"] for e in model["entities"]}
     reach |= {r["junction_table"] for r in model["relations"] if r["junction_table"]}
     reach |= {a["junction_table"] for a in model["attributes"] if a["kind"] == "multivalued"}

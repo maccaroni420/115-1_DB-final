@@ -1,4 +1,4 @@
-"""DB Viewer（WP-V）驗收測試，規格 docs/DB_VIEWER_SPEC.md §10。
+"""互動式資料庫檢視器的驗收測試。
 
 純 Python 測試一律執行；瀏覽器測試用 Playwright（headless Chromium），沒有安裝就略過。
 用法：python -m pytest report/tools/tests -q
