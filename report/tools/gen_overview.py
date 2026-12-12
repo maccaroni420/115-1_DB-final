@@ -41,8 +41,8 @@ def er_overview_dot(rankdir="LR"):
     ents, rels = collect()
     L = ['digraph G {',
          '  graph [layout=neato, overlap=false, sep="+8", esep="+4", splines=true, mode=KK, pad=0.1, fontname="Helvetica"];',
-         '  node [fontname="Helvetica", fontsize=24, color=black, penwidth=1.2];',
-         '  edge [dir=none, color=black, penwidth=0.9, fontname="Helvetica", fontsize=17, labelfontsize=19, labeldistance=1.0, len=2.0];']
+         '  node [fontname="Helvetica", fontsize=34, color=black, penwidth=1.4];',
+         '  edge [dir=none, color=black, penwidth=0.9, fontname="Helvetica", fontsize=24, labelfontsize=26, labeldistance=0.9, len=2.0];']
     for t in ents:
         extra = ", peripheries=2" if t in er.WEAK else ""
         L.append(f'  E_{t} [shape=box, label="{t.upper()}", fontname="Helvetica-Bold", margin="0.14,0.08"{extra}];')
@@ -51,7 +51,7 @@ def er_overview_dot(rankdir="LR"):
         if name in OMIT:
             continue
         if len(ends) == 3:   # 三元關係
-            L.append(f'  R_{name} [shape=diamond, label="{name}", fontsize=15, fontname="Helvetica-Bold", margin="0.02,0.02"];')
+            L.append(f'  R_{name} [shape=diamond, label="{name}", fontsize=22, fontname="Helvetica-Bold", margin="0.02,0.02"];')
             for t, card, _total in ends:
                 L.append(f'  E_{t} -> R_{name} [headlabel="{card}"];')
             continue
@@ -65,7 +65,7 @@ def er_overview_dot(rankdir="LR"):
         thick = ", penwidth=2.6" if any(i for _, i in names) else ""   # 識別關係（弱實體）以粗線表示
         # 關係名稱做成壓在線上的白底文字節點，讓名稱與連線的對應不會模糊
         L.append(f'  L_{k} [shape=box, style=filled, fillcolor=white, color=white, label="{label}", '
-                 f'fontsize=17, margin="0.03,0.01", height=0.2];')
+                 f'fontsize=24, margin="0.03,0.01", height=0.2];')
         L.append(f'  E_{a} -> L_{k} [taillabel="{ca}", len=0.9{thick}];')
         L.append(f'  L_{k} -> E_{b} [headlabel="{cb}", len=0.9{thick}];')
     L.append("}")
@@ -98,14 +98,18 @@ def make_er(tries=200):
 def schema_overview_dot(tables):
     """30 個關聯各一個框（表名＋主鍵），外部鍵由子表指向被參考的表；實線 RESTRICT、虛線 CASCADE。"""
     L = ['digraph G {',
-         '  graph [rankdir=LR, nodesep=0.14, ranksep=0.55, pad=0.1, splines=true, fontname="Helvetica"];',
+         '  graph [rankdir=LR, nodesep=0.12, ranksep=0.4, pad=0.1, splines=true, fontname="Helvetica"];',
          '  node [shape=plain, fontname="Helvetica"];',
          '  edge [arrowsize=0.7, penwidth=1.0, color="#222222"];']
     for name, t in tables.items():
         pk = ", ".join(t["pk"])
+        title = name.upper()
+        if len(title) > 13 and "_" in title:   # 長名稱在最後一個底線後換行，縮小整張圖的寬度
+            i = title.rindex("_") + 1
+            title = title[:i] + "<BR/>" + title[i:]
         L.append(f'  {name} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3">'
-                 f'<TR><TD><B><FONT POINT-SIZE="16">{name.upper()}</FONT></B></TD></TR>'
-                 f'<TR><TD><FONT POINT-SIZE="12"><U>{pk}</U></FONT></TD></TR></TABLE>>];')
+                 f'<TR><TD><B><FONT POINT-SIZE="26">{title}</FONT></B></TD></TR>'
+                 f'<TR><TD><FONT POINT-SIZE="20"><U>{pk}</U></FONT></TD></TR></TABLE>>];')
     n = 0
     for name, t in tables.items():
         for _cols, ref, _refcols, on_delete in t["fks"]:

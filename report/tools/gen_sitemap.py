@@ -22,6 +22,7 @@ ROOT = HERE.parents[1]
 ASSETS = HERE / "sitemap"
 OUT_DIR = ROOT / "docs/site-map"
 PDF_OUT = ROOT / "report/report_LaTex/figures/sitemap.pdf"
+TREE_OUT = ROOT / "report/report_LaTex/sections/sitemap_tree.tex"   # 報告用：類似 Linux tree 指令的文字樹（比泡泡圖省版面）
 SPEC_MD = ROOT / "docs/SPEC.md"
 
 PDF_FONT = "Noto Sans CJK TC"  # 只影響 sitemap.pdf；網頁版不使用 Graphviz 的字型
@@ -191,6 +192,72 @@ def dot_source(pdf=False):
     return "\n".join(L) + "\n"
 
 
+def tree_tex():
+    """報告用的頁面樹：仿 Linux `tree` 指令（只顯示路徑最後一段、省略上層目錄），用 LaTeX forest 畫；
+    文字與連線的顏色代表可存取的角色（灰＝公開、藍＝飼主、金＝員工、紅＝管理者）。→ sections/sitemap_tree.tex"""
+    kids = {}
+    for p in PAGES:
+        kids.setdefault(p["parent"], []).append(p)
+    by_id = {p["id"]: p for p in PAGES}
+
+    def seg(p):
+        r = p["route"]
+        return "" if r is None or p["kind"] == "tab" else ("/" if r == "/" else r.rstrip("/").split("/")[-1])
+
+    def node(p, ind):
+        col = "role" + p["role"].capitalize() if p["role"] != "public" else "rolePublic"
+        mark = ""
+        if p["kind"] == "role":
+            txt = r"\textbf{" + _tex(p["label"]) + "}"
+        elif seg(p):
+            txt = r"\texttt{" + _tex(seg(p)) + r"}\ \ " + _tex(p["label"]) + mark
+        else:
+            txt = _tex(p["label"]) + mark
+        pad = "  " * ind
+        txt = r"\makebox[0pt][l]{" + txt + "}"
+        head = f"{pad}[{{{txt}}}, text={col}, edge={{{col}}}"
+        cs = kids.get(p["id"], [])
+        if not cs:
+            return head + "]\n"
+        return head + "\n" + "".join(node(c, ind + 1) for c in cs) + pad + "]\n"
+
+    def forest(body):
+        return "\\begin{forest}\n  dir tree,\n" + body + "\\end{forest}\n"
+
+    login = by_id["login"]
+    roles = {c["role"]: c for c in kids["login"]}
+    # 左欄：首頁、公開頁面、登入與飼主；右欄：員工與管理者（接在登入之後）
+    # 以 login 的子樹只保留 USER，組成左欄
+    def subtree(p, only=None, ind=1):
+        cs = [c for c in kids.get(p["id"], []) if only is None or c["id"] in only]
+        col = "rolePublic" if p["role"] == "public" else "role" + p["role"].capitalize()
+        mark = ""
+        txt = (r"\texttt{" + _tex(seg(p)) + r"}\ \ " + _tex(p["label"]) + mark) if seg(p) else _tex(p["label"])
+        txt = r"\makebox[0pt][l]{" + txt + "}"
+        head = "  " * ind + f"[{{{txt}}}, text={col}, edge={{{col}}}"
+        return head + ("\n" + "".join(node(c, ind + 1) for c in cs) + "  " * ind + "]\n" if cs else "]\n")
+
+    left_body = ("  [{\\makebox[0pt][l]{\\texttt{/}\\ \\ 首頁}}, text=rolePublic\n"
+                 + "".join(node(c, 1) for c in kids["home"] if c["id"] != "login")
+                 + subtree(login, only={roles["USER"]["id"]})
+                 + "  ]\n")
+    right_body = ("  [{\\makebox[0pt][l]{\\texttt{login}\\ \\ 登入（續）}}, text=rolePublic\n"
+                  + "".join(node(roles[r], 1) for r in ("STAFF", "ADMIN"))
+                  + "  ]\n")
+    legend = r"\quad".join(r"\textcolor{%s}{$\blacksquare$ %s}" % (("rolePublic" if r == "public" else "role" + r.capitalize()), ROLE_LABEL[r])
+                           for r in ROLE_COLORS)
+    colors = "".join(f"\\definecolor{{{('rolePublic' if r == 'public' else 'role' + r.capitalize())}}}{{HTML}}{{{c[1][1:].upper()}}}\n"
+                     for r, c in ROLE_COLORS.items())
+    return ("% 由 report/tools/gen_sitemap.py 自動產生，請勿手動編輯\n" + colors
+            + "\\begin{minipage}[t]{0.5\\linewidth}\n" + forest(left_body) + "\\end{minipage}\\hfill\n"
+            + "\\begin{minipage}[t]{0.46\\linewidth}\n" + forest(right_body) + "\\end{minipage}\n\n"
+            + "\\medskip\\centerline{\\small " + legend + "}\n")
+
+
+def _tex(s):
+    return s.replace("\\", r"\textbackslash{}").replace("_", r"\_").replace("#", r"\#").replace("&", r"\&")
+
+
 def run_dot(args, src, binary=False):
     env = dict(os.environ, LC_ALL="C", SOURCE_DATE_EPOCH="0")  # SOURCE_DATE_EPOCH：PDF 不含建立時間
     r = subprocess.run(["dot", *args], input=src.encode("utf-8"), capture_output=True, env=env)
@@ -354,6 +421,8 @@ def main():
     if not args.no_pdf:
         PDF_OUT.write_bytes(build_pdf())
         print(f"  {PDF_OUT}")
+        TREE_OUT.write_text(tree_tex(), encoding="utf-8")
+        print(f"  {TREE_OUT}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,54 @@
+% 由 report/tools/gen_sitemap.py 自動產生，請勿手動編輯
+\definecolor{rolePublic}{HTML}{6B7280}
+\definecolor{roleUser}{HTML}{1677FF}
+\definecolor{roleStaff}{HTML}{D48806}
+\definecolor{roleAdmin}{HTML}{CF1322}
+\begin{minipage}[t]{0.5\linewidth}
+\begin{forest}
+  dir tree,
+  [{\makebox[0pt][l]{\texttt{/}\ \ 首頁}}, text=rolePublic
+  [{\makebox[0pt][l]{\texttt{products}\ \ 飼料目錄}}, text=rolePublic, edge={rolePublic}
+    [{\makebox[0pt][l]{\texttt{:id}\ \ 產品詳情}}, text=rolePublic, edge={rolePublic}]
+  ]
+  [{\makebox[0pt][l]{\texttt{animals}\ \ 待領養動物}}, text=rolePublic, edge={rolePublic}
+    [{\makebox[0pt][l]{\texttt{:id}\ \ 動物詳情}}, text=rolePublic, edge={rolePublic}]
+  ]
+  [{\makebox[0pt][l]{\texttt{login}\ \ 登入}}, text=rolePublic, edge={rolePublic}
+    [{\makebox[0pt][l]{\textbf{飼主 USER}}}, text=roleUser, edge={roleUser}
+      [{\makebox[0pt][l]{\texttt{pets}\ \ 我的寵物}}, text=roleUser, edge={roleUser}
+        [{\makebox[0pt][l]{\texttt{:id}\ \ 寵物詳情}}, text=roleUser, edge={roleUser}
+          [{\makebox[0pt][l]{分頁：體重與觀察}}, text=roleUser, edge={roleUser}]
+          [{\makebox[0pt][l]{分頁：飼料推薦}}, text=roleUser, edge={roleUser}]
+        ]
+      ]
+      [{\makebox[0pt][l]{\texttt{summaries}\ \ 家戶總結}}, text=roleUser, edge={roleUser}]
+      [{\makebox[0pt][l]{\texttt{transfers}\ \ 領養移轉}}, text=roleUser, edge={roleUser}]
+    ]
+  ]
+  ]
+\end{forest}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\begin{forest}
+  dir tree,
+  [{\makebox[0pt][l]{\texttt{login}\ \ 登入（續）}}, text=rolePublic
+  [{\makebox[0pt][l]{\textbf{員工 STAFF}}}, text=roleStaff, edge={roleStaff}
+    [{\makebox[0pt][l]{\texttt{status}\ \ 合作狀態}}, text=roleStaff, edge={roleStaff}]
+    [{\makebox[0pt][l]{\texttt{animals}\ \ 本所動物}}, text=roleStaff, edge={roleStaff}]
+    [{\makebox[0pt][l]{\texttt{pets}\ \ 寵物檔案}}, text=roleStaff, edge={roleStaff}
+      [{\makebox[0pt][l]{\texttt{:id}\ \ 寵物詳情}}, text=roleStaff, edge={roleStaff}]
+    ]
+    [{\makebox[0pt][l]{\texttt{summaries}\ \ 飼料總結}}, text=roleStaff, edge={roleStaff}]
+    [{\makebox[0pt][l]{\texttt{transfers}\ \ 送養移轉}}, text=roleStaff, edge={roleStaff}]
+  ]
+  [{\makebox[0pt][l]{\textbf{管理者 ADMIN}}}, text=roleAdmin, edge={roleAdmin}
+    [{\makebox[0pt][l]{\texttt{applications}\ \ 申請審核}}, text=roleAdmin, edge={roleAdmin}]
+    [{\makebox[0pt][l]{\texttt{products}\ \ 產品管理}}, text=roleAdmin, edge={roleAdmin}]
+    [{\makebox[0pt][l]{\texttt{sync}\ \ 資料同步}}, text=roleAdmin, edge={roleAdmin}]
+    [{\makebox[0pt][l]{\texttt{stats}\ \ 統計}}, text=roleAdmin, edge={roleAdmin}]
+  ]
+  ]
+\end{forest}
+\end{minipage}
+
+\medskip\centerline{\small \textcolor{rolePublic}{$\blacksquare$ 公開}\quad\textcolor{roleUser}{$\blacksquare$ 飼主}\quad\textcolor{roleStaff}{$\blacksquare$ 員工}\quad\textcolor{roleAdmin}{$\blacksquare$ 管理者}}

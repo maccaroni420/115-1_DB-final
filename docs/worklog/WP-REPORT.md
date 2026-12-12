@@ -1,18 +1,43 @@
-# WP-REPORT：期末報告第二輪修訂（進行中，2026-12-11）
+# WP-REPORT：期末報告第二輪修訂（進行中，2026-12-12 更新）
 
-依據：助教 12/11 回覆（報告改放**總覽圖、精簡版 ER Diagram、Data Dictionary、網頁超連結**，刪除完整 ER 與 Schema 圖）與組員的 23 點修改意見。**狀態：約完成一半；目前 24 頁，超過 20 頁上限（分工與心得尚未寫，約再 +1 頁）。**
+依據：助教 12/11 回覆（報告改放**總覽圖、精簡版 ER Diagram、Data Dictionary、網頁超連結**，刪除完整 ER 與 Schema 圖）與組員的修改意見。
+**狀態：已完成「結構調整」；目前 21 頁（分工與心得尚未寫，估計 +1 頁，上限 20 頁），下方「待辦」是下一輪的精簡與檢查。** 數據重跑另見 [WP-R.md](WP-R.md)。
 
-## 已完成（`report/report_LaTex/main.tex` 與 `report/tools/`）
-- 刪除 `er_1..5.pdf`、`schema_1..4.pdf` 與 `gen_schema_tikz.py`；新增 `gen_overview.py`（只需 Graphviz）產生 `figures/er_overview.pdf`（精簡 ER：20 實體、33 個關係，省略屬性與 6 條稽核關係）與 `figures/schema_overview.pdf`（30 個關聯，實線 RESTRICT、虛線 CASCADE）。兩張放在橫式頁面（`pdflscape`）。`gen_er.py` 保留，互動式檢視器仍會用到。
-- 新增 `recommendation_flow.dot`（推薦流程圖，放在 3.2）；`architecture.dot` 改直式並放大；`figures/shot_pet_recommend.png`（推薦頁截圖，已裁掉下半部含「競賽」字樣的小字）；`sitemap.pdf` 放進 2.5。
-- 第 1 章：移除所有競賽相關語句；第一次出現 Royal Canin 處加腳註；STAFF 申請流程、粗體「未登入者／資料分析師」、第 10–15 點、一般功能移到 1.2。
-- 2.1、2.2 重寫；2.4 改為概念優先；2.4.1 補 `pet_condition` 複合主鍵與絕育欄位兩個取捨；2.5 結合頁面樹與截圖；2.6 端點數改為 75；2.7、3.1 措辭與 repo 超連結；新增「限制與未來工作」。
-- 修正：外部鍵 36 RESTRICT／15 CASCADE、寵物詳情五個分頁、「凌晨 3 點排程」改為「適合排在」（專案尚無排程）。
+## 已完成
+- **圖表**：刪除 `er_1..5.pdf`、`schema_1..4.pdf`、`gen_schema_tikz.py`；新增 `report/tools/gen_overview.py`（只需 Graphviz）產生 `figures/er_overview.pdf`（精簡 ER：20 實體、33 個關係，省略屬性與 6 條稽核關係）與 `figures/schema_overview.pdf`（30 個關聯，實線 RESTRICT、虛線 CASCADE）。兩張總覽圖改為一般大小的圖（不再獨佔橫式頁面），圖內字體已放大。`gen_er.py` 保留（互動式檢視器使用）。
+- **前端頁面樹**：圖 3 改為仿 Linux `tree` 指令的文字樹（`forest` 套件，只顯示路徑最後一段，顏色代表可存取的角色，不標有無截圖）；內容由 `gen_sitemap.py` 自動產生到 `report/report_LaTex/sections/sitemap_tree.tex`（請勿手動編輯）。刪除寵物詳情頁截圖 `shot_pet_recommend.png`。
+- 新增推薦流程圖（3.2）、架構圖改直式並放大、`main.tex` 第 1 章競賽語句移除與腳註、2.1／2.2／2.4／2.5 改寫、外部鍵數量更正（36 RESTRICT／15 CASCADE）、「限制與未來工作」小節、repo 超連結巨集 `\repo`。
 
-## 待辦
-1. **頁數**（需組員決定）：Data Dictionary 約 4.5 頁，建議縮成欄位／型別／鍵三欄並連到 db-viewer；再視情況縮小截圖、流程圖與 3.4 的 SQL 範例。目標：含分工與心得 ≤ 20 頁。
-2. 第 4 章分工與第 5 章心得、YouTube 連結（仍是 `\TODO`）。
-3. 第 3 章（SQL、效能、交易、併行）逐段審查；2.3 Data Dictionary 檢查。
-4. 數據重跑：見 [WP-R.md](WP-R.md)（重跑後再改 `main.tex` 的數字）。
-5. 確認 `repo` 巨集的超連結分支為 `main`、GitHub Pages 三個網址可開。
-6. 定稿後更新 `report/報告要求與格式.md`（圖表產生程式、頁數說明已過期）；`main.pdf` 最後再編譯、再進 repo。
+## 待辦（尚未修改，下一輪依序處理）
+
+1. **2.1 第一段精簡。** 改為：「本系統的概念模型有 20 個實體、39 個關係與 227 個欄位，因此報告只放精簡版的總覽圖（圖 1）；完整版 ER Diagram 放在互動式網頁。」之後以一到兩句說明總覽圖省略了什麼（各實體的屬性、全部／部分參與的標示、6 條只表示「由哪個帳號建立」的稽核關係，以及同一對實體的多個關係合併成一條線）。
+2. **連結不印長網址。** 把 `\url{https://…}` 改成 `\href{網址}{互動式網頁}` 這類有意義的連結文字（2.1、2.3 前言、2.5 的頁面樹網頁，以及 3.x 以 `\repo` 呈現的檔案路徑，例如備份清單、`db/analysis`、`results.md`、`run_perf.py`、`concurrency_demo.py`、`gov_sync.py`，也改成描述性文字）。助教要求「GitHub 與報告都附超連結」，只要連結可點即可；唯一代價是紙本列印後看不到網址，若在意，可在一處保留簡短網域或 QR code。
+3. **ER Diagram 段落刪減。** 刪除「如何閱讀總覽圖」整段（符號不需要介紹，見文末助教範例）；若雙框、粗線、菱形需要交代，只在圖說裡用一句話。其下五個功能段落（收容所與帳號、寵物與送養、寵物健康、飼料產品、推薦總結與回饋）各縮成 2–3 句，只留「為什麼這樣建模」的設計決策，不重複圖上已經看得到的關係。
+4. **ER 總覽圖的基數（1、N、M）與節點或連線重疊。** 調整 `gen_overview.py`：加大 `labeldistance`／調整 `labelangle`，或把基數改放進連線上的白底標籤（例如「N ── OWNS ── 1」），並在挑選 seed 時把「基數標籤與節點／連線重疊」納入評分；改完以直式頁面實際縮放後的大小檢查可讀性。
+5. **縮減正規化分析（2.4）。** 預設讀者已懂各個 NF，刪除每個 NF 的定義說明；每個 NF 只寫「哪些欄位可能有什麼問題 → 我們怎麼設計所以沒有問題」，舉例精簡，不用自問自答的句型。4NF 的寫法維持。
+6. **圖片大小。** 前端頁面樹（圖 3）縮為 0.75 倍頁寬（以 `\resizebox{0.75\textwidth}{!}{\input{sections/sitemap_tree.tex}}` 包起來）；系統架構圖（圖 4）改為 `width=0.8\textwidth`。
+7. **刪除 2.4.1 兩段**：「健康狀況表保留複合主鍵」「名稱相近但意義不同的欄位刻意不共用值域」。注意：`report/報告要求與格式.md` §6.5 原本要求在報告說明這兩點（複合主鍵理由、`neutered_target` 語意），刪除後請同步修改該文件的說明，或確認已不需要。
+8. **刪除 2.5「寵物詳情頁分為……」整段。**
+9. **表 32（E1）與表 35（接受與取消同時發生時的執行順序）**：字體改小（例如 `\footnotesize` 或 `\scriptsize`，並視需要縮小欄距 `\tabcolsep`）。
+10. **檢查中文標點符號（提案報告曾被助教指出）。** 寫一支檢查腳本（例如 `report/tools/check_punct.py`），掃描 `main.tex` 與自動產生的 `sections/datadict.tex`（內容來自 DDL 註解），找出夾在中文字之間的半形 `, ; : ( ) ? !`、中文句末的半形 `.`，以及不一致的引號與刪節號；程式碼、檔名、網址、數學式與英文句子內的標點除外。逐一修正後重新編譯。
+11. **頁數與刪減方案（需與組員討論）。** 目前頁數分佈：第 1 章約 1.2 頁、第 2 章約 12 頁（其中 Data Dictionary 約 4.5 頁）、第 3 章約 6.5 頁；分工資訊加專案心得估計 1 頁，上限 20 頁。完成上述 1–9 項後重新量頁數，若仍超過，提出刪減方案（候選：Data Dictionary 精簡欄位、縮小或合併圖表、刪減 3.4 的 SQL 範例與 3.3 的分析說明）供組員決定。
+
+## 之後
+- 第 4 章分工、第 5 章心得、YouTube 連結（仍是 `\TODO`）。
+- 第 3 章逐段審查；2.3 Data Dictionary 檢查（目前暫不動）。
+- 數據重跑：[WP-R.md](WP-R.md)。
+- 確認 `\repo` 巨集的 GitHub 分支為 `main`、GitHub Pages 的網址可開。
+- 定稿後更新 `report/報告要求與格式.md`（圖表產生程式、頁數說明已過期），再編譯 `main.pdf` 並進 repo。
+
+## 參考：助教提供的 ER Diagram 範例（2.1 的寫法）
+> 圖 1 是「I'm in」的 ER Diagram。其中有四個實體（entity），分別是 USER、STUDY_EVENT、CLASSROOM、COURSE，以及四個關係（relationship），包括 HOLD、PARTICIPATE、BOOK、STUDY_FOR。
+>
+> USER 代表使用「I'm in」平台的任何人。註冊時系統會要求使用者提供名稱、信箱、密碼，註冊後便會產生一個專屬於該使用者的代號，並將他的身分設定為 User。經過後臺手動設定，可以為特定使用者再加上 Admin 身分，因此 Role 是多值屬性。
+>
+> STUDY_EVENT 代表讀書會。一位使用者可以發起（HOLD）多場讀書會，也可以參加（PARTICIPATE）多場讀書會。參加時，系統會記錄使用者加入的時間（Join_time）。PARTICIPATE 上另有 Status 與 Leave_time 兩個屬性：使用者退出讀書會時，系統不會刪除這段參加關係，而是把 Status 從 Joined 改為 Left，並記錄退出時間。這樣業務經營者仍然可以看到誰曾經加入、又在什麼時候退出。
+>
+> 一場讀書會會借用（BOOK）一間教室（CLASSROOM）在某一天的一到三個時段，因此 Event_period 是 BOOK 上的多值屬性；一間教室則可以被多場讀書會借用。一場讀書會只討論一門課程（STUDY_FOR），一門課程可以有多場讀書會。
+>
+> COURSE 與 CLASSROOM 各有一個 Status 屬性，值為 Active 或 Removed，用來表示這門課程或這間教室是否已被業務經營者移除。
+
+重點：只列出實體與關係名稱，接著用白話說明「值得注意的設計決策」（多值屬性、關係上的屬性、為何不刪除而改狀態），不介紹圖例符號。
