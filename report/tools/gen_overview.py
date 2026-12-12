@@ -52,8 +52,11 @@ def er_overview_dot(rankdir="LR"):
             continue
         if len(ends) == 3:   # 三元關係
             L.append(f'  R_{name} [shape=diamond, label="{name}", fontsize=22, fontname="Helvetica-Bold", margin="0.02,0.02"];')
-            for t, card, _total in ends:
-                L.append(f'  E_{t} -> R_{name} [headlabel="{card}"];')
+            for i, (t, card, _total) in enumerate(ends):
+                L.append(f'  T_{name}{i} [shape=box, style=filled, fillcolor=white, color=white, fontsize=28, '
+                         f'margin="0.03,0.01", height=0.2, label="{card}"];')
+                L.append(f'  E_{t} -> T_{name}{i} [len=1.0];')
+                L.append(f'  T_{name}{i} -> R_{name} [len=0.9];')
             continue
         (a, ca, _), (b, cb, _) = ends
         # 箭頭方向：由 N（或 M）端指向 1 端，使分層由「明細」到「主檔」
@@ -63,29 +66,34 @@ def er_overview_dot(rankdir="LR"):
     for k, ((a, b, ca, cb), names) in enumerate(pairs.items()):
         label = "／".join(n for n, _ in names)
         thick = ", penwidth=2.6" if any(i for _, i in names) else ""   # 識別關係（弱實體）以粗線表示
-        # 關係名稱做成壓在線上的白底文字節點，讓名稱與連線的對應不會模糊
+        # 關係名稱與兩端的基數都做成壓在線上的白底小節點：基數離開實體框，擠在同一個實體旁邊的線也不會互相重疊
+        small = 'shape=box, style=filled, fillcolor=white, color=white, fontsize=28, margin="0.03,0.01", height=0.2'
         L.append(f'  L_{k} [shape=box, style=filled, fillcolor=white, color=white, label="{label}", '
                  f'fontsize=24, margin="0.03,0.01", height=0.2];')
-        L.append(f'  E_{a} -> L_{k} [taillabel="{ca}", len=0.9{thick}];')
-        L.append(f'  L_{k} -> E_{b} [headlabel="{cb}", len=0.9{thick}];')
+        L.append(f'  CA_{k} [{small}, label="{ca}"];')
+        L.append(f'  CB_{k} [{small}, label="{cb}"];')
+        L.append(f'  E_{a} -> CA_{k} [len=1.0{thick}];')
+        L.append(f'  CA_{k} -> L_{k} [len=0.6{thick}];')
+        L.append(f'  L_{k} -> CB_{k} [len=0.6{thick}];')
+        L.append(f'  CB_{k} -> E_{b} [len=1.0{thick}];')
     L.append("}")
     return "\n".join(L)
 
 
-def best_seed(dot_path, tries, min_ratio=1.45):
-    """交叉／穿越分數最低的 seed；寬高比低於 min_ratio（橫式頁面放不滿）的版面加罰分。"""
+def best_seed(dot_path, tries, max_ratio=1.1):
+    """交叉／穿越分數最低的 seed；寬高比高於 max_ratio（放進直式頁面會縮得太小）的版面加罰分。"""
     best = None
     for seed in range(1, tries + 1):
         plain = subprocess.run(["neato", f"-Gstart={seed}", "-Tplain", str(dot_path)],
                                capture_output=True, text=True, check=True).stdout
         w, h = map(float, plain.splitlines()[0].split()[2:4])
-        score = er.badness(plain) + round(80 * max(0.0, min_ratio - w / h))
+        score = er.badness(plain) + round(150 * max(0.0, w / h - max_ratio))
         if best is None or score < best[0]:
             best = (score, seed)
     return best
 
 
-def make_er(tries=200):
+def make_er(tries=80):
     dot = BUILD / "er_overview.dot"
     dot.write_text(er_overview_dot(), encoding="utf-8")
     score, seed = best_seed(dot, tries)

@@ -250,8 +250,8 @@ def tree_tex():
                      for r, c in ROLE_COLORS.items())
     return ("% 由 report/tools/gen_sitemap.py 自動產生，請勿手動編輯\n" + colors
             + "\\begin{minipage}[t]{0.5\\linewidth}\n" + forest(left_body) + "\\end{minipage}\\hfill\n"
-            + "\\begin{minipage}[t]{0.46\\linewidth}\n" + forest(right_body) + "\\end{minipage}\n\n"
-            + "\\medskip\\centerline{\\small " + legend + "}\n")
+            + "\\begin{minipage}[t]{0.46\\linewidth}\n" + forest(right_body) + "\\end{minipage}\n"
+            + "\\gdef\\sitemaplegend{" + legend + "}  % 圖例：放在樹的下方（見 main.tex）\n")
 
 
 def _tex(s):

@@ -15,6 +15,9 @@
 \usepackage{float}
 \usepackage{multicol}\usepackage{tabularx}\usepackage{caption}
 \usepackage{adjustbox}
+\usepackage{enumitem}\setlist{itemsep=1pt,parsep=0pt,topsep=2pt,partopsep=0pt}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{8pt plus 2pt}{3pt}\titlespacing*{\subsection}{0pt}{6pt plus 2pt}{2pt}\titlespacing*{\subsubsection}{0pt}{4pt plus 1pt}{1pt}
 \usepackage{hyperref}
 \usepackage[edges]{forest}
 % 仿 Linux tree 指令的目錄樹（頁面樹用）
@@ -38,15 +41,17 @@
 \setCJKmainfont{Songti TC}\setCJKsansfont{Heiti TC}\setCJKmonofont{Heiti TC}}}
 \renewcommand{\baselinestretch}{1.15}
 
-\parskip=5pt
+\parskip=4pt
 \setlength{\emergencystretch}{3em}
 \parindent=22pt
 
 \definecolor{commentGreen}{RGB}{0, 96, 0}
+\definecolor{rolePublic}{HTML}{6B7280}\definecolor{roleUser}{HTML}{1677FF}\definecolor{roleStaff}{HTML}{D48806}\definecolor{roleAdmin}{HTML}{CF1322} % 與 sections/sitemap_tree.tex 相同，圖例在樹的外面也要用
 \definecolor{stringGray}{RGB}{109, 109, 109}
 \newcommand{\TODO}[1]{\textcolor{red}{\textbf{【待補：#1】}}}
 \newcommand{\tb}[1]{\texttt{#1}}
 % 連到 GitHub 專案內的檔案或資料夾：\repo{blob 或 tree}{路徑}
+\newcommand{\repol}[3]{\href{https://github.com/maccaroni420/115-1_DB-final/#1/main/#2}{#3}}
 \newcommand{\repo}[2]{\href{https://github.com/maccaroni420/115-1_DB-final/#1/main/#2}{\texttt{\detokenize{#2}}}}
 
 \lstset{
@@ -99,21 +104,21 @@ B12902008 翁子晴、B12902106 何易儒、B12902125 張晏華、B12902136 劉�
 \item \textbf{收容所員工（STAFF）}：註冊時選擇任職的收容所，帳號為待審核（\tb{PENDING}）。收容所本身沒有帳號，所以合作申請由員工代表所屬收容所提出：員工註冊後，系統會\textbf{以該員工的名義，替其任職的收容所向管理者送出一筆合作申請}。管理者核准後，員工帳號啟用，該收容所成為合作收容所。
 \item \textbf{系統管理者／飼料供應商（ADMIN）}：維護產品、健康狀況分類、帳號、合作申請與政府資料同步，並查看\textbf{去識別化}的統計。
 \end{itemize}
-\textbf{未登入者}可以瀏覽飼料目錄與待領養動物。\textbf{資料分析師}不使用前端，直接以 \repo{tree}{db/analysis} 中的指令分析資料庫（第 \ref{subsection:analysis} 節）。
+\textbf{未登入者}可以瀏覽飼料目錄與待領養動物。\textbf{資料分析師}不使用前端，直接以\repol{tree}{db/analysis}{分析指令}分析資料庫（第 \ref{subsection:analysis} 節）。
 
 \subsection{系統功能}
 \label{subsection:system functions}
 
 註冊、登入、修改個人資料與停用帳號等一般功能不再贅述。
 
-\textbf{USER（飼主）}：(1) 管理寵物檔案，持續記錄體重、體態（BCS）、食慾、糞便等觀察，系統保存每一次紀錄；(2) 登錄健康狀況、特殊需求與食物過敏（可標示「已改善」），以及每段期間的食物與每日份量；(3) \textbf{取得飼料推薦}：可設定每月預算與偏好種類，結果分為有推薦（前 3 名，各附每日份量、份量依據、每月參考花費與原因）、無符合產品、轉介獸醫三種，每次推薦都留下紀錄，可查詢歷史與比較兩次推薦；(4) \textbf{家戶飼料總結}：彙整名下所有寵物的推薦，計算各產品合計用量與每月花費；(5) 確認或拒絕收容所發起的\textbf{領養移轉}；(6) 匯入非合作收容所的動物、回饋飼料接受度、多條件查詢飼料目錄與待領養動物。
+\textbf{USER（飼主）}：（1）管理寵物檔案，持續記錄體重、體態（BCS）、食慾、糞便等觀察，系統保存每一次紀錄；（2）登錄健康狀況、特殊需求與食物過敏（可標示「已改善」），以及每段期間的食物與每日份量；（3）\textbf{取得飼料推薦}：可設定每月預算與偏好種類，結果分為有推薦（前 3 名，各附每日份量、份量依據、每月參考花費與原因）、無符合產品、轉介獸醫三種，每次推薦都留下紀錄，可查詢歷史與比較兩次推薦；（4）\textbf{家戶飼料總結}：彙整名下所有寵物的推薦，計算各產品合計用量與每月花費；（5）確認或拒絕收容所發起的\textbf{領養移轉}；（6）匯入非合作收容所的動物、回饋飼料接受度、多條件查詢飼料目錄與待領養動物。
 
-\textbf{STAFF（收容所員工）}：(1) 從政府資料中本所的待領養動物建立寵物檔案，補上政府資料沒有的體重與出生日期；(2) 為本所寵物記錄健康與飲食、取得推薦；(3) 為全所寵物產生\textbf{收容所飼料總結}，作為採購參考；(4) 輸入領養人的電子信箱\textbf{發起送養移轉}或取消，領養人接受後寵物改由飼主管理。
+\textbf{STAFF（收容所員工）}：（1）從政府資料中本所的待領養動物建立寵物檔案，補上政府資料沒有的體重與出生日期；（2）為本所寵物記錄健康與飲食、取得推薦；（3）為全所寵物產生\textbf{收容所飼料總結}，作為採購參考；（4）輸入領養人的電子信箱\textbf{發起送養移轉}或取消，領養人接受後寵物改由飼主管理。
 
-\textbf{ADMIN（管理者）}：(1) 管理產品主檔、包裝與參考價、適用的需求與品種、上下架；(2) 管理健康狀況分類（含「僅轉介獸醫」標記）；(3) 審核合作申請、管理帳號與合作狀態；(4) 手動觸發政府資料同步並查看每次同步的筆數與異常；(5) 查看第 \ref{subsection:analysis} 節中去識別化的統計。
+\textbf{ADMIN（管理者）}：（1）管理產品主檔、包裝與參考價、適用的需求與品種、上下架；（2）管理健康狀況分類（含「僅轉介獸醫」標記）；（3）審核合作申請、管理帳號與合作狀態；（4）手動觸發政府資料同步並查看每次同步的筆數與異常；（5）查看第 \ref{subsection:analysis} 節中去識別化的統計。
 
 \textbf{系統級指令}：
-(1) \textbf{政府資料同步}（\repo{blob}{etl/gov_sync.py}）：分頁抓取「動物認領養」資料、正規化欄位、只保留犬貓，以 upsert 寫入鏡像表，\textbf{當次}完整抓取中已消失的動物改為未公告；以 advisory lock 防止兩個 sync 指令同時執行，每次同步留下一筆 \tb{SYNC\_LOG}。(2) \textbf{記錄使用者行為}：搜尋、瀏覽與點擊推薦項目時，後端在回應送出後把事件寫入 MongoDB（第 \ref{subsection:nosql} 節）。
+（1）\textbf{政府資料同步}（\repol{blob}{etl/gov_sync.py}{同步程式}）：分頁抓取「動物認領養」資料、正規化欄位、只保留犬貓，以 upsert 寫入鏡像表，\textbf{當次}完整抓取中已消失的動物改為未公告；以 advisory lock 防止兩個 sync 指令同時執行，每次同步留下一筆 \tb{SYNC\_LOG}。（2）\textbf{記錄使用者行為}：搜尋、瀏覽與點擊推薦項目時，後端在回應送出後把事件寫入 MongoDB（第 \ref{subsection:nosql} 節）。
 
 所有「刪除」都是更新狀態（帳號 \tb{DELETED}、寵物 \tb{DELETED}、產品 \tb{DISCONTINUED}、包裝 \tb{OFF\_SHELF}），歷史紀錄完整保留，原因見第 \ref{subsection:delete policy} 節。
 
@@ -123,21 +128,19 @@ B12902008 翁子晴、B12902106 何易儒、B12902125 張晏華、B12902136 劉�
 \subsection{ER Diagram}
 \label{subsection:er}
 
-本系統的概念模型有 20 個實體與 39 個關係。每個實體還有各自的屬性（全部 227 個欄位），若全部畫在同一張圖上，字會小到無法閱讀，因此報告只放\textbf{精簡版的總覽圖}（圖 \ref{fig:erov}）；含全部屬性、可縮放、並與 Data Dictionary 互相連動的完整版 ER Diagram 放在互動式網頁 \url{https://maccaroni420.github.io/115-1_DB-final/db-viewer/}（同樣附在 GitHub 專案的 README 最上方）。
-
-\textbf{如何閱讀總覽圖。}矩形是實體；雙框矩形是弱實體，也就是必須依附擁有者才能識別的實體（例如一筆體重紀錄必須指出是哪隻寵物）；連線上的文字是關係名稱，兩端的 1、N、M 是基數（例如一間收容所有 N 隻寵物，一隻寵物只屬於 1 間收容所；兩端都不是 1 代表多對多）；粗線是弱實體與擁有者之間的識別關係；菱形是三元關係 \tb{COVERS}（一份飼料總結涵蓋多隻寵物，並記錄每隻寵物採用的是哪一次推薦）。為了精簡，總覽圖省略三類資訊：各實體的屬性（含衍生、多值與複合屬性，見完整版與第 \ref{subsection:dd} 節）、全部／部分參與的標示，以及 6 個只表示「由哪個帳號建立」的稽核關係（\tb{REQUESTS}、\tb{RECORDS}、\tb{RECORDS\_DIET}、\tb{CREATES}、\tb{FOR\_HOUSEHOLD}、\tb{RUNS}）；同一對實體之間的多個關係（\tb{INITIATES}／\tb{ADOPTS}、\tb{SUBMITS}／\tb{REVIEWS}）合併成一條線。
+本系統的概念模型有 20 個實體、39 個關係與 227 個欄位，因此報告只放精簡版的總覽圖（圖 \ref{fig:erov}）；完整版 ER Diagram 放在\href{https://maccaroni420.github.io/115-1_DB-final/db-viewer/}{互動式網頁}（同樣附在 GitHub 專案的 README 最上方）。總覽圖省略各實體的屬性、全部／部分參與的標示，以及 6 條只表示「由哪個帳號建立」的稽核關係，同一對實體的多個關係（\tb{INITIATES}／\tb{ADOPTS}、\tb{SUBMITS}／\tb{REVIEWS}）則合併成一條線。
 
 以下依功能說明幾個重要的設計決定。
 
-\textbf{收容所與帳號。}\tb{AREA}、\tb{SHELTER} 對應政府代碼表，\tb{SHELTER\_ANIMAL} 是政府待領養動物的鏡像，每隻記錄最後寫入它的同步批次（\tb{SYNCED\_BY}）；每次同步產生一筆 \tb{SYNC\_LOG}。員工任職於一個收容所（\tb{WORKS\_AT}）。合作申請的\textbf{對象}是收容所（\tb{APPLIES\_FOR}），\textbf{提出}申請的是員工（\tb{SUBMITS}，因為收容所本身沒有帳號），\textbf{審核}的是管理者（\tb{REVIEWS}）；每一次申請都留下紀錄，\tb{SHELTER.partner\_status} 只代表最新結果。
+\textbf{收容所與帳號。}政府資料的鏡像 \tb{SHELTER\_ANIMAL} 與平台資料分開，每隻記錄最後寫入它的同步批次（\tb{SYNCED\_BY}）。收容所本身沒有帳號，所以合作申請的對象是收容所（\tb{APPLIES\_FOR}）、提出者是員工（\tb{SUBMITS}）、審核者是管理者（\tb{REVIEWS}）；每次申請都留下紀錄，\tb{SHELTER.partner\_status} 只代表最新結果。
 
-\textbf{寵物與送養。}\tb{PET} 與政府鏡像分開：同步會覆寫鏡像，但不能覆寫員工輸入的健康資料；一隻寵物最多對應一隻政府動物（\tb{SOURCE\_OF}，1:1）。寵物在送養前由收容所照顧（\tb{CARES\_FOR}），送養後由飼主擁有（\tb{OWNS}），任一時間點恰好屬於其中一方。送養時由員工發起移轉（\tb{INITIATES}）、領養人確認（\tb{ADOPTS}），並在移轉當下記錄送養的收容所（\tb{FROM\_SHELTER}），因為員工可能調職，送養後 \tb{PET.shelter\_id} 也會變成空值。月齡 \tb{age} 由出生日期計算，是衍生屬性，不儲存。
+\textbf{寵物與送養。}\tb{PET} 與政府鏡像分開：同步會覆寫鏡像，但不能覆寫員工輸入的健康資料。寵物送養前由收容所照顧（\tb{CARES\_FOR}）、送養後由飼主擁有（\tb{OWNS}），任一時間點恰好屬於其中一方；移轉當下另記錄送養的收容所（\tb{FROM\_SHELTER}），因為員工可能調職，送養後 \tb{PET.shelter\_id} 也會變成空值。月齡由出生日期計算，是衍生屬性，不儲存。
 
-\textbf{寵物健康。}體重與觀察是弱實體 \tb{PET\_RECORD}，以紀錄時間為部分鍵、經識別關係 \tb{LOGS} 依附於寵物；寵物與健康狀況是多對多關係 \tb{HAS\_CONDITION}，開始日期與狀態是這個關係本身的屬性。員工與飼主都可以新增紀錄，因此寵物移轉後仍可分辨哪些紀錄是收容期間留下的。
+\textbf{寵物健康。}體重與觀察是依附於寵物的弱實體 \tb{PET\_RECORD}；員工與飼主都可以新增紀錄，因此寵物移轉後仍可分辨哪些紀錄是收容期間留下的。\tb{HAS\_CONDITION} 的開始日期與狀態是關係本身的屬性。
 
-\textbf{飼料產品。}包裝與參考價獨立為 \tb{PRODUCT\_PACKAGE}；官網餵食表的每一格（\tb{FEEDING\_GUIDE}）與官網的產品特色原文（\tb{PRODUCT\_BENEFIT}）都是弱實體。產品以多對多關係連到成分（\tb{CONTAINS}，以 \tb{seq\_no} 保留成分表的順序）、特殊需求（\tb{SUITS}）與品種（\tb{FOR\_BREED}），官方建議的乾濕搭配是遞迴關係 \tb{PAIRS\_WITH}。犬產品的適用體型、成分涉及的過敏原類別（一個成分可能同時涉及家禽與魚）是多值屬性；營養成分、適用月齡與參考價是複合屬性。
+\textbf{飼料產品。}包裝與參考價獨立為 \tb{PRODUCT\_PACKAGE}；官網餵食表的每一格與產品特色原文是弱實體。成分表的順序以 \tb{seq\_no} 保留（\tb{CONTAINS}），成分涉及的過敏原類別是多值屬性（一個成分可能同時涉及家禽與魚）。
 
-\textbf{推薦、總結與回饋。}每次推薦記錄發起者與當次使用的條件（複合屬性 \tb{conditions\_used}），\tb{CONSIDERS} 留下推薦當下持續中的健康狀況，\tb{RECOMMENDS} 連到產品並帶有名次、每日份量與原因。\tb{GROUP\_SUMMARY} 是收容所（\tb{FOR\_SHELTER}）或家戶（\tb{FOR\_HOUSEHOLD}）的飼料總結，\tb{COVERS} 記錄涵蓋的寵物及每隻寵物當次採用的推薦。
+\textbf{推薦、總結與回饋。}每次推薦保存當次使用的條件（複合屬性 \tb{conditions\_used}）與推薦當下持續中的健康狀況（\tb{CONSIDERS}）；\tb{COVERS} 記錄一份總結涵蓋的寵物，以及每隻寵物當次採用的推薦。
 
 \subsection{Relational Database Schema Diagram}
 \label{subsection:schema}
@@ -150,13 +153,13 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/er_overview.pdf}
-\caption{ER Diagram 總覽（精簡版：省略屬性與稽核關係；完整版見互動式網頁）}\label{fig:erov}
+\includegraphics[width=0.78\textwidth]{figures/er_overview.pdf}
+\caption{ER Diagram 總覽（雙框為弱實體、粗線為識別關係、菱形為三元關係；省略屬性與稽核關係，完整版見互動式網頁）}\label{fig:erov}
 \end{figure}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/schema_overview.pdf}
+\includegraphics[width=0.8\textwidth]{figures/schema_overview.pdf}
 \caption{Relational Database Schema Diagram 總覽（底線為主鍵；實線 RESTRICT、虛線 CASCADE）}\label{fig:schemaov}
 \end{figure}
 
@@ -171,24 +174,24 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \subsection{Data Dictionary}
 \label{subsection:dd}
 
-「糧伴」的資料表共有 30 個，各資料表的欄位資訊依序呈現於表 \ref{tab:dd:area} 至表 \ref{tab:dd:group_summary_pet}，由 \tb{report/tools/gen\_datadict.py} 直接解析 \tb{db/ddl/01\_tables.sql} 產生，與資料庫一致；可搜尋、並與 ER Diagram 互相連動的版本見 \url{https://maccaroni420.github.io/115-1_DB-final/db-viewer/}。標記：\textbf{PK} = Primary Key（隱含 Not Null）、\textbf{FK} = Foreign Key、\textbf{NN} = Not Null、\textbf{UQ} = Unique；未標示 NN 或 PK 的欄位允許空值。大括號列出允許的值。FK 下方列出參照對象及 On Delete 動作（R = Restrict；C = Cascade），所有外部鍵的 On Update 均為 Cascade。
+「糧伴」的資料表共有 30 個，各資料表的欄位資訊依序呈現於表 \ref{tab:dd:area} 至表 \ref{tab:dd:group_summary_pet}，由 \tb{report/tools/gen\_datadict.py} 直接解析 \tb{db/ddl/01\_tables.sql} 產生，與資料庫一致；可搜尋、並與 ER Diagram 互相連動的版本見\href{https://maccaroni420.github.io/115-1_DB-final/db-viewer/}{互動式網頁}。標記：\textbf{PK} = Primary Key（隱含 Not Null）、\textbf{FK} = Foreign Key、\textbf{NN} = Not Null、\textbf{UQ} = Unique；未標示 NN 或 PK 的欄位允許空值。大括號列出允許的值。FK 下方列出參照對象及 On Delete 動作（R = Restrict；C = Cascade），所有外部鍵的 On Update 均為 Cascade。
 
 \input{sections/datadict.tex}
 
 \subsection{正規化分析}
 \label{subsection:normalization}
 
-\textbf{1NF（每個欄位只放一個值、沒有重複的群組）。}原始資料常把「一對多」的內容擠在同一筆：政府 API 的每一筆動物資料同時帶著收容所與縣市的資料；官網的一款產品同時列出多個適用品種、多種成分與多種包裝。我們把這些內容拆成各自的表，讓一個事實只存一次，例如收容所的名稱只存在收容所那張表，動物只記錄「它在哪間收容所」。另一個例子是過敏原：同一種成分可能同時屬於「家禽」與「魚」兩類（例如水解動物蛋白），只用一個欄位無法表示，所以過敏原類別獨立成一張表。可以由其他資料算出來的值（例如寵物的月齡、目前體重）不儲存，查詢時才計算。
+\textbf{1NF。}政府 API 的每筆動物同時帶著收容所與縣市資料，官網的一款產品同時列出多個適用品種、成分與包裝；這些一對多的內容都拆成獨立的表，一個事實只存一次。同一種成分可能同時涉及「家禽」與「魚」，單一欄位無法表示，因此過敏原類別獨立成表。月齡、目前體重等可由其他資料算出的值不儲存。
 
-\textbf{2NF（非鍵欄位不能只依賴主鍵的一部分）。}只需要檢查主鍵由多個欄位組成的表，例如體重紀錄（以「哪隻寵物＋哪個時間」識別）、官網餵食表的每一格（以「哪項產品＋第幾格」識別）。檢查的方法是問：這個欄位要同時知道主鍵的每一個部分才能決定嗎？一筆體重必須同時知道是哪隻寵物、哪個時間才能確定，餵食量也必須同時知道是哪項產品、哪一格才能確定，所以沒有問題；其他由多個欄位組成主鍵的表也一樣，因此全部滿足 2NF。
+\textbf{2NF。}只有複合主鍵的表可能違反，例如體重紀錄（寵物＋時間）與餵食表的格子（產品＋格號）；它們的非鍵欄位都要同時知道整組主鍵才能決定（一筆體重必須知道是哪隻寵物、哪個時間），其他複合主鍵的表亦同，因此全部滿足 2NF。
 
-\textbf{3NF 與 BCNF（非鍵欄位之間不能互相決定）。}設計時刻意避開「存了 A 就能推得 B」的欄位，否則兩者可能互相矛盾：
+\textbf{3NF 與 BCNF。}可能互相決定的非鍵欄位都避免重複儲存：
 \begin{itemize}
-\item 寵物不直接存「物種」，而是存「品種」，物種由品種決定；這樣就不會出現「品種是柴犬、物種卻是貓」。
-\item 寵物不存「目前體重」，而是取最新一筆體重紀錄，以免兩處不一致（第 \ref{subsection:performance} 節說明如何讓這個查詢夠快）。
-\item 送養移轉紀錄同時記錄「發起的員工」與「當時的收容所」。乍看收容所可以由員工推得，但員工可能調職，帳號上的收容所是「目前」任職的地方，移轉當時的收容所無法由它反推，所以兩者都要記錄，並不違反 3NF。
+\item 寵物只存品種，物種由品種決定，不會出現「品種是柴犬、物種卻是貓」。
+\item 寵物不存目前體重，而是取最新一筆體重紀錄，以免兩處不一致（第 \ref{subsection:performance} 節說明如何讓這個查詢夠快）。
+\item 移轉紀錄同時存「發起的員工」與「當時的收容所」：員工可能調職，帳號上的收容所是目前任職處，無法反推移轉當時的收容所，兩者並不相依。
 \end{itemize}
-各表的候選鍵（例如帳號的電子信箱、產品的官網代碼、寵物對應的政府動物）都宣告了唯一性限制。逐一檢查 30 個表後，每個非顯然的功能相依，其決定方都是超鍵，因此整個 schema 滿足 BCNF。
+候選鍵（帳號的電子信箱、產品的官網代碼、寵物對應的政府動物）都宣告唯一性限制。逐一檢查 30 個表後，每個非顯然的功能相依，其決定方都是超鍵，整個 schema 滿足 BCNF。
 
 \textbf{4NF（彼此獨立的多值事實不能放在同一張表）。}產品的適用品種、適用需求、成分、適用體型，以及推薦的產品與考量的健康狀況，都是彼此獨立的多值事實，各自放在獨立的表，所以只剩下顯然的多值相依，滿足 4NF。
 
@@ -201,8 +204,6 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \item \textbf{官網餵食表是「一格一列」的寬表。}官網的餵食表有六種版面（依體重、預期成年體重、月齡、體態、活動量等條件交叉），我們讓每一格成為一列，各個條件是可以留空的區間，空值代表「這個條件不適用」。代價是：SQL 的唯一性限制把每個空值視為不同的值，無法再靠它防止重複的格子（若改用 0 或 NA 代替空值，區間又無法表示），所以重複檢查移到匯入程式，哪些條件必須有值則由 CHECK 保證。這是用「彈性」換掉「資料庫層的一項保證」的取捨；主鍵仍能決定所有欄位，所以不影響 BCNF。
 \item \textbf{衍生欄位與價格。}包裝的總重量由單位重量乘以數量得到，以資料庫的 generated column 儲存，不可能與來源欄位不一致；參考價只保存最新一筆（四個可空欄位以 CHECK 要求同有同無），因為本系統不需要價格歷史。
 \item \textbf{推薦規則放在版本化的 JSON，而不是資料表。}規則放在 git 中可以審查、可以寫單元測試、不會被介面誤改；每筆推薦都記錄使用的規則版本與規則代碼，日後可以對照。
-\item \textbf{健康狀況表保留複合主鍵。}寵物的健康狀況（一隻寵物可以有多個）是筆數最多的關聯之一（約 5.8 萬筆）。有人建議改用單一代理鍵，但我們保留「寵物＋健康狀況」的複合主鍵：不論主鍵是什麼，都必須宣告「同一隻寵物不能重複登錄同一個狀況」的唯一性限制，改用代理鍵只會多維護一棵索引，而且沒有其他表會參考這張表。主鍵以寵物編號開頭，查詢某隻寵物的所有狀況可以直接使用主鍵索引；另外建立只含「持續中」狀況的部分索引，以及由狀況反查寵物的索引。
-\item \textbf{名稱相近但意義不同的欄位刻意不共用值域。}寵物的絕育狀態有三種值（已絕育、未絕育、不明），推薦的快照也使用同樣的三種值；但產品的「絕育適用對象」只有「不限」與「僅限已絕育」兩種值，因為它描述的是產品的適用範圍，不是某隻動物的狀態。相反地，意思相同的欄位（每日份量、體態）在各表使用相同的型別與值域。
 \end{itemize}
 
 \subsection{前端設計}
@@ -210,11 +211,11 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 
 前端是 React 單頁網站（Vite、TypeScript、Ant Design）。三種角色共用同一個前端，登入後依角色顯示不同的選單；後端在每個 API 都再檢查角色與資料歸屬，前端選單只是方便使用。
 
-圖 \ref{fig:sitemap} 是全部頁面的\textbf{頁面樹}（22 個頁面）：首頁之下分成三個角色各自的功能頁，未登入者只能看到「飼料目錄」「待領養動物」與登入頁。這張圖的互動版放在 \url{https://maccaroni420.github.io/115-1_DB-final/site-map/}：點選任一個頁面可以看到說明與實際截圖，也可以只看某個角色，或選擇一條主要流程，依序檢視每個步驟對應的頁面。
+圖 \ref{fig:sitemap} 是全部頁面的\textbf{頁面樹}（22 個頁面）：首頁之下分成三個角色各自的功能頁，未登入者只能看到「飼料目錄」「待領養動物」與登入頁。這張圖的\href{https://maccaroni420.github.io/115-1_DB-final/site-map/}{互動版網頁}：點選任一個頁面可以看到說明與實際截圖，也可以只看某個角色，或選擇一條主要流程，依序檢視每個步驟對應的頁面。
 
 \begin{figure}[H]
 \centering
-\input{sections/sitemap_tree.tex}
+\resizebox{0.75\textwidth}{!}{\begin{tabular}{@{}c@{}}\input{sections/sitemap_tree.tex}\\[4pt]\small\sitemaplegend\end{tabular}}
 \caption{前端頁面樹（仿 \texttt{tree} 指令，只顯示路徑最後一段；顏色代表可存取的角色；互動版附截圖，網址見內文）}
 \label{fig:sitemap}
 \end{figure}
@@ -225,8 +226,6 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \item \textbf{USER}：註冊 $\rightarrow$ 在「領養移轉」接受收容所發起的移轉，寵物連同收容期間的紀錄出現在「我的寵物」（也可以自行建檔）$\rightarrow$ 持續記錄、取得推薦並回饋是否接受 $\rightarrow$ 在「家戶總結」查看多隻寵物合計的飼料用量。
 \item \textbf{ADMIN}：在「申請審核」核准或退回合作申請 $\rightarrow$ 在「產品管理」維護產品、包裝、參考價與上下架 $\rightarrow$ 在「資料同步」手動同步政府資料並查看結果 $\rightarrow$ 在「統計」查看去識別化的分析。
 \end{itemize}
-
-寵物詳情頁分為「體重與觀察」（含體重折線圖）、「健康狀況與過敏」、「飲食歷程」、「飼料推薦」、「使用回饋」五個分頁。「飼料推薦」分頁的畫面上方是這次推薦所使用的寵物條件（每次推薦都會保存當時的條件，方便日後比較），中間是提示與免責聲明，下方是推薦的產品、每日份量、份量依據標籤（「官網餵食表」或「熱量公式估算（暫定）」）與每月參考花費；產品頁另外顯示官網的特色原文、官方建議搭配、餵食表與參考價的來源與日期。
 
 \subsection{前後端整合}
 
@@ -241,7 +240,7 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\includegraphics[width=0.8\textwidth]{figures/architecture.pdf}
 \caption{「糧伴」的系統架構}
 \label{fig:arch}
 \end{figure}
@@ -308,7 +307,7 @@ MongoDB \tb{events} & 320,000 & 合成（模擬使用者行為） \\
 
 \textbf{合成資料。}合成帳號的信箱都是 \tb{…@synthetic.petfeed.test}、MongoDB 事件都有 \tb{synthetic: true}，可辨識也可移除。產生器以 \tb{COPY} 大量寫入但\textbf{不關閉 trigger}，依業務流程的順序寫入（核准 $\rightarrow$ 建檔 $\rightarrow$ 體重與健康 $\rightarrow$ 推薦 $\rightarrow$ 移轉 $\rightarrow$ 換糧 $\rightarrow$ 回饋 $\rightarrow$ 總結），所有約束照常檢查；推薦一律呼叫真正的推薦引擎（以 \tb{as\_of} 回到過去的時間點計算），搜尋事件的 \tb{result\_count} 也以真正的目錄查詢算出。全程固定種子，約 12 分鐘完成。
 
-\textbf{備份。}stress 資料庫以 \tb{pg\_dump -Fc}（28 MB）與 \tb{mongodump --archive --gzip}（14 MB）備份，因含官網衍生資料，放在\href{https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing}{雲端資料夾}；GitHub 專案中的 \repo{blob}{db/backup/petfeed_stress_manifest.json} 記錄各表筆數與檔案雜湊，還原步驟見 README。
+\textbf{備份。}stress 資料庫以 \tb{pg\_dump -Fc}（28 MB）與 \tb{mongodump --archive --gzip}（14 MB）備份，因含官網衍生資料，放在\href{https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing}{雲端資料夾}；GitHub 專案中的 \repol{blob}{db/backup/petfeed_stress_manifest.json}{備份清單}記錄各表筆數與檔案雜湊，還原步驟見 README。
 
 \subsection{重要功能及對應的 SQL 指令}
 
@@ -345,9 +344,9 @@ WHERE p.status = 'ON_SALE' AND p.species = 'DOG' AND p.category = 'DRY'
 ORDER BY p.product_name LIMIT 20 OFFSET 0;
 \end{lstlisting}
 
-\item \textbf{（O2）執行推薦}：(a) 以 \tb{REPEATABLE READ} 交易讀取同一時間點的快照：月齡、最新體重與體態、持續中的狀況，以及通過硬篩選（上架、物種、月齡、絕育、品種專用）的候選產品與其餵食表、每公克單價。(b) 在交易外套用體型、環境、過敏、規則表與預算，依餵食表內插份量（超出範圍改用熱量公式並標示 \tb{FORMULA}），取前 3 名；呼叫 LLM 撰寫原因也在交易外，避免佔用連線。(c) 另開交易寫入三張表，表頭與項目的一致性由延遲檢查的 trigger 在 \tb{COMMIT} 時把關：
+\item \textbf{（O2）執行推薦}：（a）以 \tb{REPEATABLE READ} 交易讀取同一時間點的快照：月齡、最新體重與體態、持續中的狀況，以及通過硬篩選（上架、物種、月齡、絕育、品種專用）的候選產品與其餵食表、每公克單價。（b）在交易外套用體型、環境、過敏、規則表與預算，依餵食表內插份量（超出範圍改用熱量公式並標示 \tb{FORMULA}），取前 3 名；呼叫 LLM 撰寫原因也在交易外，避免佔用連線。（c）另開交易寫入三張表，表頭與項目的一致性由延遲檢查的 trigger 在 \tb{COMMIT} 時把關：
 \begin{lstlisting}[caption={推薦的快照讀取與寫入（節錄）}]
--- (c) 寫入：同一個交易
+-- （c）寫入：同一個交易
 BEGIN;
 INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category, weight_kg_used,
        age_month_used, activity_level_used, neutered_used, bcs_used, adult_size_used,
@@ -384,7 +383,7 @@ COMMIT;
 \subsection{資料分析功能}
 \label{subsection:analysis}
 
-以下 6 個 SQL 與 3 個 MongoDB 分析放在 \repo{tree}{db/analysis}，每個檔案開頭寫明目的、支援的決策與限制；管理者統計頁直接執行同一份檔案（含個別寵物的 A1 除外）。結果是 2026-12-08 在 stress 資料庫上的執行結果（\repo{blob}{db/analysis/results.md}），全部在 0.7 秒內完成。\textbf{帳號、寵物與行為資料是合成的}，以下數字只用來示範方法；產品與收容所是真實資料。
+以下 6 個 SQL 與 3 個 MongoDB 分析放在\repol{tree}{db/analysis}{專案的分析資料夾}，每個檔案開頭寫明目的、支援的決策與限制；管理者統計頁直接執行同一份檔案（含個別寵物的 A1 除外）。結果是 2026-12-08 在 stress 資料庫上的執行結果（\repol{blob}{db/analysis/results.md}{完整結果}），全部在 0.7 秒內完成。\textbf{帳號、寵物與行為資料是合成的}，以下數字只用來示範方法；產品與收容所是真實資料。
 
 \begin{enumerate}
 \item \textbf{（A1）體重異常變化名單}：找出成年寵物約 30 天內體重變化超過 ±5\% 的個案（±5–10\% 留意、超過 ±10\% 建議就醫），讓員工與飼主優先檢查這些寵物的份量或帶去看獸醫。從寵物出發，以兩個 \tb{LATERAL … LIMIT 1} 分別取最新體重與 25–35 天前的第一筆（寫法的比較見第 \ref{subsection:performance} 節 E2）。
@@ -443,7 +442,7 @@ db.events.aggregate([
 \subsection{SQL 指令效能優化與索引建立分析}
 \label{subsection:performance}
 
-除了主鍵與唯一性限制，\tb{04\_indexes.sql} 建立了 35 個效能索引，主要是三類：(1) PostgreSQL 不會自動為外部鍵建索引，常用的外部鍵都要補上，例如 \tb{ix\_pet\_shelter}、\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)}；(2) 只索引有效資料的部分索引，例如 \tb{ix\_pet\_owner (owner\_id) WHERE status = 'ACTIVE'}；(3) 覆蓋索引 \tb{ix\_petrecord\_weight (pet\_id, recorded\_at DESC) INCLUDE (weight\_kg) WHERE weight\_kg IS NOT NULL}，讓「取最新體重」只讀索引、不回表。程式碼 \ref{lst:indexes} 是以下 E1–E3 用到的索引。
+除了主鍵與唯一性限制，\tb{04\_indexes.sql} 建立了 35 個效能索引，主要是三類：（1）PostgreSQL 不會自動為外部鍵建索引，常用的外部鍵都要補上，例如 \tb{ix\_pet\_shelter}、\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)}；（2）只索引有效資料的部分索引，例如 \tb{ix\_pet\_owner (owner\_id) WHERE status = 'ACTIVE'}；（3）覆蓋索引 \tb{ix\_petrecord\_weight (pet\_id, recorded\_at DESC) INCLUDE (weight\_kg) WHERE weight\_kg IS NOT NULL}，讓「取最新體重」只讀索引、不回表。程式碼 \ref{lst:indexes} 是以下 E1–E3 用到的索引。
 \begin{lstlisting}[caption={E1--E3 用到的索引（節錄自 db/ddl/04\_indexes.sql）}, label={lst:indexes}]
 CREATE INDEX ix_pet_owner   ON pet (owner_id)   WHERE status = 'ACTIVE';
 CREATE INDEX ix_pet_shelter ON pet (shelter_id) WHERE status = 'ACTIVE';
@@ -452,7 +451,7 @@ CREATE INDEX ix_petrecord_weight ON pet_record (pet_id, recorded_at DESC)
 CREATE INDEX ix_transfer_shelter ON adoption_transfer (shelter_id, created_at DESC);
 \end{lstlisting}
 
-測量方法（\repo{blob}{db/perf/run_perf.py}）：在 stress 資料庫（\tb{pet\_record} 163 萬筆、222 MB）\tb{VACUUM ANALYZE} 後，分別在「只有主鍵與唯一性限制」與「建立效能索引」兩種狀態下，每個查詢暖機 1 次再執行 5 次 \tb{EXPLAIN (ANALYZE, BUFFERS)} 取平均。環境為本機 Docker 的 PostgreSQL 16.16，執行計畫在 \tb{db/perf/plans/}。
+測量方法（\repol{blob}{db/perf/run_perf.py}{量測程式}）：在 stress 資料庫（\tb{pet\_record} 163 萬筆、222 MB）\tb{VACUUM ANALYZE} 後，分別在「只有主鍵與唯一性限制」與「建立效能索引」兩種狀態下，每個查詢暖機 1 次再執行 5 次 \tb{EXPLAIN (ANALYZE, BUFFERS)} 取平均。環境為本機 Docker 的 PostgreSQL 16.16，執行計畫在 \tb{db/perf/plans/}。
 
 \subsubsection{E1：一間收容所所有寵物的最新體重}
 
@@ -460,7 +459,7 @@ CREATE INDEX ix_transfer_shelter ON adoption_transfer (shelter_id, created_at DE
 
 \begin{table}[H]
 \centering
-\small
+\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrr}
 \toprule
 寫法 & 無效能索引（ms） & 有效能索引（ms） \\
@@ -538,7 +537,7 @@ c 從寵物出發，兩個 \tb{LATERAL … LIMIT 1} & 294.3 & \textbf{252.1} & 1
 
 \begin{table}[H]
 \centering
-\small
+\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{cll}
 \toprule
 時間 & 領養人的交易（接受） & 員工的交易（取消） \\
@@ -556,9 +555,16 @@ c 從寵物出發，兩個 \tb{LATERAL … LIMIT 1} & 294.3 & \textbf{252.1} & 1
 \label{tab:lock}
 \end{table}
 
-後三個情境則交給資料庫的唯一性限制：與其「先查有沒有、沒有再新增」（兩個交易可能同時查到「沒有」），不如直接新增，讓唯一性限制擋下第二筆，後端把 \tb{unique\_violation} 轉成 409。部分唯一索引 \tb{ON adoption\_transfer (pet\_id) WHERE status = 'PENDING'} 只限制「待確認」的移轉，已拒絕或取消的移轉不受影響。
+後三個情境則交給資料庫的唯一性限制：與其「先查有沒有、沒有再新增」（兩個交易可能同時查到「沒有」），不如直接新增，讓唯一性限制擋下第二筆，後端把 \tb{unique\_violation} 轉成 409。部分唯一索引 \tb{uq\_transfer\_one\_pending}（程式碼 \ref{lst:pending}）只限制「待確認」的移轉，已拒絕或取消的移轉不受影響。
+\begin{lstlisting}[caption={同一隻寵物最多一筆待確認的移轉}, label={lst:pending}]
+CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id) WHERE status = 'PENDING';
+-- 員工甲：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');  -- 成功
+-- 員工乙：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');
+--   ERROR: duplicate key value violates unique constraint "uq_transfer_one_pending"
+--   （SQLSTATE 23505，後端轉成 HTTP 409）
+\end{lstlisting}
 
-\textbf{驗證。}每個情境都有自動化測試（\tb{test\_api\_workflow.py}、\tb{test\_gov\_sync.py}）。\repo{blob}{scripts/concurrency_demo.py} 對執行中的後端以多個執行緒在同一瞬間送出請求（\tb{threading.Barrier}），檢查每個情境「恰好一個成功、其餘 409」。現場展示時設定 \tb{DEMO\_TX\_DELAY=5}，讓交易取得鎖後暫停 5 秒：在兩個分頁分別按「接受」與「取消」，第二個分頁會等第一個完成後才收到「此移轉已被處理」。
+\textbf{驗證。}每個情境都有自動化測試（\tb{test\_api\_workflow.py}、\tb{test\_gov\_sync.py}）。\repol{blob}{scripts/concurrency_demo.py}{併行示範程式}對執行中的後端以多個執行緒在同一瞬間送出請求（\tb{threading.Barrier}），檢查每個情境「恰好一個成功、其餘 409」。現場展示時設定 \tb{DEMO\_TX\_DELAY=5}，讓交易取得鎖後暫停 5 秒：在兩個分頁分別按「接受」與「取消」，第二個分頁會等第一個完成後才收到「此移轉已被處理」。
 
 \subsection{限制與未來工作}
 \label{subsection:limits}

@@ -69,7 +69,7 @@ COL = {
     },
     "shelter_animal": {
         "animal_id": ("動物流水編號", "政府資料代碼"), "animal_subid": ("收容編號", ""), "shelter_id": ("所屬收容所", ""),
-        "animal_place": ("實際所在地", ""), "kind": ("類型", r"\{狗, 貓\}"), "variety": ("品種（原始文字）", ""),
+        "animal_place": ("實際所在地", ""), "kind": ("類型", r"\{狗、貓\}"), "variety": ("品種（原始文字）", ""),
         "sex": ("性別", r"\{M, F, N\}"), "bodytype": ("體型", r"\{SMALL, MEDIUM, BIG\}"), "colour": ("毛色", ""),
         "age": ("年紀", r"\{CHILD, ADULT\}"), "sterilization": ("是否絕育", TF), "bacterin": ("是否施打狂犬病疫苗", TF),
         "foundplace": ("尋獲地", ""), "title": ("網頁標題", ""),
