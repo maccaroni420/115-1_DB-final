@@ -1,0 +1,28 @@
+// 飼料推薦流程（對應 backend/app/services/recommendation.py 的九個階段）；dot -Tpdf → figures/recommendation_flow.pdf
+// 灰底＝讀取（交易：REPEATABLE READ）；白底＝計算（交易之外）；斜線底＝寫入（另一個交易）；虛線框＝選用的 AI 說明。
+digraph flow {
+  graph [rankdir=TB, nodesep=0.3, ranksep=0.55, pad=0.1, newrank=true];
+  node  [shape=box, style="rounded,filled", fillcolor=white, fontname="Noto Sans CJK TC", fontsize=13, margin="0.12,0.07", penwidth=1.1];
+  edge  [fontname="Noto Sans CJK TC", fontsize=11, arrowsize=0.7];
+
+  s1 [label="① 寵物快照\n月齡、最新體重與體態、\n進行中的健康狀況", fillcolor="#e6e6e6"];
+  s2 [label="② 驗證\n缺體重等必要資料？", fillcolor="#e6e6e6"];
+  s3 [label="③ 安全檢查\n有「僅轉介獸醫」\n的健康狀況？", fillcolor="#e6e6e6"];
+  s4 [label="④ 規則引擎\n硬性篩選：上架、物種、月齡、體型、\n絕育、環境、品種、過敏原＋規則表"];
+  s6 [label="⑥ 份量計算\n官網餵食表內插（GUIDE）；\n超出範圍改用熱量公式（FORMULA）"];
+  s7 [label="⑦ 預算篩選\n每月費用＝每日份量×30×單價"];
+  s5 [label="⑤ 排序\n依規則優先順序等取前 3 名"];
+  s8 [label="⑧ AI 說明（選用）\nLLM 改寫原因，程式驗證，\n失敗改用模板", style="rounded,dashed,filled"];
+  s9 [label="⑨ 寫入推薦紀錄\n三張表全有或全無", fillcolor="#f5f5f5", peripheries=2];
+  no1 [label="回應「待補資料」（422）\n不產生推薦紀錄", shape=note, style="filled", fontsize=12];
+  no2 [label="結果「轉介獸醫」\n不推薦任何飼料", shape=note, style="filled", fontsize=12];
+
+  {rank=same; s1; s2; s3; s4}
+  {rank=same; s9; s8; s5; s7; s6}
+  s1 -> s2 -> s3 -> s4;
+  s4 -> s6;
+  s6 -> s7 -> s5 -> s8 -> s9 [constraint=false];
+  s9 -> s8 -> s5 -> s7 -> s6 [style=invis];
+  no1 -> s2 [dir=back, style=dashed, label=" 是"];
+  no2 -> s3 [dir=back, style=dashed, label=" 是"];
+}
