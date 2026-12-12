@@ -1,49 +1,49 @@
-Limit  (cost=130099.14..130099.27 rows=50 width=84) (actual time=295.377..295.516 rows=50 loops=1)
-  Buffers: shared hit=273485 read=9505
+Limit  (cost=129836.93..129837.05 rows=50 width=84) (actual time=142.025..142.088 rows=50 loops=1)
+  Buffers: shared hit=273775 read=8901
   InitPlan 1 (returns $1)
-    ->  Finalize Aggregate  (cost=25161.74..25161.75 rows=1 width=8) (actual time=75.058..75.189 rows=1 loops=1)
-          Buffers: shared hit=6140 read=9505
-          ->  Gather  (cost=25161.53..25161.74 rows=2 width=8) (actual time=74.821..75.182 rows=3 loops=1)
+    ->  Finalize Aggregate  (cost=25161.74..25161.75 rows=1 width=8) (actual time=41.864..41.922 rows=1 loops=1)
+          Buffers: shared hit=6744 read=8901
+          ->  Gather  (cost=25161.53..25161.74 rows=2 width=8) (actual time=41.765..41.918 rows=3 loops=1)
                 Workers Planned: 2
                 Workers Launched: 2
-                Buffers: shared hit=6140 read=9505
-                ->  Partial Aggregate  (cost=24161.53..24161.54 rows=1 width=8) (actual time=72.375..72.376 rows=1 loops=3)
-                      Buffers: shared hit=6140 read=9505
-                      ->  Parallel Seq Scan on pet_record  (cost=0.00..22458.22 rows=681322 width=8) (actual time=0.014..40.194 rows=545058 loops=3)
-                            Buffers: shared hit=6140 read=9505
-  ->  Sort  (cost=104937.39..104951.20 rows=5527 width=84) (actual time=295.375..295.379 rows=50 loops=1)
+                Buffers: shared hit=6744 read=8901
+                ->  Partial Aggregate  (cost=24161.53..24161.54 rows=1 width=8) (actual time=40.850..40.850 rows=1 loops=3)
+                      Buffers: shared hit=6744 read=8901
+                      ->  Parallel Seq Scan on pet_record  (cost=0.00..22458.22 rows=681322 width=8) (actual time=0.009..21.733 rows=545058 loops=3)
+                            Buffers: shared hit=6744 read=8901
+  ->  Sort  (cost=104675.17..104688.99 rows=5526 width=84) (actual time=142.025..142.027 rows=50 loops=1)
         Sort Key: ((abs((last.weight_kg - prev.weight_kg)) / prev.weight_kg)) DESC
         Sort Method: top-N heapsort  Memory: 30kB
-        Buffers: shared hit=273485 read=9505
-        ->  Nested Loop  (cost=0.86..104753.78 rows=5527 width=84) (actual time=75.164..294.992 rows=101 loops=1)
-              Buffers: shared hit=273485 read=9505
-              ->  Nested Loop  (cost=0.43..30295.76 rows=16580 width=22) (actual time=75.089..218.539 rows=39050 loops=1)
-                    Buffers: shared hit=156334 read=9505
-                    ->  Seq Scan on pet p  (cost=0.00..1568.30 rows=49739 width=12) (actual time=0.006..11.240 rows=49750 loops=1)
+        Buffers: shared hit=273775 read=8901
+        ->  Nested Loop  (cost=0.86..104491.60 rows=5526 width=84) (actual time=41.918..141.986 rows=101 loops=1)
+              Buffers: shared hit=273775 read=8901
+              ->  Nested Loop  (cost=0.43..30038.08 rows=16579 width=22) (actual time=41.879..104.504 rows=39031 loops=1)
+                    Buffers: shared hit=156681 read=8901
+                    ->  Seq Scan on pet p  (cost=0.00..1311.20 rows=49738 width=12) (actual time=0.002..5.319 rows=49750 loops=1)
                           Filter: ((status)::text = 'ACTIVE'::text)
-                          Rows Removed by Filter: 274
-                          Buffers: shared hit=943
-                    ->  Subquery Scan on last  (cost=0.43..0.57 rows=1 width=14) (actual time=0.004..0.004 rows=1 loops=49750)
+                          Rows Removed by Filter: 266
+                          Buffers: shared hit=686
+                    ->  Subquery Scan on last  (cost=0.43..0.57 rows=1 width=14) (actual time=0.002..0.002 rows=1 loops=49750)
                           Filter: ((last.recorded_at >= ($1 - '90 days'::interval)) AND (last.recorded_at >= (p.birth_date + '1 year 6 mons'::interval)))
                           Rows Removed by Filter: 0
-                          Buffers: shared hit=155391 read=9505
-                          ->  Limit  (cost=0.43..0.55 rows=1 width=14) (actual time=0.002..0.002 rows=1 loops=49750)
+                          Buffers: shared hit=155995 read=8901
+                          ->  Limit  (cost=0.43..0.55 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=49750)
                                 Buffers: shared hit=149251
-                                ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..5.11 rows=39 width=14) (actual time=0.002..0.002 rows=1 loops=49750)
+                                ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..5.11 rows=39 width=14) (actual time=0.001..0.001 rows=1 loops=49750)
                                       Index Cond: (pet_id = p.pet_id)
                                       Heap Fetches: 0
                                       Buffers: shared hit=149251
-              ->  Subquery Scan on prev  (cost=0.43..4.47 rows=1 width=6) (actual time=0.002..0.002 rows=0 loops=39050)
+              ->  Subquery Scan on prev  (cost=0.43..4.47 rows=1 width=6) (actual time=0.001..0.001 rows=0 loops=39031)
                     Filter: ((abs((last.weight_kg - prev.weight_kg)) / prev.weight_kg) > 0.05)
                     Rows Removed by Filter: 1
-                    Buffers: shared hit=117151
-                    ->  Limit  (cost=0.43..4.46 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=39050)
-                          Buffers: shared hit=117151
-                          ->  Index Only Scan Backward using ix_petrecord_weight on pet_record r_1  (cost=0.43..4.46 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=39050)
+                    Buffers: shared hit=117094
+                    ->  Limit  (cost=0.43..4.46 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=39031)
+                          Buffers: shared hit=117094
+                          ->  Index Only Scan Backward using ix_petrecord_weight on pet_record r_1  (cost=0.43..4.46 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=39031)
                                 Index Cond: ((pet_id = p.pet_id) AND (recorded_at >= (last.recorded_at - '35 days'::interval)) AND (recorded_at <= (last.recorded_at - '25 days'::interval)))
                                 Heap Fetches: 0
-                                Buffers: shared hit=117151
+                                Buffers: shared hit=117094
 Planning:
   Buffers: shared hit=3
-Planning Time: 0.292 ms
-Execution Time: 295.592 ms
+Planning Time: 0.147 ms
+Execution Time: 142.112 ms

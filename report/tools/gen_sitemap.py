@@ -192,6 +192,25 @@ def dot_source(pdf=False):
     return "\n".join(L) + "\n"
 
 
+def col_width(body):
+    r"""估計一欄 forest 樹的寬度（pt）：節點文字放在零寬的 makebox 裡，minipage 要自己留出寬度。
+    \small（10pt）下：每層縮排約 17pt（l=12pt 加上連線的位移）、等寬字 0.525em、中日文 1em、粗體英文約 0.65em。"""
+    import re
+    w = 0.0
+    for line in body.splitlines():
+        m = re.match(r"( *)\[\{\\makebox\[0pt\]\[l\]\{(.*)\}\}, text=", line)
+        if not m:
+            continue
+        depth = len(m.group(1)) // 2 - 1
+        txt = m.group(2)
+        tt = sum(len(x) for x in re.findall(r"\\texttt\{([^}]*)\}", txt))
+        rest = re.sub(r"\\texttt\{[^}]*\}|\\textbf|\\ |[{}\\]", "", txt).replace("_", "")
+        cjk = sum(1 for ch in rest if ord(ch) > 0x2e80)
+        latin = len(rest) - cjk
+        w = max(w, depth * 17 + 2 + tt * 5.25 + (6.6 if tt else 0) + cjk * 10 + latin * 6.5)
+    return w * 1.18 + 4      # 實測比上面的估計寬約 15%
+
+
 def tree_tex():
     """報告用的頁面樹：仿 Linux `tree` 指令（只顯示路徑最後一段、省略上層目錄），用 LaTeX forest 畫；
     文字與連線的顏色代表可存取的角色（灰＝公開、藍＝飼主、金＝員工、紅＝管理者）。→ sections/sitemap_tree.tex"""
@@ -237,20 +256,21 @@ def tree_tex():
         head = "  " * ind + f"[{{{txt}}}, text={col}, edge={{{col}}}"
         return head + ("\n" + "".join(node(c, ind + 1) for c in cs) + "  " * ind + "]\n" if cs else "]\n")
 
-    left_body = ("  [{\\makebox[0pt][l]{\\texttt{/}\\ \\ 首頁}}, text=rolePublic\n"
-                 + "".join(node(c, 1) for c in kids["home"] if c["id"] != "login")
-                 + subtree(login, only={roles["USER"]["id"]})
-                 + "  ]\n")
-    right_body = ("  [{\\makebox[0pt][l]{\\texttt{login}\\ \\ 登入（續）}}, text=rolePublic\n"
-                  + "".join(node(roles[r], 1) for r in ("STAFF", "ADMIN"))
-                  + "  ]\n")
+    # 四欄並排（比兩欄扁）：公開頁面｜飼主｜員工｜管理者；後三欄都接在「登入」之後
+    cols = ["  [{\\makebox[0pt][l]{\\texttt{/}\\ \\ 首頁}}, text=rolePublic\n"
+            + "".join(node(c, 1) for c in kids["home"] if c["id"] != "login")
+            + subtree(login, only=set())
+            + "  ]\n"]
+    for r in ("USER", "STAFF", "ADMIN"):
+        cols.append("  [{\\makebox[0pt][l]{\\texttt{login}\\ \\ 登入（續）}}, text=rolePublic\n"
+                    + node(roles[r], 1) + "  ]\n")
     legend = r"\quad".join(r"\textcolor{%s}{$\blacksquare$ %s}" % (("rolePublic" if r == "public" else "role" + r.capitalize()), ROLE_LABEL[r])
                            for r in ROLE_COLORS)
     colors = "".join(f"\\definecolor{{{('rolePublic' if r == 'public' else 'role' + r.capitalize())}}}{{HTML}}{{{c[1][1:].upper()}}}\n"
                      for r, c in ROLE_COLORS.items())
     return ("% 由 report/tools/gen_sitemap.py 自動產生，請勿手動編輯\n" + colors
-            + "\\begin{minipage}[t]{0.5\\linewidth}\n" + forest(left_body) + "\\end{minipage}\\hfill\n"
-            + "\\begin{minipage}[t]{0.46\\linewidth}\n" + forest(right_body) + "\\end{minipage}\n"
+            + "\\hspace{1.5em}\n".join("\\begin{minipage}[t]{%.1fpt}\\vspace{0pt}\n" % col_width(b) + forest(b)
+                                       + "\\end{minipage}" for b in cols) + "\n"
             + "\\gdef\\sitemaplegend{" + legend + "}  % 圖例：放在樹的下方（見 main.tex）\n")
 
 

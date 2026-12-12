@@ -1,39 +1,46 @@
-// 系統架構圖
+// 系統架構圖（扁平版）：neato -n2 固定座標（單位 pt），邊的標籤以 plaintext 節點手動放置。
+// 左上前端、中間後端分層（由上而下）、右側資料庫、左下資料管線。
 digraph arch {
-  graph [rankdir=TB, fontname="Helvetica", nodesep=0.35, ranksep=0.55, pad=0.1, compound=true];
-  node  [fontname="Helvetica", fontsize=15, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#444444"];
-  edge  [fontname="Helvetica", fontsize=13, color="#555555"];
+  graph [fontname="Helvetica", splines=line, pad=0.1, outputorder=nodesfirst];
+  node  [fontname="Helvetica", fontsize=13, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#444444", margin="0.10,0.05"];
+  edge  [color="#555555"];
 
-  subgraph cluster_client {
-    label="Client (browser tabs)"; style="rounded,dashed"; color="#888888"; fontsize=15;
-    tab1 [label="Tab A\nReact SPA\n(JWT in sessionStorage)", fillcolor="#e8f0fe"];
-    tab2 [label="Tab B\nReact SPA\n(another user)", fillcolor="#e8f0fe"];
-  }
+  // 外框（固定大小的節點，先畫在底層）
+  cl_client [label="Client (browser tabs)", pos="95,340", width=2.64, height=2.22, fixedsize=true, labelloc=t, style="rounded,dashed", color="#888888"];
+  cl_server [label="Server", pos="460,327", width=6.39, height=2.57, fixedsize=true, labelloc=t, style="rounded,dashed", color="#888888"];
+  cl_data   [label="Data pipeline / ETL", pos="235,160", width=6.53, height=1.61, fixedsize=true, labelloc=t, style="rounded,dashed", color="#888888"];
 
-  subgraph cluster_server {
-    label="Server"; style="rounded,dashed"; color="#888888"; fontsize=15;
-    api [label="FastAPI\nrouters/  (HTTP, auth, role guard)", fillcolor="#fff4e5"];
-    svc [label="services/\nbusiness rules + transactions\nrecommendation engine (rules-v3)", fillcolor="#fff4e5"];
-    repo [label="repositories/\nhand-written SQL (psycopg 3)", fillcolor="#fff4e5"];
-    llm [label="Claude API (optional)\nreason text only, validated", fillcolor="#f1f3f4", style="rounded,filled,dashed"];
-    pg [label="PostgreSQL 16\n30 tables, CHECK,\n16 triggers, indexes", shape=cylinder, style=filled, fillcolor="#e6f4ea"];
-    mongo [label="MongoDB 7\nevents (behaviour log)", shape=cylinder, style=filled, fillcolor="#fce8e6"];
-    api -> svc -> repo;
-    repo -> pg [label="connection pool\n1 txn per request"];
-    svc -> llm [style=dashed, label="outside DB txn"];
-    api -> mongo [label="background task,\nfailure ignored", style=dashed];
-  }
+  tab1 [label="Tab A · React SPA\n(JWT in sessionStorage)", pos="95,365", fillcolor="#e8f0fe"];
+  tab2 [label="Tab B · React SPA\n(another user)", pos="95,300", fillcolor="#e8f0fe"];
 
-  subgraph cluster_data {
-    label="Data pipeline / ETL"; style="rounded,dashed"; color="#888888"; fontsize=15;
-    gov [label="Gov open data\n(animal adoption API)", fillcolor="#f1f3f4"];
-    rc [label="Royal Canin TW site\n+ PChome prices", fillcolor="#f1f3f4"];
-    etl [label="pipeline/ → data pack\netl/load_clean.py\netl/gov_sync.py\netl/gen_synthetic.py", fillcolor="#ffffff"];
-  }
+  api  [label="FastAPI routers/\nHTTP, auth, role guard", pos="345,385", fillcolor="#fff4e5"];
+  svc  [label="services/\nbusiness rules + transactions\nrecommendation engine (rules-v3)", pos="345,322", fillcolor="#fff4e5"];
+  repo [label="repositories/\nhand-written SQL (psycopg 3)", pos="345,262", fillcolor="#fff4e5"];
+  llm  [label="Claude API (optional)\nreason text only, validated", pos="600,322", fillcolor="#f1f3f4", style="rounded,filled,dashed"];
 
-  tab1 -> api [label="REST / JSON"];
-  tab2 -> api;
-  gov -> etl; rc -> etl;
-  etl -> pg [label="COPY / upsert\n(advisory lock)"];
-  etl -> mongo [label="synthetic events", style=dashed];
+  mongo [label="MongoDB 7\nevents (behaviour log)", pos="800,385", shape=cylinder, style=filled, fillcolor="#fce8e6"];
+  pg    [label="PostgreSQL 16\n30 tables, CHECK,\n16 triggers, indexes", pos="800,262", shape=cylinder, style=filled, fillcolor="#e6f4ea"];
+
+  rc  [label="Royal Canin TW site\n+ PChome prices", pos="95,185", fillcolor="#f1f3f4"];
+  gov [label="Gov open data\n(animal adoption API)", pos="95,130", fillcolor="#f1f3f4"];
+  etl [label="pipeline/ → data pack\netl/load_clean.py · gov_sync.py\netl/gen_synthetic.py", pos="345,155"];
+
+  // 邊的標籤
+  node [shape=plaintext, style="", fontsize=10.5, margin=0, width=0, height=0];
+  l_rest [label="REST / JSON", pos="232,397"];
+  l_llm  [label="outside\nDB txn", pos="485,341"];
+  l_bg   [label="background task, failure ignored", pos="610,396"];
+  l_pool [label="connection pool, 1 txn per request", pos="590,273"];
+  l_copy [label="COPY / upsert (advisory lock)", pos="610,196"];
+  l_syn  [label="synthetic events", pos="620,139"];
+
+  tab1 -> api; tab2 -> api;
+  api -> svc; svc -> repo;
+  svc -> llm [style=dashed];
+  api -> mongo [style=dashed];
+  repo -> pg;
+  rc -> etl; gov -> etl;
+  etl -> pg;
+  // 從 ETL 往右繞過 PostgreSQL 再上到 MongoDB，避免穿過後端外框
+  etl -> mongo [style=dashed, pos="e,878,372 438,148 600,148 760,148 880,160 900,165 905,190 905,260 905,320 900,350 884,364"];
 }

@@ -1,57 +1,57 @@
-Limit  (cost=4.52..69.27 rows=20 width=169) (actual time=0.137..0.141 rows=20 loops=1)
-  Buffers: shared hit=181
-  ->  Incremental Sort  (cost=4.52..8545.28 rows=2638 width=169) (actual time=0.137..0.139 rows=20 loops=1)
+Limit  (cost=4.01..58.58 rows=20 width=168) (actual time=0.072..0.074 rows=20 loops=1)
+  Buffers: shared hit=204
+  ->  Incremental Sort  (cost=4.01..7182.68 rows=2631 width=168) (actual time=0.072..0.073 rows=20 loops=1)
         Sort Key: t.created_at DESC, t.transfer_id DESC
         Presorted Key: t.created_at
         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
-        Buffers: shared hit=181
-        ->  Nested Loop  (cost=1.31..8426.57 rows=2638 width=169) (actual time=0.022..0.125 rows=21 loops=1)
-              Buffers: shared hit=181
-              ->  Nested Loop  (cost=1.02..7133.89 rows=2638 width=126) (actual time=0.019..0.098 rows=21 loops=1)
-                    Buffers: shared hit=136
-                    ->  Nested Loop  (cost=0.73..6949.53 rows=2638 width=116) (actual time=0.016..0.077 rows=21 loops=1)
-                          Buffers: shared hit=106
-                          ->  Nested Loop  (cost=0.73..6914.14 rows=2638 width=83) (actual time=0.013..0.065 rows=21 loops=1)
-                                Buffers: shared hit=104
-                                ->  Nested Loop  (cost=0.58..6843.73 rows=2638 width=71) (actual time=0.008..0.043 rows=21 loops=1)
-                                      Buffers: shared hit=80
-                                      ->  Index Scan using ix_transfer_shelter on adoption_transfer t  (cost=0.29..1376.54 rows=2638 width=61) (actual time=0.005..0.011 rows=21 loops=1)
+        Buffers: shared hit=204
+        ->  Nested Loop  (cost=1.31..7064.29 rows=2631 width=168) (actual time=0.009..0.068 rows=21 loops=1)
+              Buffers: shared hit=204
+              ->  Nested Loop  (cost=1.02..5773.12 rows=2631 width=126) (actual time=0.007..0.049 rows=21 loops=1)
+                    Buffers: shared hit=141
+                    ->  Nested Loop  (cost=0.73..5589.95 rows=2631 width=116) (actual time=0.006..0.041 rows=21 loops=1)
+                          Buffers: shared hit=117
+                          ->  Nested Loop  (cost=0.73..5555.64 rows=2631 width=83) (actual time=0.005..0.036 rows=21 loops=1)
+                                Buffers: shared hit=116
+                                ->  Nested Loop  (cost=0.58..5485.41 rows=2631 width=71) (actual time=0.004..0.025 rows=21 loops=1)
+                                      Buffers: shared hit=86
+                                      ->  Index Scan using ix_transfer_shelter on adoption_transfer t  (cost=0.29..1376.37 rows=2631 width=61) (actual time=0.002..0.007 rows=21 loops=1)
                                             Index Cond: (shelter_id = '49'::smallint)
-                                            Buffers: shared hit=17
-                                      ->  Index Scan using pet_pkey on pet p  (cost=0.29..2.07 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=21)
+                                            Buffers: shared hit=23
+                                      ->  Index Scan using pet_pkey on pet p  (cost=0.29..1.56 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=21)
                                             Index Cond: (pet_id = t.pet_id)
                                             Buffers: shared hit=63
-                                ->  Memoize  (cost=0.15..0.17 rows=1 width=20) (actual time=0.001..0.001 rows=1 loops=21)
+                                ->  Memoize  (cost=0.15..0.17 rows=1 width=20) (actual time=0.000..0.000 rows=1 loops=21)
                                       Cache Key: p.breed_id
                                       Cache Mode: logical
-                                      Hits: 9  Misses: 12  Evictions: 0  Overflows: 0  Memory Usage: 2kB
-                                      Buffers: shared hit=24
-                                      ->  Index Scan using breed_pkey on breed b  (cost=0.14..0.16 rows=1 width=20) (actual time=0.001..0.001 rows=1 loops=12)
+                                      Hits: 6  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                                      Buffers: shared hit=30
+                                      ->  Index Scan using breed_pkey on breed b  (cost=0.14..0.16 rows=1 width=20) (actual time=0.000..0.000 rows=1 loops=15)
                                             Index Cond: (breed_id = p.breed_id)
-                                            Buffers: shared hit=24
-                          ->  Materialize  (cost=0.00..2.42 rows=1 width=37) (actual time=0.000..0.000 rows=1 loops=21)
-                                Buffers: shared hit=2
-                                ->  Seq Scan on shelter s  (cost=0.00..2.41 rows=1 width=37) (actual time=0.002..0.005 rows=1 loops=1)
+                                            Buffers: shared hit=30
+                          ->  Materialize  (cost=0.00..1.42 rows=1 width=37) (actual time=0.000..0.000 rows=1 loops=21)
+                                Buffers: shared hit=1
+                                ->  Seq Scan on shelter s  (cost=0.00..1.41 rows=1 width=37) (actual time=0.001..0.001 rows=1 loops=1)
                                       Filter: (shelter_id = '49'::smallint)
                                       Rows Removed by Filter: 32
-                                      Buffers: shared hit=2
-                    ->  Memoize  (cost=0.29..0.59 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=21)
+                                      Buffers: shared hit=1
+                    ->  Memoize  (cost=0.29..0.59 rows=1 width=18) (actual time=0.000..0.000 rows=1 loops=21)
                           Cache Key: t.staff_id
                           Cache Mode: logical
-                          Hits: 11  Misses: 10  Evictions: 0  Overflows: 0  Memory Usage: 2kB
-                          Buffers: shared hit=30
-                          ->  Index Scan using account_pkey on account st  (cost=0.28..0.58 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=10)
+                          Hits: 13  Misses: 8  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                          Buffers: shared hit=24
+                          ->  Index Scan using account_pkey on account st  (cost=0.28..0.58 rows=1 width=18) (actual time=0.000..0.000 rows=1 loops=8)
                                 Index Cond: (account_id = t.staff_id)
-                                Buffers: shared hit=30
-              ->  Memoize  (cost=0.29..0.59 rows=1 width=51) (actual time=0.001..0.001 rows=1 loops=21)
+                                Buffers: shared hit=24
+              ->  Memoize  (cost=0.29..0.59 rows=1 width=50) (actual time=0.001..0.001 rows=1 loops=21)
                     Cache Key: t.adopter_id
                     Cache Mode: logical
-                    Hits: 6  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 3kB
-                    Buffers: shared hit=45
-                    ->  Index Scan using account_pkey on account ad  (cost=0.28..0.58 rows=1 width=51) (actual time=0.001..0.001 rows=1 loops=15)
+                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+                    Buffers: shared hit=63
+                    ->  Index Scan using account_pkey on account ad  (cost=0.28..0.58 rows=1 width=50) (actual time=0.001..0.001 rows=1 loops=21)
                           Index Cond: (account_id = t.adopter_id)
-                          Buffers: shared hit=45
+                          Buffers: shared hit=63
 Planning:
-  Buffers: shared hit=26
-Planning Time: 0.876 ms
-Execution Time: 0.172 ms
+  Buffers: shared hit=19
+Planning Time: 0.379 ms
+Execution Time: 0.086 ms

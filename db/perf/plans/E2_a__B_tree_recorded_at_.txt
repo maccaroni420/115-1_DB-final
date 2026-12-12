@@ -1,61 +1,61 @@
-Limit  (cost=111686.87..111687.00 rows=50 width=194) (actual time=809.060..809.070 rows=50 loops=1)
+Limit  (cost=111151.63..111151.76 rows=50 width=194) (actual time=499.739..499.745 rows=50 loops=1)
   Buffers: shared hit=9185
-  ->  Sort  (cost=111686.87..111687.47 rows=241 width=194) (actual time=809.059..809.065 rows=50 loops=1)
+  ->  Sort  (cost=111151.63..111152.23 rows=241 width=194) (actual time=499.739..499.742 rows=50 loops=1)
         Sort Key: ((abs((w.weight_kg - w.kg_30d_ago)) / w.kg_30d_ago)) DESC
         Sort Method: top-N heapsort  Memory: 35kB
         Buffers: shared hit=9185
-        ->  WindowAgg  (cost=3.61..111678.87 rows=241 width=194) (actual time=808.797..808.945 rows=101 loops=1)
+        ->  WindowAgg  (cost=3.63..111143.62 rows=241 width=194) (actual time=499.607..499.703 rows=102 loops=1)
               Buffers: shared hit=9185
-              ->  Nested Loop  (cost=3.61..111663.20 rows=241 width=66) (actual time=0.103..808.682 rows=101 loops=1)
+              ->  Nested Loop  (cost=3.63..111127.96 rows=241 width=66) (actual time=0.045..499.581 rows=102 loops=1)
                     Join Filter: (b.breed_id = p.breed_id)
-                    Rows Removed by Join Filter: 1452
+                    Rows Removed by Join Filter: 1475
                     Buffers: shared hit=9185
-                    ->  Nested Loop  (cost=3.61..111535.19 rows=241 width=66) (actual time=0.093..808.436 rows=101 loops=1)
+                    ->  Nested Loop  (cost=3.63..110999.95 rows=241 width=66) (actual time=0.040..499.469 rows=102 loops=1)
                           Buffers: shared hit=9184
-                          ->  Subquery Scan on w  (cost=3.32..108310.59 rows=728 width=54) (actual time=0.073..805.081 rows=895 loops=1)
+                          ->  Subquery Scan on w  (cost=3.34..108303.67 rows=727 width=54) (actual time=0.030..498.165 rows=895 loops=1)
                                 Filter: ((w.kg_30d_ago IS NOT NULL) AND (w.rn = 1) AND ((abs((w.weight_kg - w.kg_30d_ago)) / w.kg_30d_ago) > 0.05))
-                                Rows Removed by Filter: 48914
+                                Rows Removed by Filter: 48888
                                 Buffers: shared hit=6499
-                                ->  WindowAgg  (cost=3.32..98439.86 rows=438699 width=62) (actual time=0.068..794.803 rows=49809 loops=1)
+                                ->  WindowAgg  (cost=3.34..98435.80 rows=438572 width=62) (actual time=0.029..492.831 rows=49783 loops=1)
                                       Filter: ((row_number() OVER (?)) <= 1)
-                                      Rows Removed by Filter: 294836
+                                      Rows Removed by Filter: 278833
                                       Buffers: shared hit=6499
-                                      ->  Incremental Sort  (cost=3.32..90762.63 rows=438699 width=30) (actual time=0.062..606.454 rows=344645 loops=1)
+                                      ->  Incremental Sort  (cost=3.34..90760.79 rows=438572 width=30) (actual time=0.027..373.303 rows=328616 loops=1)
                                             Sort Key: r.pet_id, r.recorded_at
                                             Presorted Key: r.pet_id
-                                            Full-sort Groups: 9631  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+                                            Full-sort Groups: 9236  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
                                             Buffers: shared hit=6499
-                                            ->  WindowAgg  (cost=0.88..76555.28 rows=438699 width=30) (actual time=0.029..524.074 rows=344645 loops=1)
+                                            ->  WindowAgg  (cost=0.88..76540.68 rows=438572 width=30) (actual time=0.010..329.472 rows=328616 loops=1)
                                                   Run Condition: (row_number() OVER (?) <= 1)
                                                   Buffers: shared hit=6499
-                                                  ->  Nested Loop  (cost=0.88..68878.05 rows=438699 width=22) (actual time=0.027..447.190 rows=344645 loops=1)
+                                                  ->  Nested Loop  (cost=0.88..68865.67 rows=438572 width=22) (actual time=0.009..283.547 rows=328616 loops=1)
                                                         Join Filter: (r.recorded_at >= (($0) - '90 days'::interval))
-                                                        Rows Removed by Join Filter: 973031
+                                                        Rows Removed by Join Filter: 989060
                                                         Buffers: shared hit=6499
-                                                        ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..45845.88 rows=1316097 width=22) (actual time=0.010..106.385 rows=1317676 loops=1)
+                                                        ->  Index Only Scan using ix_petrecord_weight on pet_record r  (cost=0.43..45840.17 rows=1315716 width=22) (actual time=0.003..59.134 rows=1317676 loops=1)
                                                               Heap Fetches: 0
                                                               Buffers: shared hit=6495
                                                         ->  Materialize  (cost=0.46..0.47 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1317676)
                                                               Buffers: shared hit=4
-                                                              ->  Result  (cost=0.46..0.47 rows=1 width=8) (actual time=0.013..0.014 rows=1 loops=1)
+                                                              ->  Result  (cost=0.46..0.47 rows=1 width=8) (actual time=0.005..0.005 rows=1 loops=1)
                                                                     Buffers: shared hit=4
                                                                     InitPlan 1 (returns $0)
-                                                                      ->  Limit  (cost=0.43..0.46 rows=1 width=8) (actual time=0.012..0.013 rows=1 loops=1)
+                                                                      ->  Limit  (cost=0.43..0.46 rows=1 width=8) (actual time=0.004..0.005 rows=1 loops=1)
                                                                             Buffers: shared hit=4
-                                                                            ->  Index Only Scan Backward using perf_petrecord_time on pet_record  (cost=0.43..46467.97 rows=1635174 width=8) (actual time=0.011..0.012 rows=1 loops=1)
+                                                                            ->  Index Only Scan Backward using perf_petrecord_time on pet_record  (cost=0.43..46467.97 rows=1635174 width=8) (actual time=0.004..0.004 rows=1 loops=1)
                                                                                   Index Cond: (recorded_at IS NOT NULL)
                                                                                   Heap Fetches: 0
                                                                                   Buffers: shared hit=4
-                          ->  Index Scan using pet_pkey on pet p  (cost=0.29..4.42 rows=1 width=20) (actual time=0.003..0.003 rows=0 loops=895)
+                          ->  Index Scan using pet_pkey on pet p  (cost=0.29..3.70 rows=1 width=20) (actual time=0.001..0.001 rows=0 loops=895)
                                 Index Cond: (pet_id = w.pet_id)
                                 Filter: (((status)::text = 'ACTIVE'::text) AND (w.recorded_at >= (birth_date + '1 year 6 mons'::interval)))
                                 Rows Removed by Filter: 1
                                 Buffers: shared hit=2685
-                    ->  Materialize  (cost=0.00..1.54 rows=36 width=8) (actual time=0.000..0.001 rows=15 loops=101)
+                    ->  Materialize  (cost=0.00..1.54 rows=36 width=8) (actual time=0.000..0.000 rows=15 loops=102)
                           Buffers: shared hit=1
-                          ->  Seq Scan on breed b  (cost=0.00..1.36 rows=36 width=8) (actual time=0.003..0.012 rows=36 loops=1)
+                          ->  Seq Scan on breed b  (cost=0.00..1.36 rows=36 width=8) (actual time=0.002..0.005 rows=36 loops=1)
                                 Buffers: shared hit=1
 Planning:
   Buffers: shared hit=10
-Planning Time: 0.361 ms
-Execution Time: 809.127 ms
+Planning Time: 0.144 ms
+Execution Time: 499.775 ms

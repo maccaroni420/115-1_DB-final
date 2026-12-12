@@ -1,34 +1,34 @@
-Subquery Scan on x  (cost=27334.82..31192.75 rows=132 width=14) (actual time=96.633..108.999 rows=987 loops=1)
+Subquery Scan on x  (cost=27052.54..30799.88 rows=128 width=14) (actual time=48.389..52.257 rows=987 loops=1)
   Filter: (x.rn = 1)
-  Buffers: shared hit=10552 read=8108
-  ->  WindowAgg  (cost=27334.82..30863.50 rows=26340 width=30) (actual time=96.631..108.771 rows=987 loops=1)
+  Buffers: shared hit=9091 read=8798
+  ->  WindowAgg  (cost=27052.54..30480.07 rows=25585 width=30) (actual time=48.388..52.193 rows=987 loops=1)
         Run Condition: (row_number() OVER (?) <= 1)
-        Buffers: shared hit=10552 read=8108
-        ->  Gather Merge  (cost=27334.82..30402.55 rows=26340 width=22) (actual time=96.620..105.469 rows=27757 loops=1)
+        Buffers: shared hit=9091 read=8798
+        ->  Gather Merge  (cost=27052.54..30032.33 rows=25585 width=22) (actual time=48.385..51.038 rows=27757 loops=1)
               Workers Planned: 2
               Workers Launched: 2
-              Buffers: shared hit=10552 read=8108
-              ->  Sort  (cost=26334.80..26362.23 rows=10975 width=22) (actual time=93.919..94.628 rows=9252 loops=3)
+              Buffers: shared hit=9091 read=8798
+              ->  Sort  (cost=26052.51..26079.16 rows=10660 width=22) (actual time=47.490..47.735 rows=9252 loops=3)
                     Sort Key: r.pet_id, r.recorded_at DESC
-                    Sort Method: quicksort  Memory: 814kB
-                    Buffers: shared hit=10552 read=8108
-                    Worker 0:  Sort Method: quicksort  Memory: 821kB
-                    Worker 1:  Sort Method: quicksort  Memory: 820kB
-                    ->  Hash Join  (cost=1705.92..25598.27 rows=10975 width=22) (actual time=5.540..89.975 rows=9252 loops=3)
+                    Sort Method: quicksort  Memory: 805kB
+                    Buffers: shared hit=9091 read=8798
+                    Worker 0:  Sort Method: quicksort  Memory: 862kB
+                    Worker 1:  Sort Method: quicksort  Memory: 787kB
+                    ->  Hash Join  (cost=1448.45..25339.36 rows=10660 width=22) (actual time=3.842..46.121 rows=9252 loops=3)
                           Hash Cond: (r.pet_id = p.pet_id)
-                          Buffers: shared hit=10462 read=8108
-                          ->  Parallel Seq Scan on pet_record r  (cost=0.00..22458.22 rows=546285 width=22) (actual time=0.012..53.622 rows=439225 loops=3)
+                          Buffers: shared hit=9001 read=8798
+                          ->  Parallel Seq Scan on pet_record r  (cost=0.00..22458.22 rows=545739 width=22) (actual time=0.008..27.093 rows=439225 loops=3)
                                 Filter: (weight_kg IS NOT NULL)
                                 Rows Removed by Filter: 105833
-                                Buffers: shared hit=7537 read=8108
-                          ->  Hash  (cost=1693.36..1693.36 rows=1005 width=8) (actual time=5.302..5.303 rows=988 loops=3)
+                                Buffers: shared hit=6847 read=8798
+                          ->  Hash  (cost=1436.24..1436.24 rows=977 width=8) (actual time=3.541..3.542 rows=988 loops=3)
                                 Buckets: 1024  Batches: 1  Memory Usage: 47kB
-                                Buffers: shared hit=2829
-                                ->  Seq Scan on pet p  (cost=0.00..1693.36 rows=1005 width=8) (actual time=0.007..5.197 rows=988 loops=3)
+                                Buffers: shared hit=2058
+                                ->  Seq Scan on pet p  (cost=0.00..1436.24 rows=977 width=8) (actual time=0.003..3.489 rows=988 loops=3)
                                       Filter: ((shelter_id = '49'::smallint) AND ((status)::text = 'ACTIVE'::text))
-                                      Rows Removed by Filter: 49036
-                                      Buffers: shared hit=2829
+                                      Rows Removed by Filter: 49028
+                                      Buffers: shared hit=2058
 Planning:
   Buffers: shared hit=14
-Planning Time: 0.203 ms
-Execution Time: 109.108 ms
+Planning Time: 0.075 ms
+Execution Time: 52.289 ms

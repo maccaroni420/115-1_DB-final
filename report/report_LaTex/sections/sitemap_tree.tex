@@ -3,7 +3,7 @@
 \definecolor{roleUser}{HTML}{1677FF}
 \definecolor{roleStaff}{HTML}{D48806}
 \definecolor{roleAdmin}{HTML}{CF1322}
-\begin{minipage}[t]{0.5\linewidth}
+\begin{minipage}[t]{116.5pt}\vspace{0pt}
 \begin{forest}
   dir tree,
   [{\makebox[0pt][l]{\texttt{/}\ \ 首頁}}, text=rolePublic
@@ -13,22 +13,28 @@
   [{\makebox[0pt][l]{\texttt{animals}\ \ 待領養動物}}, text=rolePublic, edge={rolePublic}
     [{\makebox[0pt][l]{\texttt{:id}\ \ 動物詳情}}, text=rolePublic, edge={rolePublic}]
   ]
-  [{\makebox[0pt][l]{\texttt{login}\ \ 登入}}, text=rolePublic, edge={rolePublic}
-    [{\makebox[0pt][l]{\textbf{飼主 USER}}}, text=roleUser, edge={roleUser}
-      [{\makebox[0pt][l]{\texttt{pets}\ \ 我的寵物}}, text=roleUser, edge={roleUser}
-        [{\makebox[0pt][l]{\texttt{:id}\ \ 寵物詳情}}, text=roleUser, edge={roleUser}
-          [{\makebox[0pt][l]{分頁：體重與觀察}}, text=roleUser, edge={roleUser}]
-          [{\makebox[0pt][l]{分頁：飼料推薦}}, text=roleUser, edge={roleUser}]
-        ]
+  [{\makebox[0pt][l]{\texttt{login}\ \ 登入}}, text=rolePublic, edge={rolePublic}]
+  ]
+\end{forest}
+\end{minipage}\hspace{1.5em}
+\begin{minipage}[t]{160.9pt}\vspace{0pt}
+\begin{forest}
+  dir tree,
+  [{\makebox[0pt][l]{\texttt{login}\ \ 登入（續）}}, text=rolePublic
+  [{\makebox[0pt][l]{\textbf{飼主 USER}}}, text=roleUser, edge={roleUser}
+    [{\makebox[0pt][l]{\texttt{pets}\ \ 我的寵物}}, text=roleUser, edge={roleUser}
+      [{\makebox[0pt][l]{\texttt{:id}\ \ 寵物詳情}}, text=roleUser, edge={roleUser}
+        [{\makebox[0pt][l]{分頁：體重與觀察}}, text=roleUser, edge={roleUser}]
+        [{\makebox[0pt][l]{分頁：飼料推薦}}, text=roleUser, edge={roleUser}]
       ]
-      [{\makebox[0pt][l]{\texttt{summaries}\ \ 家戶總結}}, text=roleUser, edge={roleUser}]
-      [{\makebox[0pt][l]{\texttt{transfers}\ \ 領養移轉}}, text=roleUser, edge={roleUser}]
     ]
+    [{\makebox[0pt][l]{\texttt{summaries}\ \ 家戶總結}}, text=roleUser, edge={roleUser}]
+    [{\makebox[0pt][l]{\texttt{transfers}\ \ 領養移轉}}, text=roleUser, edge={roleUser}]
   ]
   ]
 \end{forest}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.46\linewidth}
+\end{minipage}\hspace{1.5em}
+\begin{minipage}[t]{137.2pt}\vspace{0pt}
 \begin{forest}
   dir tree,
   [{\makebox[0pt][l]{\texttt{login}\ \ 登入（續）}}, text=rolePublic
@@ -41,6 +47,13 @@
     [{\makebox[0pt][l]{\texttt{summaries}\ \ 飼料總結}}, text=roleStaff, edge={roleStaff}]
     [{\makebox[0pt][l]{\texttt{transfers}\ \ 送養移轉}}, text=roleStaff, edge={roleStaff}]
   ]
+  ]
+\end{forest}
+\end{minipage}\hspace{1.5em}
+\begin{minipage}[t]{155.7pt}\vspace{0pt}
+\begin{forest}
+  dir tree,
+  [{\makebox[0pt][l]{\texttt{login}\ \ 登入（續）}}, text=rolePublic
   [{\makebox[0pt][l]{\textbf{管理者 ADMIN}}}, text=roleAdmin, edge={roleAdmin}
     [{\makebox[0pt][l]{\texttt{applications}\ \ 申請審核}}, text=roleAdmin, edge={roleAdmin}]
     [{\makebox[0pt][l]{\texttt{products}\ \ 產品管理}}, text=roleAdmin, edge={roleAdmin}]

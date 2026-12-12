@@ -7,10 +7,14 @@
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
 > 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（448 項）。
 >
-> **目前進度（2026-12-08）**
+> **目前進度（2026-12-12）**
 > - 依計畫書評語統一意思相同的欄位：`feeding_guide.body_condition` 改為 {IDEAL, OVER, NA}（同 `pet_record.bcs`）、`recommendation_item.daily_grams` 改為 decimal(6,1)（同 `diet_record`）。
 > - 資料管線已修正 3000 號產品餵食表的解析，資料包已切換為新版（雲端資料夾連結見「3. 取得資料包」）；stress 資料庫已用目前的 schema 與新資料包重建、重新備份（見 [docs/worklog/A6-fix.md](docs/worklog/A6-fix.md)）。
-> - 期末報告初版在 [report/](report/)：`report/report_LaTex/` 可直接壓縮繳交（20 頁），格式要求與待補清單見 [report/報告要求與格式.md](report/報告要求與格式.md)。
+> - 期末報告在 [report/](report/)：`report/report_LaTex/` 可直接壓縮繳交（目前 19 頁），格式要求與待補清單見 [report/報告要求與格式.md](report/報告要求與格式.md)。
+> - **2026-12-12 報告更新**：
+>   - 圖 1 ER 總覽、圖 2 Schema 總覽、圖 3 頁面樹、圖 4 系統架構已重畫並壓扁（產生程式在 `report/tools/`，紀錄 [docs/worklog/WP-FIG.md](docs/worklog/WP-FIG.md)）；
+>   - 報告數據已用雲端 12-10 的 stress 備份逐項重跑核對（[docs/worklog/WP-R.md](docs/worklog/WP-R.md)）：只有 A6、M2 點擊率與 E1–E3 效能數字需要更新，結論不變；`db/analysis/results.md`、`db/perf/results.md` 已重新產生；
+>   - 注意：本機若還是 12-03 的舊資料包，`test_real_pack_counts` 會失敗（餵食表 1,117 列而非 1,151），請換成雲端的新版資料包。
 > - **繳交前還要做**（期限 2026-12-14 23:59）：
 >   - 展示影片與 YouTube 連結，以及 NTU COOL 上的 100 字摘要、系統截圖、投影片 PDF；
 >   - 報告第 4 節分工、第 5 節每位組員的心得；

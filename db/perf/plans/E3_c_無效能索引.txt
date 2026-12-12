@@ -1,8 +1,8 @@
-Aggregate  (cost=656.81..656.82 rows=1 width=8) (actual time=1.130..1.131 rows=1 loops=1)
+Aggregate  (cost=656.70..656.71 rows=1 width=8) (actual time=0.719..0.719 rows=1 loops=1)
   Buffers: shared hit=322
-  ->  Seq Scan on adoption_transfer t  (cost=0.00..650.21 rows=2638 width=0) (actual time=0.003..1.024 rows=2638 loops=1)
+  ->  Seq Scan on adoption_transfer t  (cost=0.00..650.12 rows=2631 width=0) (actual time=0.001..0.653 rows=2631 loops=1)
         Filter: (shelter_id = '49'::smallint)
         Rows Removed by Filter: 23619
         Buffers: shared hit=322
-Planning Time: 0.028 ms
-Execution Time: 1.303 ms
+Planning Time: 0.009 ms
+Execution Time: 0.721 ms

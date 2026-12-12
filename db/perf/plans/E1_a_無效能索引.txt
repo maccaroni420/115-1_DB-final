@@ -1,14 +1,14 @@
-Seq Scan on pet p  (cost=0.00..4532.15 rows=1005 width=20) (actual time=0.015..7.135 rows=988 loops=1)
+Seq Scan on pet p  (cost=0.00..4150.47 rows=977 width=20) (actual time=0.003..3.982 rows=988 loops=1)
   Filter: ((shelter_id = '49'::smallint) AND ((status)::text = 'ACTIVE'::text))
-  Rows Removed by Filter: 49036
-  Buffers: shared hit=4896
+  Rows Removed by Filter: 49028
+  Buffers: shared hit=4643
   SubPlan 1
-    ->  Limit  (cost=0.43..2.82 rows=1 width=14) (actual time=0.002..0.002 rows=1 loops=988)
-          Buffers: shared hit=3953
-          ->  Index Scan Backward using pet_record_pkey on pet_record r  (cost=0.43..91.52 rows=38 width=14) (actual time=0.002..0.002 rows=1 loops=988)
+    ->  Limit  (cost=0.43..2.78 rows=1 width=14) (actual time=0.001..0.001 rows=1 loops=988)
+          Buffers: shared hit=3957
+          ->  Index Scan Backward using pet_record_pkey on pet_record r  (cost=0.43..89.75 rows=38 width=14) (actual time=0.001..0.001 rows=1 loops=988)
                 Index Cond: (pet_id = p.pet_id)
                 Filter: (weight_kg IS NOT NULL)
                 Rows Removed by Filter: 0
-                Buffers: shared hit=3953
-Planning Time: 0.075 ms
-Execution Time: 7.180 ms
+                Buffers: shared hit=3957
+Planning Time: 0.018 ms
+Execution Time: 4.004 ms
