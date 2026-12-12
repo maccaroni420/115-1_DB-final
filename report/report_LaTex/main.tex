@@ -225,7 +225,7 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{\begin{tabular}{@{}c@{}}\input{sections/sitemap_tree.tex}\\[4pt]\small\sitemaplegend\end{tabular}}
-\caption{前端頁面樹（仿 \texttt{tree} 指令，只顯示路徑最後一段；顏色代表可存取的角色；互動版附截圖，網址見內文）}
+\caption{前端頁面樹（\href{https://maccaroni420.github.io/115-1_DB-final/site-map/}{互動版網頁}）}
 \label{fig:sitemap}
 \end{figure}
 
@@ -593,7 +593,6 @@ CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id) WHERE 
 \item \textbf{資料：}產品與收容所來自公開資料，帳號、寵物、體重紀錄、回饋與使用行為是合成資料，所以第 \ref{subsection:analysis} 節的分析數字只用來示範方法，不代表真實情形。價格只有單一來源（PChome）的中位數，不是即時價格。
 \item \textbf{份量：}官網餵食表只有能可靠解析的格子才會載入，部分產品沒有可用的餵食表，這些產品只能以暫定係數的熱量公式估算份量，畫面上會標示為「暫定」（見 A6）。
 \item \textbf{推薦規則：}規則表是我們依公開資料整理的，尚未經過獸醫營養專業審閱，因此系統設計成保守的決策輔助：有「僅轉介獸醫」的狀況時不推薦任何飼料，所有個人化建議都附免責聲明。
-\item \textbf{推薦的收容所歸屬：}推薦紀錄沒有存發起員工當時的收容所，A3 以帳號目前的收容所分組，員工調職後舊推薦會被算到新收容所；未來應比照移轉紀錄存下快照。
 \item \textbf{同步排程：}政府資料同步目前由管理者手動或以指令觸發，尚未接上自動排程。
 \item \textbf{效能量測：}實驗只在本機 Docker 環境進行，沒有測量大量使用者同時連線的情況。
 \end{itemize}
