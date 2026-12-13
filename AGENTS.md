@@ -1,11 +1,11 @@
 # AGENTS.md — read this first
 
 This repo is a **database-course final project** *and* an entry for the **Royal Canin "AI for Pets" competition**
-(project name: 糧伴 / Gongban). **Status (2026-12-07): `docs/SPEC.md` work packages WP1–WP9 are implemented** (per-WP notes in `docs/worklog/`); what remains is listed in `docs/TEAM_GUIDE.md` §3 and SPEC §11 (WP10, contest polish). Read the spec for *why* things are the way they are before changing them.
+(project name: 糧伴 / Gongban). **Status (2026-12-07): `docs/SPEC.md` work packages WP1–WP9 are implemented** (per-WP notes in `docs/worklog/`); the course deliverables are done. **Competition phase (from 2026-12-13):** four work packages with their own specs — `docs/SPEC_AI.md` (WP-AI), `docs/SPEC_CHECK.md` (WP-CHECK), `docs/SPEC_SYNC.md` (WP-SYNC), `docs/SPEC_PITCH.md` (WP-PITCH). The old WP10 is split among them. Preliminary submission is due **2027-01-06 17:00**: proposal deck (PDF) **plus a 3-minute demo video link**. Read the spec for *why* things are the way they are before changing them.
 
 ## Order of authority (when documents disagree)
 1. `db/ddl/01–04_*.sql` — the **DB v4 schema (30 tables, 16 triggers)**. Source of truth for tables/columns; deviations from the v4 design doc are in `docs/schema_deviations.md`.
-2. `docs/SPEC.md` — what to build, in which order, with acceptance criteria. The DB viewer (WP-V) has its own spec: `docs/DB_VIEWER_SPEC.md`; the site map and screenshots (WP-S) have theirs: `docs/SITEMAP_SPEC.md` (done 2026-12-11: tree, clickable map and the 14 screenshots — `docs/site-map/`, notes in `docs/worklog/WP-S.md`).
+2. `docs/SPEC.md` — what to build, in which order, with acceptance criteria. For the competition phase the work-package specs `docs/SPEC_AI.md`, `SPEC_CHECK.md`, `SPEC_SYNC.md`, `SPEC_PITCH.md` apply; where one conflicts with `SPEC.md`, the newer WP spec wins. The DB viewer (WP-V) has its own spec: `docs/DB_VIEWER_SPEC.md`; the site map and screenshots (WP-S) have theirs: `docs/SITEMAP_SPEC.md` (done 2026-12-11: tree, clickable map and the 14 screenshots — `docs/site-map/`, notes in `docs/worklog/WP-S.md`).
 3. `docs/context/*` — background (data facts, v4 change log, competition rules, Royal Canin permission).
 4. `README.md` (setup, demo accounts, how to run each part), `docs/TEAM_GUIDE.md` (who does what, code map), `docs/data_notes.md` (data provenance) — kept current as of 2026-12-07. `docs/worklog/*` are dated history: trust the newest entry (e.g. `A6-fix.md` supersedes the 1,117-row numbers in `WP9.md`).
 
@@ -16,6 +16,12 @@ This repo is a **database-course final project** *and* an entry for the **Royal 
 - **Course rules shape the design:** soft delete via `status` (no hard deletes of business data), `ON DELETE RESTRICT` by default, hand-written SQL in `repositories/` (no ORM), transactions in `services/`, router→service→repository layering.
 - Pipeline code in `pipeline/` belongs to the data owner: don't change its output format; if you find a data bug, report it (SPEC §5.4 lists known ones) and handle it in the loader. The data pack (the whole `pipeline/data/`, shared as a cloud folder — see README) is outside git; after the owner updates it, re-download and run `python etl/load_clean.py --reset`.
 - UI strings and code comments: Traditional Chinese (Taiwan). Identifiers: English.
+
+## Branches and commits (competition phase) — read before every commit
+- **`main` is the course version and is FROZEN until the end of the year** (course live demo 12-16, demo-video review 12-30). **Never commit, merge, cherry-pick or push to `main`.** All competition work happens on **`dev-docs`** (or a short-lived branch off it that is merged back into `dev-docs`). Run `git branch --show-current` before each commit; if it prints `main`, stop and tell the owner.
+- `dev-docs` differs from `main` by one commit that `main` has and `dev-docs` lacks (the repo cleanup: dev docs hidden, cloud links replaced by "ask the author"). After the course period the owner may turn the competition branch into `main`; that cleanup then has to be redone. The recipe is in `docs/SPEC_SYNC.md` §6 — **prepare it, do not execute it.** The Pages links used in the pitch only show the competition version after that switch, so it must happen before the deck is finalised.
+- **Keep code and documents in separate commits.** Commit messages: short English, `feat:` / `fix:` / `test:` / `docs:` prefix, one change per commit.
+- Never invent facts for the deck or the disclosure: unknown ⇒ ask the owner or mark `【待補】`. The official pitch template and the course deck are **not in the repo** — ask the owner for them when you start the deck.
 
 ## Commands
 See `README.md` §「安裝與啟動」. Tests: `python -m pytest backend/tests -q` must stay green (448 passed as of 2026-12-08 with the full data pack; tests that need the real data pack skip themselves when it is absent).

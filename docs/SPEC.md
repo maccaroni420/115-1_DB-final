@@ -5,6 +5,8 @@
 > **Read first:** [`AGENTS.md`](../AGENTS.md). **Schema:** [`db/ddl/01–04_*.sql`](../db/ddl/) (DB v4, 30 tables) is the source of truth.
 >
 > **Implementation status (2026-12-07):** WP1–WP9 are done — how each was built and verified is in [`docs/worklog/`](worklog/); the current state of the code is described in `docs/TEAM_GUIDE.md`. Sections written in the future tense (§0, §4 "Delete when migrated", §11 work-package table, Appendix A) are the original plan and are kept as the record of intent; §5–§10 remain the **design reference** (data contract, trade-off register, engine rules, compliance) and were updated where the build changed them (e.g. §5.3 for the 2026-12-07 data-pack fix). Open items are in §12.
+>
+> **Competition phase (2026-12-13):** the course deliverables are done. Work for the Royal Canin competition is split into four work packages with their own specs — **[WP-AI](SPEC_AI.md)** (chat bubble that edits pet files, propose → confirm → commit), **[WP-CHECK](SPEC_CHECK.md)** (rule compliance audit + disclosure), **[WP-SYNC](SPEC_SYNC.md)** (align repo, figures, report, numbers) and **[WP-PITCH](SPEC_PITCH.md)** (proposal deck + 3-minute demo video). WP10 below is superseded by them.
 
 ---
 
@@ -15,7 +17,7 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 1. **Migrate the existing code in place to DB v4 and to the pipeline's data** (WP1–WP4). Delete what v4 makes obsolete.
 2. **Deliver the database-course must-haves by 2026-12-14 23:59** (WP5–WP9): bulk synthetic data, ≥10 documented SQL/NoSQL features, index/perf experiments, concurrency demo, DB backup, README that works from a clean clone.
 3. **Keep the project compliant** with the Royal Canin competition rules (§10) — these are acceptance criteria, not polish.
-4. After 12/14: contest finals polish (WP10).
+4. After 12/14: competition phase — WP-AI, WP-CHECK, WP-SYNC, WP-PITCH (see the note at the top; WP10 is split among them).
 
 **Design principle (do not break):** *rules and code decide; the LLM only communicates.* The LLM never picks products or computes portions.
 
@@ -25,7 +27,7 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 
 | | **Course** (資料庫管理 115-1) | **Contest** (Royal Canin "AI for Pets", track 收容) |
 |---|---|---|
-| Deadline | **Report + system + video: 2026-12-14 23:59:59**; live demo 12-16. Late: ≤6 h ×0.9, 6–24 h ×0.5, >24 h ×0 | Proposal 2027-01-06 17:00 (done separately). Finals: GitHub link + ≤3-min demo video |
+| Deadline | **Report + system + video: 2026-12-14 23:59:59**; live demo 12-16. Late: ≤6 h ×0.9, 6–24 h ×0.5, >24 h ×0 | **Preliminary: proposal deck (PDF, official template, ≤15 body pages) + link to a ≤3-min demo video, due 2027-01-06 17:00.** Written review 01-07…01-27. Finals (Demo Day 2027-02-17): live pitch + demo; GitHub link on request |
 | What it constrains | *Structure* (below) | *Topic & compliance* (§10) |
 | Graded on | Scope/data realism 15 · DB design incl. NoSQL 15 · **performance & implementation 15** · UI & architecture 10 · video/demo 5 | Innovation, feasibility, responsible AI |
 
@@ -44,8 +46,8 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 | Tier | Meaning | Items |
 |---|---|---|
 | **P0** | Must be done and green by **12-12** (freeze), submit **12-14** | WP1–WP9, compliance (§10), README from clean clone |
-| **P1** | Contest finals, after 12-14 | WP10: attribution line in UI, official-pairing display polish, golden tests vs official feeding finder, demo script (3 min), Docker Compose |
-| **P2** | Stretch | LLM conversational intake (stage ①), daily scheduled sync |
+| **P1** | Competition preliminary, due 2027-01-06 | WP-AI, WP-CHECK, WP-SYNC, WP-PITCH (specs: `SPEC_AI.md`, `SPEC_CHECK.md`, `SPEC_SYNC.md`, `SPEC_PITCH.md`). Replaces the old WP10 |
+| **P2** | Stretch / finals only | Daily scheduled sync, Docker Compose, demo-day rehearsal |
 
 **Out of scope (do not build):** ordering/checkout/stock, diagnosis or treatment advice, food-transition plans, wet+dry *mixing* recommendations (data is loaded, logic is not), price history, owner-consent tables, editing of official product data in the UI.
 
@@ -292,7 +294,7 @@ Behaviour unchanged (per-pet recommendation reused if ≤ 24 h old with identica
 
 Existing `services/reason_writer.py` stays: LLM only turns **given facts** into sentences; output is validated (forbidden words, product names and numbers must match facts; length ≤ `MAX_REASON`), one retry, then template fallback; `recommendation.model_version` = `rules-v3` or `rules-v3+llm`. Calls happen outside DB transactions, 8 s timeout, no key ⇒ template.
 v4 additions: facts now include `portion_basis`; any **quoted benefit text** must be an exact substring of an allowed `product_benefit.description/label` (validator) — the LLM may *select/connect* but never paraphrase official text (§10.3).
-**Stretch (P2):** stage ① conversational data entry — LLM converts free text to structured pet fields, asks for what's missing, **user confirms before anything is written**.
+**Conversational data entry — now specified as WP-AI** ([SPEC_AI.md](SPEC_AI.md)): LLM converts free text to a structured *proposal*, code validates and resolves every entity, **the user confirms before anything is written** (propose → confirm → commit). Proposals live in a MongoDB collection; no PostgreSQL schema change.
 
 ---
 
@@ -351,7 +353,11 @@ Each WP lists what "done" means. Order matters; WP1→WP2→WP3 unblock the rest
 | **WP7** Analysis | `db/analysis/`: **≥5 SQL analytics + ≥2 MongoDB**, one file each, header = purpose and *what decision it supports* (see list below); Admin stats page + `GET /admin/stats/{name}` for the de-identified ones | each runs on `stress` data in < a few s; results saved in `db/analysis/results.md` | 12-10 |
 | **WP8** Performance | `db/perf/`: pick the 2–3 slowest/most-used queries, measure on `stress` data **before/after** indexes (`init_db --no-indexes` vs full) and across query formulations; `EXPLAIN (ANALYZE, BUFFERS)`, 5 runs, mean; write `db/perf/results.md` with tables ready to paste into the report | numbers + plan excerpts + one-paragraph interpretation each | 12-11 |
 | **WP9** Delivery | `pg_dump -Fc` (stress) + `mongodump --archive --gzip` to `db/backup/` (git-ignored; distribution see §12-O1); README restore instructions; run README from a clean clone on a second machine/VM | TA can follow README without help | 12-12 |
-| **WP10** Contest polish (P1) | attribution line in UI; official pairing block on product page; golden tests vs the official feeding finder (~100 pet×product combos, pairwise); guard-rail/explanation-validation tests; 3-min demo script; Docker Compose | after 12-14 | — |
+| **WP10** Contest polish — **已拆分 (split 2026-12-13)** | ① attribution line in UI and ② official pairing block: **already done**, verified in WP-CHECK. ③ guard-rail / explanation-validation tests → WP-CHECK §3. ④ golden tests vs the official feeding finder → shrunk to ~20 combos, **optional**, WP-CHECK §6. ⑤ 3-min demo script → WP-PITCH §7 (the demo video is part of the *preliminary* submission). ⑥ Docker Compose → deferred to finals | superseded | — |
+| **WP-AI** Chat assistant | [SPEC_AI.md](SPEC_AI.md) — bubble UI, proposal store (Mongo), LLM understanding + code validation, mini evaluation | steps AI-1…AI-6 | — |
+| **WP-CHECK** Compliance | [SPEC_CHECK.md](SPEC_CHECK.md) — checklist C01–C18, tests, `docs/DISCLOSURE.md`, submission checklist | stage 1 after AI-3; stage 2 after the deck | — |
+| **WP-SYNC** Repo alignment | [SPEC_SYNC.md](SPEC_SYNC.md) — `docs/facts.md`, regenerate figures, update report (no page limit), README/docs | S1 now; S2+ after AI-4 | — |
+| **WP-PITCH** Proposal deck + demo video | [SPEC_PITCH.md](SPEC_PITCH.md) — official template, ≤15 body pages, AI usage statement, demo script | phases A/B/C | **2027-01-06 17:00 (hard)** |
 | **WP-V** DB viewer (P0-optional) | Interactive ER diagram + Data Dictionary page in one HTML file, generated from `db/ddl`; full spec in [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) | tests in its §10 pass; a human has chosen the ER layout (§11) | 12-12 |
 | **WP-S** Site map + screenshots (P0-optional) | Page tree and clickable map page (Part 1, no running app — **done 2026-12-10**), then 14 screenshots of the final frontend (Part 2, needs the app — **done 2026-12-11**, taken by hand at 1440 px wide); full spec in [SITEMAP_SPEC.md](SITEMAP_SPEC.md), notes in [worklog/WP-S.md](worklog/WP-S.md) | tests in its §4 pass; the 14 images exist and pass their page assertions (§5) | 12-12 |
 

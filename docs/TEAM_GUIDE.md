@@ -85,13 +85,16 @@
 | 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary（已完成：`docs/db-viewer/index.html`，由 `report/tools/gen_viewer.py` 產生，見 [worklog/WP-V.md](worklog/WP-V.md)；規格 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)）；待人工看過版面後問助教報告可以移除或精簡哪些圖 |
 | 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加 14 張關鍵頁面截圖，規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)。**已完成（2026-12-11）**：`docs/site-map/index.html`（由 `report/tools/gen_sitemap.py` 產生）加 14 張截圖（手動拍攝，1440 px 寬，放在 `docs/site-map/img/`），見 [worklog/WP-S.md](worklog/WP-S.md)；待人工看過樹與說明文字。要重拍某一張時照 `docs/site-map/SHOTS.md`，直接覆蓋同檔名即可，不必重新產生網頁 |
 
-### P1｜比賽決賽（12/14 之後，見 [SPEC.md §11 WP10](SPEC.md)）
-- 以約 100 組寵物×產品的組合，對照官網餵食查詢的結果（golden test）
-- 3 分鐘 demo 腳本（三個角色、兩個分頁的併行情境）
-- Docker Compose 一鍵啟動
+### P1｜競賽初賽（2027-01-06 17:00 截止；舊的 WP10 已拆分）
+- **分支**：`main` 到年底保持課程版本；競賽工作全部在 `dev-docs`，規則見 [AGENTS.md](../AGENTS.md) 與 [SPEC_SYNC.md](SPEC_SYNC.md) §5
+- **[WP-AI](SPEC_AI.md)**：右下角 AI 助理氣泡，對話修改寵物檔案（提案 → 確認 → 寫入）
+- **[WP-CHECK](SPEC_CHECK.md)**：競賽規定逐條檢核、`docs/DISCLOSURE.md`（AI 使用範圍、資料授權、新增開發聲明）、提交前清單
+- **[WP-SYNC](SPEC_SYNC.md)**：`docs/facts.md` 事實登記表、重新產生圖表、更新報告與 README
+- **[WP-PITCH](SPEC_PITCH.md)**：官方模板簡報（正文 ≤15 頁，含 AI 使用範圍聲明與超連結附錄）與 **3 分鐘 Demo 影片**（初賽就要附連結）
+- 選用：約 20 組寵物×產品對照官網餵食查詢（WP-CHECK §6）
+- 決賽才做：Docker Compose 一鍵啟動、Demo Day 彩排
 
 ### P2｜選用
-- 推薦階段 ① 對話補資料（LLM 轉結構化欄位、追問缺漏，**使用者確認才寫入**）
 - 每日自動同步（目前只有 Admin 手動同步）
 
 ### P3｜報告與影片
