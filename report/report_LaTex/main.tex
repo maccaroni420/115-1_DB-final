@@ -273,11 +273,14 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \end{itemize}
 
 \begin{lstlisting}[language={}, caption={MongoDB events 中的兩筆文件}, label={lst:mongodoc}]
-{ "ts": ISODate("2026-12-04T13:18:02Z"), "account_id": 1042, "role": "USER", "type": "product_search",
-  "payload": { "filters": { "species": "CAT", "environment": "INDOOR", "condition_ids": [5] },
+{ "ts": ISODate("2026-12-04T13:18:02Z"), "account_id": 1042, "role": "USER",
+  "type": "product_search",
+  "payload": { "filters": { "species": "CAT", "environment": "INDOOR",
+                            "condition_ids": [5] },
                "sort": "name", "page": 1, "result_count": 0 } }
 { "ts": ISODate("2026-12-04T13:19:40Z"), "account_id": 1042, "role": "USER",
-  "type": "rec_item_click", "payload": { "rec_id": 30511, "product_id": 17, "rank_no": 1, "pet_id": 4410 } }
+  "type": "rec_item_click",
+  "payload": { "rec_id": 30511, "product_id": 17, "rank_no": 1, "pet_id": 4410 } }
 \end{lstlisting}
 
 \tb{type} 有 \tb{product\_search}、\tb{product\_view}、\tb{animal\_search}、\tb{animal\_view}、\tb{rec\_item\_click} 五種；搜尋事件由後端記錄，瀏覽與點擊由前端上報，後端只接受白名單欄位且必須是整數。索引為 \tb{\{type: 1, ts: -1\}}、\tb{\{payload.product\_id: 1, ts: -1\}}、\tb{\{account\_id: 1, ts: -1\}}，對應依事件種類與時間範圍的分析。
@@ -310,7 +313,7 @@ ER Diagram 依下列規則轉換成 30 個關聯：20 個實體各一個；弱�
 \textbf{\tb{PET\_RECORD}} & \textbf{1,635,174} & 合成：依成長曲線＋個體漂移＋量測誤差，每 5–15 天一筆 \\
 \tb{PET\_CONDITION}／\tb{DIET\_RECORD}／\tb{FEEDBACK} & 57,738／79,496／100,572 & 合成 \\
 \tb{ADOPTION\_TRANSFER}／\tb{SHELTER\_APPLICATION} & 26,250／34 & 合成 \\
-\tb{RECOMMENDATION}／\tb{\_ITEM}／\tb{\_CONDITION} & 46,697／99,853／34,290 & 合成：\textbf{由真正的推薦引擎產生} \\
+\tb{RECOMMENDATION}／\tb{\_ITEM}／\tb{\_CONDITION} & 46,697／99,876／34,290 & 合成：\textbf{由真正的推薦引擎產生} \\
 \tb{GROUP\_SUMMARY}／\tb{GROUP\_SUMMARY\_PET} & 1,996／59,204 & 合成：由真正的總結服務產生 \\
 \tb{SYNC\_LOG} & 1 & 初次載入批次 \\
 \midrule
@@ -343,7 +346,8 @@ MongoDB \tb{events} & 320,000 & 合成（模擬使用者行為） \\
 SELECT p.product_id, p.product_name, p.category, pk.min_price, count(*) OVER () AS total
 FROM product p
 LEFT JOIN LATERAL (SELECT min(k.list_price) AS min_price FROM product_package k
-                   WHERE k.product_id = p.product_id AND k.status = 'ON_SALE') pk ON true
+                   WHERE k.product_id = p.product_id AND k.status = 'ON_SALE'
+                  ) pk ON true
 WHERE p.status = 'ON_SALE' AND p.species = 'DOG' AND p.category = 'DRY'
   AND p.age_min_month <= 36 AND (p.age_max_month IS NULL OR p.age_max_month >= 36)
   AND (NOT EXISTS (SELECT 1 FROM product_size s WHERE s.product_id = p.product_id)
@@ -366,17 +370,20 @@ ORDER BY p.product_name LIMIT 20 OFFSET 0;
 \end{figure}
 
 \item \textbf{（O2）執行推薦：}（a）以 \tb{REPEATABLE READ} 交易讀取同一時間點的快照：月齡、最新體重與體態、持續中的狀況，以及通過硬篩選（上架、物種、月齡、絕育、品種專用）的候選產品與其餵食表、每公克單價。（b）在交易外套用體型、環境、過敏、規則表與預算，依餵食表內插份量（超出範圍改用熱量公式並標示 \tb{FORMULA}），取前 3 名；呼叫 LLM 撰寫原因也在交易外，避免佔用連線。（c）另開交易寫入三張表，表頭與項目的一致性由延遲檢查的 trigger 在 \tb{COMMIT} 時把關：
-\begin{lstlisting}[caption={推薦的快照讀取與寫入（節錄）}]
+\begin{lstlisting}[caption={推薦結果的寫入（節錄）}]
 -- （c）寫入：同一個交易
 BEGIN;
-INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category, weight_kg_used,
-       age_month_used, activity_level_used, neutered_used, bcs_used, adult_size_used,
-       outcome, model_version)
-VALUES (4410, 1042, 1500, 'DRY', 5.20, 38, 'MEDIUM', 'T', 'IDEAL', NULL, 'OK', 'rules-v3')
+INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category,
+       weight_kg_used, age_month_used, activity_level_used, neutered_used, bcs_used,
+       adult_size_used, outcome, model_version)
+VALUES (4410, 1042, 1500, 'DRY', 5.20, 38, 'MEDIUM', 'T', 'IDEAL',
+        NULL, 'OK', 'rules-v3')
 RETURNING rec_id;                                   -- 假設得到 30511
 INSERT INTO recommendation_condition (rec_id, condition_id) VALUES (30511, 5);
-INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams, portion_basis, reason, rule_code)
-VALUES (30511, 17, 1, 56, 'GUIDE', '…', 'CAT_SKIN_01'), (30511, 22, 2, 65, 'GUIDE', '…', 'CAT_SKIN_01');
+INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams,
+       portion_basis, reason, rule_code)
+VALUES (30511, 17, 1, 56, 'GUIDE', '…', 'CAT_SKIN_01'),
+       (30511, 22, 2, 65, 'GUIDE', '…', 'CAT_SKIN_01');
 COMMIT;                                             -- trg_rec_outcome_items 在此檢查
 \end{lstlisting}
 
@@ -388,7 +395,8 @@ BEGIN;
 SELECT transfer_id, pet_id, shelter_id, adopter_id, status
 FROM adoption_transfer WHERE transfer_id = 812 FOR UPDATE;    -- 需為 PENDING，否則 409
 SELECT pet_id, shelter_id, status FROM pet WHERE pet_id = 4410 FOR UPDATE;
-UPDATE adoption_transfer SET status = 'ACCEPTED', responded_at = now() WHERE transfer_id = 812;
+UPDATE adoption_transfer SET status = 'ACCEPTED', responded_at = now()
+WHERE transfer_id = 812;
 UPDATE pet SET shelter_id = NULL, owner_id = 1042 WHERE pet_id = 4410;
 COMMIT;
 \end{lstlisting}
@@ -578,9 +586,12 @@ c 從寵物出發，兩個 \tb{LATERAL … LIMIT 1} & 199.7 & \textbf{143.6} & 1
 
 第 3、4 個情境則交給資料庫的唯一性限制：與其「先查有沒有、沒有再新增」（兩個交易可能同時查到「沒有」），不如直接新增，讓唯一性限制擋下第二筆，後端把 \tb{unique\_violation} 轉成 409。部分唯一索引 \tb{uq\_transfer\_one\_pending}（程式碼 \ref{lst:pending}）只限制「待確認」的移轉，已拒絕或取消的移轉不受影響。同步以 advisory lock 讓第二個請求直接回 409；推薦則在寫入交易內重新檢查寵物歸屬。
 \begin{lstlisting}[caption={同一隻寵物最多一筆待確認的移轉}, label={lst:pending}]
-CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id) WHERE status = 'PENDING';
--- 員工甲：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');  -- 成功
--- 員工乙：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');
+CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id)
+    WHERE status = 'PENDING';
+-- 員工甲：INSERT INTO adoption_transfer (pet_id, ..., status)
+--         VALUES (4410, ..., 'PENDING');  -- 成功
+-- 員工乙：INSERT INTO adoption_transfer (pet_id, ..., status)
+--         VALUES (4410, ..., 'PENDING');
 --   ERROR: duplicate key value violates unique constraint "uq_transfer_one_pending"
 --   （SQLSTATE 23505，後端轉成 HTTP 409）
 \end{lstlisting}
