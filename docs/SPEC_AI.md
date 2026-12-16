@@ -286,14 +286,14 @@
 | **AI-2** 理解與驗證 | `assistant_llm.py`、`assistant.py`（§4–§5）、`Reference` 與 `load_context()`、驗證層純函式 | §9.1 的「落地／解析／合規／降級／注入」測試過 |
 | **AI-3** 端點與寫入 | `routers/assistant.py`、確認／取消流程、既有服務函式的前置檢查若需要抽出共用函式（**抽出，不複製**） | §9.1 全部過；Swagger 文件可見；`main.py` 已註冊路由 |
 | **AI-4** 前端 | §8 | `npm run build` 過；手動走一遍：USER 在寵物頁與非寵物頁、STAFF 在員工寵物頁；兩個分頁同時確認只有一個成功 |
-| **AI-5** 評測 | §9.2 | `docs/assistant_eval/results.md` 產生；四個指標有數字；兩個素材例子 |
-| **AI-6** 紀錄 | `docs/worklog/WP-AI.md`：做了什麼、與規格不同之處、已知限制、兩張截圖的位置與如何重現 | 紀錄存在；README 的功能清單、設定表與測試數字更新（只改 `main` 與 `dev-docs` 相同的區段） |
+| **AI-5** 評測 | §9.2 | `docs/assistant_eval/results.md` 產生；四個指標有數字；兩個素材例子（簡報 P8 與[報告](SPEC_RPT.md)第 4 章的素材） |
+| **AI-6** 紀錄 | `docs/worklog/WP-AI.md`：做了什麼、與規格不同之處、已知限制、兩張截圖的位置與如何重現；**護欄清單**（表格：護欄｜程式位置｜對應測試名稱；涵蓋 §2 的五項設計原則、§5 的驗證與合規過濾、降級行為、確認時的重驗與授權、原子領取），供報告第 5 章、簡報 P8 與 WP-CHECK C20 引用 | 紀錄存在；護欄清單每一列都找得到程式與測試；README 的功能清單、設定表與測試數字更新（只改 `main` 與 `dev-docs` 相同的區段） |
 
 ---
 
 ## 11. 分支與 Commit 規則（很重要）
 
-**分支**：課程的現場展示是 12/16、展示影片欣賞與回饋是 12/30，所以 `main` 到年底都要維持課程版本。**本 WP 全部在 `dev-docs`（或從它開的短期分支，做完合併回 `dev-docs`）完成。** 每次 commit 之前先執行 `git branch --show-current`；如果是 `main`，**停止並回報**，不要提交。新年之後是否把競賽分支改成 `main`，由使用者決定（做法見 SPEC_SYNC.md §6），agent 不自行切換。
+**分支**：課程的現場展示是 12/16、展示影片欣賞與回饋是 12/30，所以 `main` 到年底都要維持課程版本。**本 WP 全部在 `dev-docs`（或從它開的短期分支，做完合併回 `dev-docs`）完成。** 每次 commit 之前先執行 `git branch --show-current`；如果是 `main`，**停止並回報**，不要提交。新年之後是否把競賽分支改成 `main`，由使用者決定（做法見 SPEC_SYNC.md §6），agent 不自行切換。取回 `main` 上課程最終修改的規則見 SPEC_SYNC.md §5（單向取回、不得整支 `git merge main`）。
 
 **Commit**：
 1. **「程式」與「文件」分開 commit。** 程式 commit 只含 `backend/`、`frontend/`、`scripts/`、`.env.example`、測試與評測資料；文件 commit 只含 `docs/`、`README.md`、`AGENTS.md`。（這樣之後整理成公開分支時，容易把文件類 commit 排除或重做。）

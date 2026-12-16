@@ -86,11 +86,42 @@
 | 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加 14 張關鍵頁面截圖，規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)。**已完成（2026-12-11）**：`docs/site-map/index.html`（由 `report/tools/gen_sitemap.py` 產生）加 14 張截圖（手動拍攝，1440 px 寬，放在 `docs/site-map/img/`），見 [worklog/WP-S.md](worklog/WP-S.md)；待人工看過樹與說明文字。要重拍某一張時照 `docs/site-map/SHOTS.md`，直接覆蓋同檔名即可，不必重新產生網頁 |
 
 ### P1｜競賽初賽（2027-01-06 17:00 截止；舊的 WP10 已拆分）
-- **分支**：`main` 到年底保持課程版本；競賽工作全部在 `dev-docs`，規則見 [AGENTS.md](../AGENTS.md) 與 [SPEC_SYNC.md](SPEC_SYNC.md) §5
-- **[WP-AI](SPEC_AI.md)**：右下角 AI 助理氣泡，對話修改寵物檔案（提案 → 確認 → 寫入）
-- **[WP-CHECK](SPEC_CHECK.md)**：競賽規定逐條檢核、`docs/DISCLOSURE.md`（AI 使用範圍、資料授權、新增開發聲明）、提交前清單
-- **[WP-SYNC](SPEC_SYNC.md)**：`docs/facts.md` 事實登記表、重新產生圖表、更新報告與 README
-- **[WP-PITCH](SPEC_PITCH.md)**：官方模板簡報（正文 ≤15 頁，含 AI 使用範圍聲明與超連結附錄）與 **3 分鐘 Demo 影片**（初賽就要附連結）
+- **分支**：`main` 到年底保持課程版本；競賽工作全部在 `dev-docs`，規則見 [AGENTS.md](../AGENTS.md) 與 [SPEC_SYNC.md](SPEC_SYNC.md) §5（只能**單向取回** `main` 的課程最終修改，**不得整支 merge**）
+- **五個 WP**：
+
+| WP | 做什麼 | 規格 |
+|---|---|---|
+| **WP-AI** | 右下角 AI 助理氣泡，對話修改寵物檔案（提案 → 確認 → 寫入）；小型評測；護欄清單 | [SPEC_AI.md](SPEC_AI.md) |
+| **WP-CHECK** | 競賽規定逐條檢核（C01–C21，含報告與影片區分）、`docs/DISCLOSURE.md`、補測試、提交前清單 | [SPEC_CHECK.md](SPEC_CHECK.md) |
+| **WP-SYNC** | `docs/facts.md` 事實登記表、重新產生圖表與網頁、README／AGENTS／TEAM_GUIDE／SPEC 對齊、年後切換成公開版的做法 | [SPEC_SYNC.md](SPEC_SYNC.md) |
+| **WP-RPT** | **競賽版報告**：商業、AI、資料庫三面平衡，新增安全章；刪 Data Dictionary 與心得；附錄連結到簡報 | [SPEC_RPT.md](SPEC_RPT.md) |
+| **WP-PITCH** | 官方模板簡報（正文 ≤15 頁，著重商業分析與安全，含 AI 使用範圍聲明與超連結附錄）與 **3 分鐘競賽 Demo 影片**（與課程展示影片不同） | [SPEC_PITCH.md](SPEC_PITCH.md) |
+
+- **分工調整（2026-12-16）**：
+
+| 事項 | 原本 | 調整後 | 理由 |
+|---|---|---|---|
+| 報告改寫 | WP-SYNC S3（補一節） | **WP-RPT** | 要整份重組成三面平衡並新增安全章，不是補一節 |
+| 商業分析（問題規模、四方價值、落地路徑） | WP-PITCH §5 | 完整版在 **WP-RPT R1**；簡報摘要 | 報告放細節、簡報要精簡，兩邊數字才不會不一致 |
+| 三層架構圖、提案 → 確認 → 寫入圖 | WP-PITCH 畫、報告取用 | **WP-RPT** 在 `report/tools/` 產生（單一來源）；WP-PITCH 依模板配色重繪 | 報告先寫，避免兩個版本 |
+| 安全機制整理 | 沒有人負責 | **WP-RPT §4.5** 整理；**WP-AI AI-6** 提供助理護欄清單；**WP-CHECK** 核對（C20）並補測試 | 商業評審重視可信度 |
+| 報告稽核 | 未涵蓋 | **WP-CHECK** 新增 C19–C21 | 報告是對外文件 |
+| 新事實登記 | 只有 WP-SYNC 寫 `facts.md` | 任何 WP 都可追加列 | 避免互相等待 |
+| README 的報告頁數 | WP-SYNC S5 | WP-RPT R4（只改那一個數字） | 報告最後定稿 |
+| 取回 `main` 的課程最終修改 | 禁止任何 merge | 允許**單向取回指定檔案或 commit**，不得整支 merge | 否則「整理 repo」commit 會把開發文件刪掉 |
+
+- **執行順序**（日期是建議，可依進度調整；硬限制只有 2027-01-06 17:00 與「分支切換不早於 12/30」）：
+
+| 波次 | 建議日期 | 做什麼 | 完成後解鎖 |
+|---|---|---|---|
+| 0 | 12/17–12/19 | **WP-SYNC** S0–S1（`facts.md`）；**WP-RPT** R0（對齊 `main`）；**WP-AI** AI-1 → AI-3；**WP-PITCH** §0 向使用者索取模板與資料、`outline.md` 骨架 | 數字來源；報告可動工；助理端點可對照 |
+| 1 | 12/20–12/23 | **WP-RPT** R1（商業章、四方共贏圖、問題規模數字）；**WP-AI** AI-4；**WP-CHECK** 第 1 階段（AI-3 之後）；**WP-PITCH** 階段 A（非商業頁；商業頁等 R1 再摘要） | 簡報商業頁可摘要化 |
+| 2 | 12/24–12/27 | **WP-AI** AI-5；**WP-RPT** R2（系統、AI、安全、資料庫章與兩張 AI 圖）；**WP-SYNC** S2（架構圖、頁面樹，AI-4 之後）；**WP-CHECK** 第 1 階段完成；使用者拍助理截圖 | 評測結果與截圖 |
+| 3 | 12/28–12/30 | **WP-AI** AI-6（護欄清單）；**WP-RPT** R3（評測、截圖、數字核對）；**WP-SYNC** S4–S5；**WP-PITCH** 階段 B；使用者錄**競賽 Demo 影片**；12/30 課程展示影片欣賞（`main` 仍是課程版） | 簡報與報告初稿完整 |
+| 4 | 12/31–1/2 | **使用者**切換分支（不早於 12/30）；**WP-CHECK** 第 2 階段（簡報、影片、報告）；**WP-RPT** R4；**WP-PITCH** 階段 C（匯出 PDF、連結實測） | 可提交版本 |
+| 5 | 1/3–1/5 | 連結實測、`SUBMISSION.md` 逐項勾選、上傳影片、提交（期限 1/6 17:00，建議提前一天） | — |
+
+  關鍵路徑：AI-1…AI-5 → WP-RPT R3／WP-PITCH 階段 B → WP-CHECK 第 2 階段 → 分支切換後的連結實測 → 提交。**12/27 檢查點**：若 AI-4 還沒完成，由使用者決定縮減助理範圍（例如只保留「新增體重與觀察」一種操作），而不是延期；簡報、報告、影片只寫已完成的部分（WP-CHECK C18）。
 - 選用：約 20 組寵物×產品對照官網餵食查詢（WP-CHECK §6）
 - 決賽才做：Docker Compose 一鍵啟動、Demo Day 彩排
 
@@ -98,6 +129,7 @@
 - 每日自動同步（目前只有 Admin 手動同步）
 
 ### P3｜報告與影片
+> 這一節是**課程階段**的報告與影片（已完成）。競賽版報告見 P1 的 [WP-RPT](SPEC_RPT.md)；競賽 Demo 影片是另一支，與課程展示影片不同。
 - 報告要引用的：ER 圖與正規化（`專案.md`＋[SPEC.md §6.3](SPEC.md)）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試與展示（`backend/tests/test_api_workflow.py`、`scripts/concurrency_demo.py`）、效能實驗（`db/perf/results.md`）、分析結果（`db/analysis/results.md`，合成資料只用來示範方法）
 - 檢視器做好後問助教：Data Dictionary 可否改放精簡版、ER 圖可否只放總覽（問法見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) §12）；有結果再決定報告要移除哪些圖
 - 頁面樹與截圖做好後，報告 2.5 節只放小的頁面樹圖（`report/report_LaTex/figures/sitemap.pdf` 已產生，尚未放進 `main.tex`；完整可點擊版與 14 張截圖放網站），並印出網址文字與超連結；截圖含 Royal Canin 產品名稱或圖片，頁面頁尾要有官方出處聲明（見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md) §4）

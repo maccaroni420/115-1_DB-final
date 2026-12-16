@@ -1,4 +1,4 @@
-# 糧伴 (Gongban) — Build Spec for the Implementing Agent
+# 糧伴 — Build Spec for the Implementing Agent
 
 > **Status:** v1.0, 2026-12-05. Written by the data/DB owner (with an AI assistant) for a stronger coding agent.
 > **Language:** English prose; Chinese product terms, UI strings and quoted text are kept exactly as they must appear.
@@ -6,7 +6,7 @@
 >
 > **Implementation status (2026-12-07):** WP1–WP9 are done — how each was built and verified is in [`docs/worklog/`](worklog/); the current state of the code is described in `docs/TEAM_GUIDE.md`. Sections written in the future tense (§0, §4 "Delete when migrated", §11 work-package table, Appendix A) are the original plan and are kept as the record of intent; §5–§10 remain the **design reference** (data contract, trade-off register, engine rules, compliance) and were updated where the build changed them (e.g. §5.3 for the 2026-12-07 data-pack fix). Open items are in §12.
 >
-> **Competition phase (2026-12-13):** the course deliverables are done. Work for the Royal Canin competition is split into four work packages with their own specs — **[WP-AI](SPEC_AI.md)** (chat bubble that edits pet files, propose → confirm → commit), **[WP-CHECK](SPEC_CHECK.md)** (rule compliance audit + disclosure), **[WP-SYNC](SPEC_SYNC.md)** (align repo, figures, report, numbers) and **[WP-PITCH](SPEC_PITCH.md)** (proposal deck + 3-minute demo video). WP10 below is superseded by them.
+> **Competition phase (2026-12-13):** the course deliverables are done. Work for the Royal Canin competition is split into five work packages with their own specs — **[WP-AI](SPEC_AI.md)** (chat bubble that edits pet files, propose → confirm → commit), **[WP-CHECK](SPEC_CHECK.md)** (rule compliance audit + disclosure), **[WP-SYNC](SPEC_SYNC.md)** (fact register, figures, docs alignment), **[WP-RPT](SPEC_RPT.md)** (competition-version report: business, AI and database in balance, plus a security chapter) and **[WP-PITCH](SPEC_PITCH.md)** (proposal deck + 3-minute demo video, distinct from the course video). WP10 below is superseded by them.
 
 ---
 
@@ -17,7 +17,7 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 1. **Migrate the existing code in place to DB v4 and to the pipeline's data** (WP1–WP4). Delete what v4 makes obsolete.
 2. **Deliver the database-course must-haves by 2026-12-14 23:59** (WP5–WP9): bulk synthetic data, ≥10 documented SQL/NoSQL features, index/perf experiments, concurrency demo, DB backup, README that works from a clean clone.
 3. **Keep the project compliant** with the Royal Canin competition rules (§10) — these are acceptance criteria, not polish.
-4. After 12/14: competition phase — WP-AI, WP-CHECK, WP-SYNC, WP-PITCH (see the note at the top; WP10 is split among them).
+4. After 12/14: competition phase — WP-AI, WP-CHECK, WP-SYNC, WP-RPT, WP-PITCH (see the note at the top; WP10 is split among them).
 
 **Design principle (do not break):** *rules and code decide; the LLM only communicates.* The LLM never picks products or computes portions.
 
@@ -46,7 +46,7 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 | Tier | Meaning | Items |
 |---|---|---|
 | **P0** | Must be done and green by **12-12** (freeze), submit **12-14** | WP1–WP9, compliance (§10), README from clean clone |
-| **P1** | Competition preliminary, due 2027-01-06 | WP-AI, WP-CHECK, WP-SYNC, WP-PITCH (specs: `SPEC_AI.md`, `SPEC_CHECK.md`, `SPEC_SYNC.md`, `SPEC_PITCH.md`). Replaces the old WP10 |
+| **P1** | Competition preliminary, due 2027-01-06 | WP-AI, WP-CHECK, WP-SYNC, WP-RPT, WP-PITCH (specs: `SPEC_AI.md`, `SPEC_CHECK.md`, `SPEC_SYNC.md`, `SPEC_RPT.md`, `SPEC_PITCH.md`). Replaces the old WP10 |
 | **P2** | Stretch / finals only | Daily scheduled sync, Docker Compose, demo-day rehearsal |
 
 **Out of scope (do not build):** ordering/checkout/stock, diagnosis or treatment advice, food-transition plans, wet+dry *mixing* recommendations (data is loaded, logic is not), price history, owner-consent tables, editing of official product data in the UI.
@@ -355,8 +355,9 @@ Each WP lists what "done" means. Order matters; WP1→WP2→WP3 unblock the rest
 | **WP9** Delivery | `pg_dump -Fc` (stress) + `mongodump --archive --gzip` to `db/backup/` (git-ignored; distribution see §12-O1); README restore instructions; run README from a clean clone on a second machine/VM | TA can follow README without help | 12-12 |
 | **WP10** Contest polish — **已拆分 (split 2026-12-13)** | ① attribution line in UI and ② official pairing block: **already done**, verified in WP-CHECK. ③ guard-rail / explanation-validation tests → WP-CHECK §3. ④ golden tests vs the official feeding finder → shrunk to ~20 combos, **optional**, WP-CHECK §6. ⑤ 3-min demo script → WP-PITCH §7 (the demo video is part of the *preliminary* submission). ⑥ Docker Compose → deferred to finals | superseded | — |
 | **WP-AI** Chat assistant | [SPEC_AI.md](SPEC_AI.md) — bubble UI, proposal store (Mongo), LLM understanding + code validation, mini evaluation | steps AI-1…AI-6 | — |
-| **WP-CHECK** Compliance | [SPEC_CHECK.md](SPEC_CHECK.md) — checklist C01–C18, tests, `docs/DISCLOSURE.md`, submission checklist | stage 1 after AI-3; stage 2 after the deck | — |
-| **WP-SYNC** Repo alignment | [SPEC_SYNC.md](SPEC_SYNC.md) — `docs/facts.md`, regenerate figures, update report (no page limit), README/docs | S1 now; S2+ after AI-4 | — |
+| **WP-CHECK** Compliance | [SPEC_CHECK.md](SPEC_CHECK.md) — checklist C01–C21, tests, `docs/DISCLOSURE.md`, submission checklist | stage 1 after AI-3; stage 2 after the deck, video and report | — |
+| **WP-SYNC** Repo alignment | [SPEC_SYNC.md](SPEC_SYNC.md) — `docs/facts.md`, regenerate figures, README/docs alignment (report moved to WP-RPT) | S1 now; S2+ after AI-4 | — |
+| **WP-RPT** Competition report | [SPEC_RPT.md](SPEC_RPT.md) — rewrite the report for the competition: business / AI / database in balance, new security chapter, drop data dictionary and reflections, link from the deck appendix | R0 (sync with `main`) now; R1 business chapter; R2 AI/security/DB; R3 after AI-5; R4 final | — |
 | **WP-PITCH** Proposal deck + demo video | [SPEC_PITCH.md](SPEC_PITCH.md) — official template, ≤15 body pages, AI usage statement, demo script | phases A/B/C | **2027-01-06 17:00 (hard)** |
 | **WP-V** DB viewer (P0-optional) | Interactive ER diagram + Data Dictionary page in one HTML file, generated from `db/ddl`; full spec in [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) | tests in its §10 pass; a human has chosen the ER layout (§11) | 12-12 |
 | **WP-S** Site map + screenshots (P0-optional) | Page tree and clickable map page (Part 1, no running app — **done 2026-12-10**), then 14 screenshots of the final frontend (Part 2, needs the app — **done 2026-12-11**, taken by hand at 1440 px wide); full spec in [SITEMAP_SPEC.md](SITEMAP_SPEC.md), notes in [worklog/WP-S.md](worklog/WP-S.md) | tests in its §4 pass; the 14 images exist and pass their page assertions (§5) | 12-12 |
