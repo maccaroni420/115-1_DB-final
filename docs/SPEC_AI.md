@@ -15,7 +15,7 @@
 | A3 | **提案存在 MongoDB 新集合** `assistant_proposals`。**不改 PostgreSQL schema**（30 張表已寫進報告、ER 圖與資料字典）。 |
 | A4 | **不做新增寵物**（欄位多，手動表單比聊天快）。範圍只有修改檔案、新增紀錄、健康狀況、飲食。 |
 | A5 | 使用者預設是正常人：**不做限流、不做防濫用**。只保留輸入長度上限與逾時。 |
-| A6 | 預設模型 `claude-haiku-5-5`，用設定值覆寫；評測集若不夠準再換。 |
+| A6 | LLM 走共用模組 `services/llm.py`，**預設 OpenAI（`gpt-5-mini`）**，也支援 Anthropic（`claude-haiku-5-5`）與任何 OpenAI 相容平台（`LLM_BASE_URL`）；模型用 `LLM_MODEL` 覆寫，評測集若不夠準再換。（原訂只用 Anthropic，因預算改為預設 OpenAI，2026-12-20。） |
 | A7 | 評測只做**小的**：約 18 句，目的是簡報能展示一兩個例子與一張結果表。 |
 | A8 | 沿用現有紅線：**LLM 不選產品、不算份量、不診斷**；所有 LLM 文字過 `forbidden_words`；個別化畫面帶免責聲明。 |
 | A9 | 「程式」和「文件」**分開 commit**（見 §11）；**只在 `dev-docs` 上開發，不碰 `main`**。 |
@@ -44,7 +44,7 @@
 - 登入的 **USER**：全域。在寵物詳情頁預設對象是該寵物；在其他頁面由程式用名字比對自己名下的寵物。
 - 登入的 **STAFF**：**只在寵物詳情頁**（`/staff/pets/:id`）出現，對象固定為該寵物（員工的寵物是用編號命名，名字比對沒意義）。權限一樣由既有的 `_authorize` 保證。
 - ADMIN 與未登入：不顯示。
-- `GET /api/assistant/status` 回 `enabled=false`（沒有 `ANTHROPIC_API_KEY` 或 Mongo 沒開）時，**氣泡不顯示**。
+- `GET /api/assistant/status` 回 `enabled=false`（沒有 LLM 金鑰 `LLM_API_KEY`／舊的 `ANTHROPIC_API_KEY`，或 Mongo 沒開）時，**氣泡不顯示**。
 
 ---
 
@@ -141,7 +141,7 @@
 
 ## 4. LLM 契約（`services/assistant_llm.py`）
 
-- 呼叫方式**照抄 `reason_writer._call_llm`**：`anthropic` 套件、`output_config.format = json_schema`、`max_retries=0`、任何錯誤回 `None`。差別：逾時用設定值 `assistant_timeout`（預設 15 秒）、`max_tokens` 1000、模型用 `settings.assistant_model`。
+- 呼叫方式和 `reason_writer` 相同，都走 **`llm.complete_json(system, payload, schema, name=...)`**：OpenAI 用 Chat Completions 的 `response_format = json_schema`（strict），Anthropic 用 `output_config.format = json_schema`；`max_retries=0`、任何錯誤回 `None`。差別：逾時用設定值 `assistant_timeout`（預設 20 秒）。OpenAI strict 模式要求每個欄位都列在 `required`、值可為 null，所以 schema 一律寫成「全部必填、可為 null」。
 - **一次呼叫，一次驗證失敗重試**（和 `_llm_reasons` 一樣）。
 - 輸入（JSON 放在 user message）：`today`（YYYY-MM-DD）、`pet` 快照（名稱、物種、品種、月齡、絕育、活動量、環境、成年體型、最近體重、進行中的健康狀況、進行中的飲食）、`conditions`（`condition_code` + 中文名稱，26 項，封閉清單）、`history`、`text`。**不要放產品清單**（產品由程式比對）。
 - 輸出 schema（所有值皆可為 null）：
@@ -206,7 +206,7 @@
 { "_id": "<uuid4 hex>", "account_id": 7, "pet_id": 12, "op": "add_record",
   "payload": { /* 已驗證、正規化後的欄位，確認時據此重建 Pydantic 模型 */ },
   "title": "…", "quote": "…", "source_text": "…(≤500)", "changes": [ … ], "warnings": [ … ], "choices": null,
-  "status": "PENDING", "model": "claude-haiku-5-5",
+  "status": "PENDING", "model": "gpt-5-mini",
   "created_at": ISODate, "expires_at": ISODate, "resolved_at": null, "error_code": null }
 ```
 - 狀態：`PENDING → CONFIRMING → CONFIRMED | FAILED`；`PENDING → CANCELLED | EXPIRED`。`expires_at = created_at + 15 分鐘`。
@@ -219,7 +219,7 @@
 
 ## 7. 設定
 
-`config.py` 新增：`assistant_model: str = "claude-haiku-5-5"`、`assistant_timeout: float = 15.0`。`.env.example` 與 README 的設定表補上這兩項。`anthropic` 已在 `requirements.txt`，不用新增相依套件。
+`config.py` 新增（共用給推薦理由、家戶總結與 AI 助理）：`llm_provider`（`openai` 預設／`anthropic`／`fake` 僅開發用）、`llm_api_key`、`llm_base_url`（OpenAI 相容平台，選填）、`llm_model`（空白＝依供應商預設）、`llm_reasoning_effort`（預設 `low`，僅 OpenAI 推理模型）、`llm_timeout`（20 秒）；助理另有 `assistant_timeout`（20 秒）。舊的 `ANTHROPIC_API_KEY` 仍可用：只填它時自動改用 Anthropic。`.env.example` 與 README 的設定表已補上。`requirements.txt` 新增 `openai>=2.0`，`anthropic` 下限提高到 `>=0.70`（支援 `output_config`）。
 
 ---
 
@@ -244,7 +244,7 @@
 ## 9. 測試與小型評測
 
 ### 9.1 後端測試（`backend/tests/test_api_assistant.py`、`test_assistant_unit.py`）
-全部使用**假的 LLM**（注入點：`assistant_llm.complete` 可被 `monkeypatch` 或依賴覆寫；永遠不在測試中呼叫真的 API）與 `MemoryProposalStore`。**既有 448 項必須維持通過**；沒有資料包時，需要真實資料的測試自動略過（沿用現行做法）。
+全部使用**假的 LLM**（注入點：`llm.complete_json` 可被 `monkeypatch`；永遠不在測試中呼叫真的 API）與 `MemoryProposalStore`。**既有 448 項必須維持通過**；沒有資料包時，需要真實資料的測試自動略過（沿用現行做法）。
 
 | 類別 | 必測 |
 |---|---|
@@ -260,7 +260,7 @@
 
 ### 9.2 小型評測（`scripts/assistant_eval/`）
 - `cases.jsonl`：**18 句**，欄位 `id, text, pet(固定的假寵物快照), expect`。`expect` 是預期的 `op` 與關鍵欄位，或 `{"no_write": true, "reason": "clarify|unsupported|downgrade"}`。
-- `run.py`：用**真的 LLM**（需要 `ANTHROPIC_API_KEY`）呼叫 `assistant.understand` 與驗證層（不碰資料庫、不碰 Mongo），輸出 markdown 表格與逐句結果，存成 `docs/assistant_eval/results.md`（含日期、模型名稱、執行次數）。**不進 CI。**
+- `run.py`：用**真的 LLM**（需要 `LLM_API_KEY`；`--fake` 只檢查腳本本身）呼叫 `assistant_llm.understand` 與驗證層（不碰資料庫、不碰 Mongo），輸出 markdown 表格與逐句結果，存成 `docs/assistant_eval/results.md`（含日期、模型名稱、執行次數）。**不進 CI。**
 - 指標只有四個：操作正確率、關鍵欄位正確率、「應該不寫入卻產生提案」的次數（目標 0）、輸出含禁用詞的次數（目標 0）。每句跑 3 次取多數，顯示一致性。
 - 18 句的組成（可微調措辭，不可減少類別）：
 

@@ -5,7 +5,7 @@
 >  原始檔 [docs/site-map/index.html](docs/site-map/index.html)（單一檔案，也可直接用瀏覽器開啟；Pages 設定同上）。14 張截圖已放入 [docs/site-map/img/](docs/site-map/img/)，點節點即可在右側看到。
 
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
-> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（448 項）。
+> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（539 項）。
 >
 > **目前進度（2026-12-12）**
 > - 依計畫書評語統一意思相同的欄位：`feeding_guide.body_condition` 改為 {IDEAL, OVER, NA}（同 `pet_record.bcs`）、`recommendation_item.daily_grams` 改為 decimal(6,1)（同 `diet_record`）。
@@ -29,6 +29,7 @@
 - 單隻寵物推薦：結果為「有推薦（前 3 名）／無符合產品／轉介獸醫」，附每日份量與份量依據、每月參考花費、推薦原因
 - **飼料總結**：一次彙整整個收容所或一位飼主名下所有寵物的推薦，計算各產品合計用量與花費，列出需轉介獸醫、待補資料的寵物
 - 領養移轉：員工發起、領養人接受，健康與飲食紀錄保留在同一份檔案
+- **AI 助理**（右下角氣泡）：用一句話更新寵物檔案，例如「布丁今天 5.2 公斤，食慾有點差」。AI 只把話整理成提案卡，使用者按「確認寫入」才寫進資料庫；數字必須出自使用者原話，診斷類狀況沒有獸醫依據時只記成備註（見 [docs/worklog/WP-AI.md](docs/worklog/WP-AI.md)）
 
 > 開發規格與工作分配：**[docs/SPEC.md](docs/SPEC.md)**（AI 開發代理請先讀 [AGENTS.md](AGENTS.md)）。
 
@@ -41,7 +42,7 @@
 | 關聯式資料庫 | PostgreSQL 16（**30 張表**、CHECK、16 個 trigger、部分／覆蓋索引） |
 | NoSQL | MongoDB 7（使用者行為紀錄 `events`） |
 | 資料管線 | `pipeline/`：抓取與清洗政府資料、Royal Canin 官網、PChome 價格 |
-| AI | Claude API（選用；沒有金鑰時改用模板文字，推薦結果相同） |
+| AI | OpenAI 相容 API（預設）或 Claude API（選用；沒有金鑰時推薦理由改用模板文字、推薦結果相同，AI 助理不顯示） |
 
 ## 資料夾
 
@@ -51,7 +52,7 @@
 | `pipeline/` | 資料管線（爬資料、清洗、價格比對）；輸出在 `pipeline/data/clean/`，見 [pipeline/README.md](pipeline/README.md) |
 | `pipeline/seed/` | 人工維護的縣市、品種、健康狀況種子 |
 | `etl/` | 把資料寫進資料庫的腳本（建表、載入資料包、政府資料同步、示範資料、壓力測試合成資料） |
-| `scripts/` | 併行控制展示腳本 |
+| `scripts/` | 併行控制展示腳本；`assistant_eval/` 是 AI 助理的小型評測 |
 | `db/analysis/` | 報告用分析：SQL（`a*.sql`）、MongoDB pipeline（`m*.json`）、執行結果 `results.md` |
 | `db/perf/` | 索引與查詢優化實驗：`run_perf.py`、結果 `results.md`、解讀 `README.md` |
 | `db/backup/` | 資料庫備份放這裡（備份檔不進 git，只有筆數與雜湊清單 `*_manifest.json`） |
@@ -86,7 +87,20 @@ python -m venv .venv
 .venv\Scripts\pip install -r backend/requirements.txt
 ```
 
-環境變數的預設值已經對應上面的 docker 指令，不用設定也能跑。要改設定時複製 `.env.example` 成 `.env`（後端會讀它；ETL 腳本只讀系統環境變數）。
+環境變數的預設值已經對應上面的 docker 指令，不用設定也能跑。要改設定時複製 `.env.example` 成 `.env`（放在專案根目錄；後端會讀它；ETL 腳本只讀系統環境變數）。
+
+AI 功能（選用）的設定，寫在同一個 `.env`：
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `LLM_PROVIDER` | `openai` | `openai`（也適用任何 OpenAI 相容平台）或 `anthropic` |
+| `LLM_API_KEY` | 空白 | 金鑰；空白時推薦理由用模板文字、AI 助理不顯示 |
+| `LLM_MODEL` | 空白 | 空白＝OpenAI 用 `gpt-5-mini`、Anthropic 用 `claude-haiku-5-5` |
+| `LLM_BASE_URL` | 空白 | 其他 OpenAI 相容平台的網址（選填） |
+| `LLM_REASONING_EFFORT` | `low` | 只對 OpenAI 推理模型有效；空白＝不送 |
+| `LLM_TIMEOUT` | `20` | 單次呼叫逾時（秒） |
+
+舊的 `ANTHROPIC_API_KEY` 仍可用：只填它時自動改用 Anthropic。
 
 ### 3. 取得資料包
 
