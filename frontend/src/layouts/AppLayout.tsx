@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import type { Account } from "../api/types";
 import { isActiveStaff, useAuth } from "../auth/AuthContext";
+import { AssistantBubble } from "../components/assistant/AssistantBubble";
 import { DISCLAIMER, ROLE } from "../lib/labels";
 
 const { Header, Content, Footer } = Layout;
@@ -108,13 +109,15 @@ export function AppLayout() {
       <Content style={{ padding: 24, maxWidth: 1280, width: "100%", margin: "0 auto" }}>
         <Outlet />
       </Content>
-      <Footer style={{ textAlign: "center" }}>
+      {/* 左右留白讓右下角的 AI 助理氣泡不會蓋到免責聲明 */}
+      <Footer style={{ textAlign: "center", paddingInline: 96 }}>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           {DISCLAIMER}
           <br />
           本系統不提供訂購、結帳、優惠或庫存管理；產品價格僅為預算估算的參考。
         </Typography.Text>
       </Footer>
+      <AssistantBubble />
     </Layout>
   );
 }
