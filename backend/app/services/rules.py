@@ -25,6 +25,11 @@ def forbidden_words() -> list[str]:
     return load()["forbidden_words"]
 
 
+def assistant() -> dict:
+    """AI 助理的合規規則：diagnosis_cues、symptom_keywords、vet_hint（WP-AI §5.6）。"""
+    return load()["assistant"]
+
+
 def matching_rules(species: str, need_codes: set[str]) -> list[dict]:
     """依優先順序列出這隻寵物會觸發的規則（物種相同、需要的狀況全部具備）。"""
     return [r for r in load()["rules"]

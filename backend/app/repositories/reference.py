@@ -25,6 +25,14 @@ def list_conditions(conn, category=None):
     ).fetchall()
 
 
+def list_product_names(conn, species):
+    """AI 助理比對產品名稱用：同物種的所有產品（含已下架，因為飲食紀錄可能是以前吃的）。"""
+    return conn.execute(
+        "SELECT product_id, product_name, status FROM product WHERE species = %s ORDER BY product_name",
+        (species,),
+    ).fetchall()
+
+
 def list_ingredients(conn):
     return conn.execute(
         """

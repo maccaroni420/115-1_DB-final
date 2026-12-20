@@ -13,7 +13,8 @@ from . import errors, mongo
 from .config import settings
 from .db import pool
 from .routers import (
-    admin, animals, auth, events, pets, products, recommendations, reference, staff, summaries, transfers,
+    admin, animals, assistant, auth, events, pets, products, recommendations, reference, staff, summaries,
+    transfers,
 )
 
 
@@ -40,7 +41,8 @@ app.add_middleware(
 )
 errors.register(app)
 
-for module in (auth, reference, products, animals, pets, recommendations, summaries, transfers, staff, admin, events):
+for module in (auth, reference, products, animals, pets, recommendations, summaries, transfers, staff, admin, events,
+               assistant):
     app.include_router(module.router, prefix="/api")
 
 
