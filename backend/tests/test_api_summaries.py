@@ -188,28 +188,17 @@ def test_greedy_set_cover():
 
 
 def test_llm_summary_is_validated(monkeypatch):
-    import json
-    import sys
-    import types
-
     from app.config import settings
-    from app.services import reason_writer
+    from app.services import llm, reason_writer
     facts = {"pet_count": 3, "ok": 2, "vet_referral": 1, "no_match": 0, "pending": 0, "monthly_cost": 1500,
              "unknown_price_products": 0, "budget": None, "over_budget": 0,
              "products": [{"product_name": "便宜犬糧", "pet_count": 2, "daily_grams": 220, "grams_30_days": 6600,
                            "monthly_cost": 1500}]}
 
     def fake(points):
-        response = types.SimpleNamespace(stop_reason="end_turn", content=[
-            types.SimpleNamespace(type="text", text=json.dumps({"points": points}, ensure_ascii=False))])
+        monkeypatch.setattr(llm, "complete_json", lambda *a, **k: {"points": points})
 
-        class Client:
-            def __init__(self, **kw):
-                self.messages = types.SimpleNamespace(create=lambda **k: response)
-        monkeypatch.setitem(sys.modules, "anthropic", types.SimpleNamespace(
-            Anthropic=Client, APIError=type("APIError", (Exception,), {})))
-
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
     fake(["3 隻寵物中 2 隻有推薦", "便宜犬糧涵蓋 2 隻，每月約 1500 元", "1 隻需轉介獸醫"])
     text, version = reason_writer.write_summary(facts)
     assert version == "summary-rules-v3+llm" and text.count("・") == 3

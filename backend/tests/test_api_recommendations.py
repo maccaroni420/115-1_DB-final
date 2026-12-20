@@ -420,7 +420,7 @@ def test_write_is_atomic(client, ctx, pet, monkeypatch):
 def test_llm_reasons_used_when_available(client, ctx, pet, monkeypatch):
     from app.config import settings
     from app.services import reason_writer
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
     monkeypatch.setattr(reason_writer, "_llm_reasons", lambda facts: [f"適合，每日 {f['daily_grams']} 公克。" for f in facts])
     rec = recommend(client, *pet)
     assert rec["model_version"] == "rules-v3+llm" and rec["items"][0]["reason"].startswith("適合")
@@ -429,47 +429,40 @@ def test_llm_reasons_used_when_available(client, ctx, pet, monkeypatch):
 def test_falls_back_to_template_when_llm_fails(client, ctx, pet, monkeypatch):
     from app.config import settings
     from app.services import reason_writer
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
     monkeypatch.setattr(reason_writer, "_llm_reasons", lambda facts: None)
     rec = recommend(client, *pet)
     assert rec["model_version"] == "rules-v3" and "每日約" in rec["items"][0]["reason"]
 
 
-def fake_sdk(monkeypatch, replies, stop_reason="end_turn"):
-    """模擬 SDK：依序回傳 replies 中的內容，記錄呼叫次數。"""
-    import json
-    import sys
-    import types
+def fake_sdk(monkeypatch, replies):
+    """模擬 LLM：依序回傳 replies 中的內容（JSON 物件），記錄每次呼叫。"""
+    from app.services import llm
     calls = []
 
-    class Client:
-        def __init__(self, **kwargs):
-            calls.append({"init": kwargs})
-
-            def create(**kw):
-                calls[-1]["create"] = kw
-                text = json.dumps(replies[min(len(calls), len(replies)) - 1], ensure_ascii=False)
-                return types.SimpleNamespace(stop_reason=stop_reason,
-                                             content=[types.SimpleNamespace(type="text", text=text)])
-            self.messages = types.SimpleNamespace(create=create)
-    monkeypatch.setitem(sys.modules, "anthropic", types.SimpleNamespace(
-        Anthropic=Client, APIError=type("APIError", (Exception,), {})))
+    def complete_json(system, payload, schema, *, name, **kw):
+        calls.append({"system": system, "payload": payload, "schema": schema, "name": name})
+        return replies[min(len(calls), len(replies)) - 1]
+    monkeypatch.setattr(llm, "complete_json", complete_json)
     return calls
 
 
-FACTS = [{"species": "DOG", "daily_grams": 110, "portion_basis": "GUIDE", "product_name": "x"},
-         {"species": "DOG", "daily_grams": 95, "portion_basis": "FORMULA", "product_name": "y"}]
+FACTS = [{"species": "DOG", "daily_grams": 110, "portion_basis": "GUIDE", "product_name": "x", "weight_kg": 5.0},
+         {"species": "DOG", "daily_grams": 95, "portion_basis": "FORMULA", "product_name": "y", "weight_kg": 5.0}]
 
 
 def test_llm_output_is_validated(monkeypatch):
     from app.config import settings
     from app.services import reason_writer
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
 
     calls = fake_sdk(monkeypatch, [{"reasons": ["每日 110 公克，適合。", "每日 95 公克，適合。"]}])
     assert reason_writer._llm_reasons(FACTS) == ["每日 110 公克，適合。", "每日 95 公克，適合。"]
-    assert calls[0]["create"]["model"] == "claude-haiku-5-5" and calls[0]["init"]["max_retries"] == 0
-    assert calls[0]["create"]["output_config"]["format"]["type"] == "json_schema"
+    assert calls[0]["name"] == "reasons" and calls[0]["schema"]["required"] == ["reasons"]
+
+    # 整數體重：輸入是 5.0，LLM 寫「5 公斤」也要通過（以前會被誤判成編造的數字而退回模板）
+    fake_sdk(monkeypatch, [{"reasons": ["以 5 公斤計，每日 110 公克。", "以 5 公斤計，每日 95 公克。"]}])
+    assert reason_writer._llm_reasons(FACTS) is not None
 
     for bad in (["每日 110 公克，可治療腸胃", "每日 95 公克"],      # 禁用詞
                 ["每日 110 公克，熱量 3500", "每日 95 公克"],       # 輸入中沒有的數字

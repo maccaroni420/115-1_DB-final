@@ -11,5 +11,6 @@ requests>=2.31
 # 測試
 pytest>=8
 httpx>=0.27
-# 選用：有 ANTHROPIC_API_KEY 時才會用到
-anthropic>=0.40
+# 選用：有 LLM 金鑰時才會用到（預設 OpenAI；LLM_PROVIDER=anthropic 時用 anthropic）
+openai>=2.0
+anthropic>=0.70

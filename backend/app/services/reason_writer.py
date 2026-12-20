@@ -5,26 +5,38 @@
   * LLM 的輸出必須通過程式驗證：數字只能來自輸入、必須帶到我們算出的每日份量、不得出現
     禁用詞（診斷、治療、療效、保證…）。驗證失敗重新產生一次，仍失敗就改用固定模板，
     推薦不會因為說明失敗而中斷。
-  * 有設定 ANTHROPIC_API_KEY 才會呼叫 LLM；沒有金鑰時系統照常運作（全部用模板）。
+  * 有設定 LLM 金鑰（services/llm.py）才會呼叫 LLM；沒有金鑰時系統照常運作（全部用模板）。
 """
 import json
 import logging
 import re
+from decimal import Decimal, InvalidOperation
 
-from ..config import settings
-from . import rules
+from . import llm, rules
 
 log = logging.getLogger(__name__)
 
 MAX_REASON = 200
-LLM_MODEL = "claude-haiku-5-5"
 SPECIES = {"DOG": "犬", "CAT": "貓"}
 SOURCE = {"GUIDE": "依官網餵食表", "FORMULA": "依熱量公式估算，係數暫定"}
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{3})")
 
 
-def _clean_numbers(text):
-    return {n.lstrip("0") or "0" for n in NUMBER.findall(text.replace(",", ""))}
+def canonical_number(token: str) -> str:
+    """數字的標準寫法：5、5.0、05.00 都視為 "5"；0.50 視為 "0.5"。"""
+    try:
+        d = Decimal(token)
+    except InvalidOperation:
+        return token
+    if d == d.to_integral_value():
+        return str(int(d))
+    return format(d.normalize(), "f")
+
+
+def numbers_in(text: str) -> set[str]:
+    """文字中出現的所有數字（去掉千分位逗號、統一寫法）。"""
+    return {canonical_number(n) for n in NUMBER.findall(THOUSANDS.sub("", str(text)))}
 
 
 def passes_checks(text: str, allowed_text: str, must_include: list[str]) -> bool:
@@ -33,9 +45,10 @@ def passes_checks(text: str, allowed_text: str, must_include: list[str]) -> bool
         return False
     if any(word in text for word in rules.forbidden_words()):
         return False
-    if not all(m in text.replace(",", "") for m in must_include):
+    found = numbers_in(text)
+    if not all(canonical_number(str(m)) in found for m in must_include):
         return False
-    return _clean_numbers(text) <= _clean_numbers(allowed_text)
+    return found <= numbers_in(allowed_text)
 
 
 # ---------------------------------------------------------------- 單隻推薦的原因
@@ -88,36 +101,15 @@ LIST_SCHEMA = {
 
 
 def _call_llm(system: str, payload: dict, schema: dict, key: str):
-    """呼叫一次 Claude 並取出 JSON 中的 key；任何問題都回傳 None。"""
-    try:
-        import anthropic
-    except ImportError:
-        return None
-    try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=8.0, max_retries=0)
-        response = client.messages.create(
-            model=LLM_MODEL,
-            max_tokens=2000,
-            system=system,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-            messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-        )
-        if response.stop_reason != "end_turn":
-            log.warning("LLM 未正常結束：%s", response.stop_reason)
-            return None
-        text = next(b.text for b in response.content if b.type == "text")
-        return json.loads(text)[key]
-    except anthropic.APIError as exc:
-        log.warning("LLM 呼叫失敗：%s", exc)
-    except (StopIteration, KeyError, TypeError, ValueError) as exc:
-        log.warning("LLM 回應格式不符：%s", exc)
-    return None
+    """呼叫一次 LLM 並取出 JSON 中的 key；任何問題都回傳 None（由 llm.complete_json 處理）。"""
+    data = llm.complete_json(system, payload, schema, name=key)
+    return data.get(key) if data else None
 
 
 def _llm_reasons(facts: list[dict]) -> list[str] | None:
     payload = {"items": [{**f, "species": SPECIES[f["species"]], "portion_basis": SOURCE[f["portion_basis"]]}
                          for f in facts]}
-    allowed = json.dumps(payload, ensure_ascii=False)
+    allowed = json.dumps(payload, ensure_ascii=False, default=str)
     for _ in range(2):  # 驗證失敗重新產生一次
         reasons = _call_llm(ITEM_PROMPT, payload, LIST_SCHEMA, "reasons")
         if (isinstance(reasons, list) and len(reasons) == len(facts)
@@ -132,7 +124,7 @@ def write_reasons(facts: list[dict], *, use_llm=True) -> tuple[list[str], str]:
     version = rules.version()
     if not facts:
         return [], version
-    if use_llm and settings.anthropic_api_key:
+    if use_llm and llm.enabled():
         reasons = _llm_reasons(facts)
         if reasons is not None:
             return reasons, version + "+llm"
@@ -184,8 +176,8 @@ POINTS_SCHEMA = {
 def write_summary(facts: dict, *, use_llm=True) -> tuple[str, str]:
     """回傳（重點摘要文字, model_version）。必須在資料庫交易之外呼叫。"""
     version = "summary-" + rules.version()
-    if use_llm and settings.anthropic_api_key:
-        allowed = json.dumps(facts, ensure_ascii=False)
+    if use_llm and llm.enabled():
+        allowed = json.dumps(facts, ensure_ascii=False, default=str)
         for _ in range(2):
             points = _call_llm(SUMMARY_PROMPT, facts, POINTS_SCHEMA, "points")
             if (isinstance(points, list) and 3 <= len(points) <= 5

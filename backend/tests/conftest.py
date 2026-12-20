@@ -19,7 +19,12 @@ TEST_DATABASE_URL = os.environ.get(
 # 後端 app 在 import 時讀取設定：一律指向測試資料庫，並停用 MongoDB 行為紀錄
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["MONGO_URL"] = ""
-os.environ["ANTHROPIC_API_KEY"] = ""  # 測試一律走模板原因，不呼叫外部 API
+# 測試一律走模板原因，不呼叫外部 API（就算開發者的 .env 有金鑰也一樣）
+os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_PROVIDER"] = "openai"
+os.environ["LLM_MODEL"] = ""
+os.environ["LLM_BASE_URL"] = ""
 os.environ["JWT_SECRET"] = "test-secret-at-least-32-bytes-long-000"
 
 ALL_TABLES = (
