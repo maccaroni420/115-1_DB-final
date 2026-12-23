@@ -21,6 +21,7 @@
 | 推薦規則數 | 19（含 2 條通用保底） | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['rules']))"` | 2026-12-23 | `rules-v3.json` | 報告第 4 章、簡報 |
 | 僅轉介獸醫的健康狀況 | 8 | `SELECT count(*) FROM condition WHERE vet_referral;` | 2026-12-23 | `pipeline/seed/` | 報告第 5 章 |
 | LLM 輸出的禁用詞數 | 9 | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['forbidden_words']))"` | 2026-12-23 | `rules-v3.json` | 報告第 5 章 |
+| 需要併行控制的情境 | 6 個（接受 vs 取消移轉、同時審核申請、同一寵物兩筆移轉、同一政府動物兩次建檔、同時同步、推薦期間寵物被移轉），另加助理提案的原子領取 | 報告表 `tab:conc`；測試 `test_api_workflow.py::test_concurrent_*`（4 個）、`test_gov_sync.py::test_concurrent_sync_is_rejected`、`test_schema_rules.py::test_recommendation_requester_must_manage_pet` | 2026-12-23 | `services/transfer.py`、`application.py`、`sync.py` | 報告第 5 章、簡報 P12 |
 | AI 助理支援的操作種類 | 6 | 見 `backend/app/services/assistant.py` 的操作清單（`update_pet`、`add_record`、`add_condition`、`resolve_condition`、`add_diet`、`end_diet`） | 2026-12-23 | `docs/worklog/WP-AI.md` | 報告第 4 章、簡報 P7 |
 | MongoDB 集合數 | 2（`events`、`assistant_proposals`） | `python -c "from pymongo import MongoClient;print(MongoClient('mongodb://localhost:57017')['petfeed'].list_collection_names())"`；`assistant_proposals` 在第一次產生提案時才建立（`backend/app/services/assistant_store.py`），所以全新的資料庫只會列出 `events` | 2026-12-23 | `backend/app/mongo.py`、`assistant_store.py` | 報告第 6 章 |
 | 後端測試數 | 548 個（547 通過、1 失敗，見備註 1）；WP-CHECK 之前是 539 個 | `python -m pytest backend/tests -q` | 2026-12-23 | `backend/tests/` | README、報告 |
