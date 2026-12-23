@@ -1,6 +1,6 @@
 """檢查報告中文標點：夾在中文字之間的半形 , ; : ( ) ? !、中文句末的半形 .、不一致的引號與刪節號。
 
-掃描 report_LaTex/main.tex 與 sections/datadict.tex；程式碼環境（lstlisting）、註解、\\tb{}／\\texttt{}／\\url{}／\\href 的網址、
+掃描 report_LaTex/main.tex 與 sections/*.tex（報告拆成各章的檔案之後）；程式碼環境（lstlisting）、註解、\\tb{}／\\texttt{}／\\url{}／\\href 的網址、
 \\repol／\\repo 的路徑、數學式與純英文句子內的標點不檢查。
 用法：python3 report/tools/check_punct.py   （有問題時以非零狀態結束）
 """
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FILES = [ROOT / "report/report_LaTex/main.tex", ROOT / "report/report_LaTex/sections/datadict.tex"]
+FILES = [ROOT / "report/report_LaTex/main.tex", *sorted((ROOT / "report/report_LaTex/sections").glob("*.tex"))]
 CJK = r"[\u4e00-\u9fff\u3400-\u4dbf]"
 HALF = r"[,;:()?!]"
 
