@@ -115,7 +115,7 @@
 
 ## 6. 年後切換成公開版的做法（只準備，不執行）
 
-`main` 上目前那個「整理 repo」commit（使用者提供 hash）做了這些事，競賽分支變成 `main` 之前**要再做一遍**：
+`main` 上目前那個「整理 repo」commit（`ca84437`，2026-12-23 由 S0 確認）做了這些事，競賽分支變成 `main` 之前**要再做一遍**：
 
 1. **移除開發文件**：`AGENTS.md`、`CLAUDE.md`、`docs/SPEC.md`（含新的 `SPEC_AI/CHECK/SYNC/PITCH/RPT.md`）、`TEAM_GUIDE.md`、`DB_VIEWER_SPEC.md`、`SITEMAP_SPEC.md`、`docs/context/`、`docs/reference/`、`docs/worklog/`、`report/報告要求與格式.md`、`docs/site-map/SHOTS.md`，以及新增的 `docs/compliance/`、`docs/pitch/`。完整內容保留在另一個分支（例如把現在的 `dev-docs` 保留為開發分支，從它再切出公開分支）。
 2. **README**：移除開發進度與待辦，改成線上檢視連結；**資料包與資料庫備份的雲端資料夾連結改為「向作者索取」**；stress 資料的產生步驟直接寫在 README。此外要全文搜尋 `drive.google.com`（README、docs、report、簡報）確認沒有殘留。
@@ -123,6 +123,6 @@
 4. 其餘檔案中指向已移除文件的路徑一併更新。
 5. 驗證：`python -m pytest backend/tests -q` 全過（該 commit 當時是 448 項；之後數字以 `facts.md` 為準）、`python -m pytest report/tools/tests -q`、全文檢查沒有失效的相對連結、`git ls-files` 沒有 RC 衍生資料與金鑰（WP-CHECK C15、C16）。
 
-**建議做法**（由使用者決定）：在競賽分支上 `git cherry-pick <整理 repo 的 hash>`，會在 `README.md`、`gen_sitemap.py` 與其測試產生衝突（因為競賽階段改過這些檔案），逐一解決，原則是「保留競賽階段的新內容，採用整理 repo 的公開寫法」；然後做第 1 點中新增的檔案。**為了降低衝突，WP-SYNC 對 `gen_sitemap.py` 只改資料表（`PAGES`／`SHOTS`／`WORKFLOWS`），不改它讀取出處聲明的邏輯；README 的改動盡量集中在功能與設定的段落。**
+**建議做法**（由使用者決定）：在競賽分支上 `git cherry-pick ca84437`，會在 `README.md`、`gen_sitemap.py` 與其測試產生衝突（因為競賽階段改過這些檔案），逐一解決，原則是「保留競賽階段的新內容，採用整理 repo 的公開寫法」；然後做第 1 點中新增的檔案。**為了降低衝突，WP-SYNC 對 `gen_sitemap.py` 只改資料表（`PAGES`／`SHOTS`／`WORKFLOWS`），不改它讀取出處聲明的邏輯；README 的改動盡量集中在功能與設定的段落。**
 
 建議 commit 訊息：`docs: add facts register`、`docs: refresh architecture figure and sitemap`、`docs: sync readme with assistant feature`、`test: update sitemap tests`。
