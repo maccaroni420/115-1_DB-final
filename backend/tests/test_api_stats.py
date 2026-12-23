@@ -62,6 +62,15 @@ def test_stats_api_permissions_and_privacy(client, tokens):
     # 彙總結果沒有寵物或帳號識別欄位
     keys = {c["key"] for c in r.json()["columns"]}
     assert not keys & {"pet_id", "owner_id", "account_id", "email"}
+    # 每一個可由 API 取得的 SQL 分析都一樣（Mongo 分析在測試中停用，另由 test_m2／test_m3 檢查轉表）
+    from app.services import stats
+    for name in stats.PUBLIC:
+        r = client.get(f"/api/admin/stats/{name}", headers=tokens["admin"])
+        if r.status_code == 503:
+            continue
+        assert r.status_code == 200, (name, r.text)
+        keys = {c["key"] for c in r.json()["columns"]}
+        assert not keys & {"pet_id", "owner_id", "account_id", "email", "pet_name", "owner_name"}, name
 
 
 def test_mongo_analysis_without_mongo_is_503(client, tokens):
