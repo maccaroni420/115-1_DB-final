@@ -1,0 +1,25 @@
+// 四方共贏圖（報告第 2 章）；dot -Tpdf → figures/stakeholders.pdf
+// 中間是平台；四方各標「平台提供什麼」。實線＝已實作的系統功能；虛線＝平台外的商業行為或設計上的假設。
+// 寵物是受益者，不是系統使用者（沒有帳號）。
+digraph stakeholders {
+  graph [rankdir=LR, nodesep=0.35, ranksep=0.9, pad=0.1, newrank=true];
+  node  [shape=box, style="rounded,filled", fillcolor=white, fontname="Noto Sans CJK TC", fontsize=13, margin="0.14,0.08", penwidth=1.1];
+  edge  [fontname="Noto Sans CJK TC", fontsize=11, arrowsize=0.7];
+
+  shelter [label="收容所\n（員工帳號 STAFF）", fillcolor="#fff7e6"];
+  owner   [label="飼主\n（USER）", fillcolor="#e6f4ff"];
+  hub     [label="糧伴\n寵物檔案＋規則推薦＋AI 說明", shape=box, style="rounded,filled,bold", fillcolor="#f5f5f5", fontsize=14];
+  supply  [label="飼料供應端\n（管理者角色 ADMIN）", fillcolor="#fff1f0"];
+  pet     [label="寵物\n（受益者，不是使用者）", shape=ellipse, fillcolor="#f6ffed"];
+
+  {rank=same; shelter; owner}
+  {rank=same; supply; pet}
+
+  shelter -> hub [label="建檔、體重與健康紀錄"];
+  hub -> shelter [label="每隻的推薦與每日份量\n全所飼料用量總結"];
+  shelter -> owner [label="領養移轉：\n整份檔案跟著寵物走"];
+  hub -> owner [label="延續的紀錄、推薦\n家戶飼料總結"];
+  hub -> supply [label="去識別化彙總統計"];
+  supply -> shelter [style=dashed, label="採購與優惠\n（平台外，系統不處理交易）"];
+  hub -> pet [label="照護紀錄不中斷\n換糧時有紀錄可參考"];
+}

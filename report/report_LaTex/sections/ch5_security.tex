@@ -1,0 +1,71 @@
+% 第 5 章 安全與負責任設計
+% 由 main.tex 拆出（WP-RPT R1）。舊內容先照搬，R2 再逐章改寫。
+\section{安全與負責任設計}
+\label{sec:security}
+
+\TODO{第 5 章由 WP-RPT R2 撰寫：風險 → 機制 → 程式位置 → 測試的表格與已知限制。以下交易管理與併行控制先照搬，R2 併入第 10 列}
+
+\subsection{交易管理}
+\label{subsection:transaction}
+
+後端以 psycopg 3 連線，\tb{backend/app/db.py} 的 \tb{transaction()} 讓 service 把需要一起成功或一起失敗的操作包成一個區塊，repository 只接收連線、不自行 commit。它從連線池借一條連線、開始交易（預設 READ COMMITTED，可指定 REPEATABLE READ），並 \tb{SET LOCAL lock\_timeout = '3s'}；區塊正常結束就 \tb{COMMIT}，丟出例外則 \tb{ROLLBACK}。
+
+需要交易的地方：\textbf{接受移轉}（移轉狀態與寵物擁有者一起改，有測試以注入錯誤驗證整個交易回復）、\textbf{審核申請}（申請、收容所、帳號一起改）、\textbf{推薦}（讀取用 REPEATABLE READ 取得一致的快照；寫入時三張表全有或全無，並在交易中重新檢查寵物歸屬，因為計算期間寵物可能已被移轉）、\textbf{飼料總結}（表頭與寵物清單一起寫入）、\textbf{資料載入}（\tb{load\_clean.py} 整包在一個交易中，任何參照錯誤整批回復）。
+
+\subsection{併行控制}
+\label{subsection:concurrency}
+
+系統必須讓多個前端同時操作同一個後端。我們找出六個需要併行控制的情境，處理方式如表 \ref{tab:conc}。
+
+\begin{table}[!htbp]
+\centering
+\small\adjustbox{max width=\textwidth}{
+\begin{tabular}{lll}
+\toprule
+情境 & 若不處理會發生 & 處理方式 \\
+\midrule
+領養人按「接受」、員工同時按「取消」 & 已取消的移轉卻換了主人 & \tb{SELECT … FOR UPDATE} 鎖移轉列再檢查 \tb{PENDING} \\
+兩位管理者同時審核同一筆申請 & 一個核准、一個駁回，狀態互相覆蓋 & 鎖申請列再檢查 \tb{PENDING}；上鎖順序固定 \\
+兩位員工同時為同一隻寵物發起移轉 & 同一隻寵物兩筆待確認移轉 & 部分唯一索引 \tb{uq\_transfer\_one\_pending} \\
+兩位員工同時為同一隻政府動物建檔 & 一隻動物兩份寵物檔案 & \tb{PET.source\_animal\_id} UNIQUE（不先查再插） \\
+兩個管理者同時觸發政府資料同步 & 兩批資料交錯寫入 & \tb{pg\_try\_advisory\_lock}，第二個直接回 409 \\
+推薦計算期間寵物被移轉 & 前飼主／前收容所寫入推薦 & 寫入交易內重新檢查歸屬；trigger 再檢查一次 \\
+\bottomrule
+\end{tabular}}
+\caption{併行控制情境}
+\label{tab:conc}
+\end{table}
+
+前兩個情境是「先讀取檢查、再寫入」，檢查到寫入之間資料可能被別人改變，因此先以列鎖鎖住大家都會用到的那一列。以「接受 vs 取消」為例（程式碼 \ref{lst:accept}），執行順序如表 \ref{tab:lock}。鎖的範圍只有一筆移轉，不影響其他移轉；鎖只在使用者按下送出後的交易中持有，通常只有幾毫秒，交易結束時一定釋放。接受時另外要鎖寵物，上鎖順序固定為「移轉 $\rightarrow$ 寵物」以避免死鎖；等鎖超過 \tb{lock\_timeout} 則回 409。
+
+\begin{table}[H]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{cll}
+\toprule
+時間 & 領養人的交易（接受） & 員工的交易（取消） \\
+\midrule
+1 & 對移轉 812 執行 \tb{FOR UPDATE}，取得鎖 & \\
+2 & & 對移轉 812 執行 \tb{FOR UPDATE}，等待 \\
+3 & 檢查：狀態為 \tb{PENDING} & （等待中） \\
+4 & 改為 \tb{ACCEPTED}，寵物交給領養人 & （等待中） \\
+5 & \tb{COMMIT}，釋放鎖 & 取得鎖，讀到最新資料 \\
+6 & & 檢查：狀態已是 \tb{ACCEPTED} \\
+7 & & \tb{ROLLBACK}，回 409「此移轉已被處理」 \\
+\bottomrule
+\end{tabular}
+\caption{接受與取消同時發生時的執行順序}
+\label{tab:lock}
+\end{table}
+
+第 3、4 個情境則交給資料庫的唯一性限制：與其「先查有沒有、沒有再新增」（兩個交易可能同時查到「沒有」），不如直接新增，讓唯一性限制擋下第二筆，後端把 \tb{unique\_violation} 轉成 409。部分唯一索引 \tb{uq\_transfer\_one\_pending}（程式碼 \ref{lst:pending}）只限制「待確認」的移轉，已拒絕或取消的移轉不受影響。同步以 advisory lock 讓第二個請求直接回 409；推薦則在寫入交易內重新檢查寵物歸屬。
+\begin{lstlisting}[caption={同一隻寵物最多一筆待確認的移轉}, label={lst:pending}]
+CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id) WHERE status = 'PENDING';
+-- 員工甲：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');  -- 成功
+-- 員工乙：INSERT INTO adoption_transfer (pet_id, ..., status) VALUES (4410, ..., 'PENDING');
+--   ERROR: duplicate key value violates unique constraint "uq_transfer_one_pending"
+--   （SQLSTATE 23505，後端轉成 HTTP 409）
+\end{lstlisting}
+
+每個情境都有自動化測試（\tb{test\_api\_workflow.py}、\tb{test\_gov\_sync.py}）。\repol{blob}{scripts/concurrency_demo.py}{併行示範程式}對執行中的後端以多個執行緒在同一瞬間送出請求（\tb{threading.Barrier}），檢查每個情境「恰好一個成功、其餘 409」。現場展示時設定 \tb{DEMO\_TX\_DELAY=5}，讓交易取得鎖後暫停 5 秒：在兩個分頁分別按「接受」與「取消」，第二個分頁會等第一個完成後才收到「此移轉已被處理」。
+
