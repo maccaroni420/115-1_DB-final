@@ -89,6 +89,8 @@ python -m venv .venv
 
 環境變數的預設值已經對應上面的 docker 指令，不用設定也能跑。要改設定時複製 `.env.example` 成 `.env`（放在專案根目錄；後端會讀它；ETL 腳本只讀系統環境變數）。
 
+`JWT_SECRET` 的預設值（`backend/app/config.py`）只供本機開發使用；對外展示或部署前，一定要在 `.env` 換成 32 字元以上的亂數。
+
 AI 功能（選用）的設定，寫在同一個 `.env`：
 
 | 變數 | 預設 | 說明 |
@@ -281,6 +283,8 @@ $env:MONGO_DB = "petfeed_stress"
 | 包裝參考價 | PChome 24h 公開商品資訊（單一來源，僅供參考，標示來源與日期） |
 | 品種、健康狀況 | 本組整理的種子資料（`pipeline/seed/`） |
 | 帳號、寵物、紀錄、推薦等 | 示範資料或合成資料，非真實個人資料 |
+
+各資料的授權依據、AI 的使用範圍與第三方元件，見 [docs/DISCLOSURE.md](docs/DISCLOSURE.md)。
 
 本作品所使用之產品名稱與圖片，均引用自 Royal Canin 官方網站及電商平台公開資訊，僅作為學術/競賽開發與成果展示之用途。
 

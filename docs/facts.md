@@ -15,8 +15,8 @@
 | trigger 數 | 16 | `SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal;` | 2026-12-23 | `db/ddl/03_triggers.sql` | README、報告 |
 | 索引數（含 PK、UNIQUE 與效能索引） | 78 | `SELECT count(*) FROM pg_indexes WHERE schemaname='public';` | 2026-12-23 | `db/ddl/02–04` | 報告 |
 | 約束數（PK、FK、UNIQUE、CHECK） | 182 | `SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public';` | 2026-12-23 | `db/ddl/01–02` | 報告（TEAM_GUIDE 寫「約 180」） |
-| API 端點數 | 80 個操作（63 個路徑） | `python -c "import sys;sys.path.insert(0,'backend');from app.main import app;p=app.openapi()['paths'];print(len(p),sum(len(v) for v in p.values()))"` | 2026-12-23 | `backend/app/routers/`（含 AI 助理的 4 個） | 報告第 3 章 |
-| 前端頁面數（頁面樹節點） | 25 | `python -c "import sys;sys.path.insert(0,'report/tools');import gen_sitemap as g;print(len(g.PAGES))"` | 2026-12-23 | `report/tools/gen_sitemap.py` 的 `PAGES` | 報告、頁面地圖 |
+| API 端點數 | 80 個操作（63 個路徑）＝ 79 個 REST 端點＋1 個健康檢查 `/api/health`；其中 AI 助理 4 個 | `python -c "import sys;sys.path.insert(0,'backend');from app.main import app;p=app.openapi()['paths'];print(len(p),sum(len(v) for v in p.values()))"` | 2026-12-23 | `backend/app/routers/`（含 AI 助理的 4 個） | 報告第 3 章 |
+| 前端頁面數 | 22 個頁面（頁面樹共 25 個節點，其中 3 個是角色分組） | `python -c "import sys;sys.path.insert(0,'report/tools');import gen_sitemap as g;print(len(g.PAGES), sum(p['kind']!='role' for p in g.PAGES))"` | 2026-12-23 | `report/tools/gen_sitemap.py` 的 `PAGES` | 報告、頁面地圖 |
 | 頁面截圖數 | 14 | 同上，改印 `len(g.SHOTS)` | 2026-12-23 | `gen_sitemap.py` 的 `SHOTS` | 頁面地圖 |
 | 推薦規則數 | 19（含 2 條通用保底） | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['rules']))"` | 2026-12-23 | `rules-v3.json` | 報告第 4 章、簡報 |
 | 僅轉介獸醫的健康狀況 | 8 | `SELECT count(*) FROM condition WHERE vet_referral;` | 2026-12-23 | `pipeline/seed/` | 報告第 5 章 |
@@ -120,5 +120,6 @@
 | 事實 | 數值 | 如何重現 | 驗證日期 | 出現在 |
 |---|---|---|---|---|
 | 開發開始日期（第一個 commit） | 2026-12-02（晚於徵件啟動日 2026-10-14） | `git log --reverse --format='%h %ad' --date=short \| head -1` | 2026-12-23 | `DISCLOSURE.md`、簡報附錄 A1 |
+| 帶有 `Co-Authored-By: Claude` 標記的 commit | 40 個（`dev-docs`，截至 `039f9fd`；會隨新 commit 增加） | `git rev-list --count dev-docs --grep='Co-Authored-By: Claude'` | 2026-12-23 | `DISCLOSURE.md` §1.2 |
 | AI 助理小型評測 | 【待補】需要 LLM 金鑰才能執行 | `python -X utf8 scripts/assistant_eval/run.py` → `docs/assistant_eval/results.md` | — | 報告第 4 章、簡報 P8 |
 | 官網餵食查詢抽樣核對（選用） | 未做 | WP-CHECK §6 | — | 簡報 P12（若有做） |

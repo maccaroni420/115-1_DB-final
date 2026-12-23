@@ -23,14 +23,14 @@
 
 ### 1.2 開發過程使用的 AI 工具
 
-- **git 歷史可以看到的部分：**有 43 個 commit 帶有 `Co-Authored-By: Claude Opus 5.5` 標記，表示開發過程使用 Anthropic 的 Claude 協助撰寫程式碼與文件。
+- **git 歷史可以看到的部分：**許多 commit 帶有 `Co-Authored-By: Claude …` 標記，表示開發過程使用 Anthropic 的 Claude 協助撰寫程式碼與文件。數量見 [facts.md](facts.md) §6。
 - **【待補】**其他使用過的 AI 工具與用途，由團隊確認後補上。例如資料管線、簡報、影片若使用其他工具，都要列出。
 - AI 協助產生的程式碼與文件，**都由團隊審閱、執行測試後才採用**。後端有 548 個自動化測試，數字見 [facts.md](facts.md)。
 
 ### 1.3 資料流向
 
 - **送到 LLM 服務商的內容：**只有第 1.1 節表格中「輸入」一欄所列的內容。
-- **不送出的內容：**帳號編號、信箱、姓名、電話、密碼，以及寵物的內部編號。這由自動化測試檢查，見 `backend/tests/test_compliance.py`：
+- **不送出的內容：**帳號編號、信箱、姓名、電話、密碼，以及寵物的內部編號（`pet_id`）。這由自動化測試檢查，見 `backend/tests/test_compliance.py`：
   - `test_recommendation_and_summary_payloads_carry_no_identity`
   - `test_assistant_payload_carries_no_identity`
 - **官網產品特色：**被過濾掉的產品特色文字不會送給 LLM（測試 `test_filtered_benefit_never_leaves_the_server`）。
@@ -44,6 +44,7 @@
 | 問題規模統計 | 農業部全國動物收容管理系統〈全國公立動物收容所犬貓收容處理情形統計表〉 | 政府公開統計（引用並註明出處） | 報告與簡報的問題規模說明 | 只引用全國總數與縣市收容率 | 2026 年 1–11 月，2026-12-23 查詢 |
 | 產品資料（名稱、成分、營養、餵食表、產品特色、圖片連結） | Royal Canin 臺灣官網的公開頁面，由 `pipeline/` 擷取 | Royal Canin 台灣客服書面回覆：同意依官網及電商平台公開資訊進行資料檢索與收集；競賽簡報與影片可顯示產品名稱與圖片，但須附出處聲明 | 推薦引擎的資料來源；畫面與簡報中顯示產品名稱 | **不放進 git**（`.gitignore` 排除 `pipeline/data/`）；產品特色只原文顯示，含療效或統計宣稱的整筆不顯示；凡顯示產品名稱的畫面都附出處聲明 | 106 項產品（犬 59、貓 47）、1,151 列餵食表、360 筆特色（可顯示 312 筆） |
 | 參考價 | PChome 24h 的公開搜尋結果 | 【待補】PChome 的使用條款尚未核對（CHECKLIST C04 為 OPEN） | 計算每月參考花費；系統不提供訂購 | 不放進 git；畫面標示為「參考價」 | 180 個包裝中 144 個有價格，觀測日 2026-12-03 |
+| 品種、健康狀況分類 | 團隊依公開資料整理的種子資料（`pipeline/seed/`） | 團隊自行整理 | 品種比對、健康狀況分類與「僅轉介獸醫」標記 | 標示為暫定，未經獸醫專業審核 | 品種 36、健康狀況 26 |
 | 帳號、寵物、紀錄、行為事件 | 合成資料，由 `etl/seed_demo.py`（示範）與 `etl/gen_synthetic.py --seed 115`（大量資料）產生 | 團隊自行產生 | 展示功能、分析方法與效能 | 全部虛構：信箱是 `@petfeed.test` 或 `@synthetic.petfeed.test`；MongoDB 合成事件標記 `synthetic: true` | 見 [facts.md](facts.md) §3 |
 
 **出處聲明**（顯示 Royal Canin 產品名稱或圖片時使用的逐字文字）：
