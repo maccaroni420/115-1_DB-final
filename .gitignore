@@ -38,3 +38,6 @@ Thumbs.db
 report/tools/build/
 
 report/tools/out/
+
+# 主辦單位提供的競賽專用資料（官方模板、注意事項原件）：只放本機，不進 git（WP-CHECK C14）
+docs/pitch/_private/
