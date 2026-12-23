@@ -1,0 +1,23 @@
+// AI 助理：提案 → 確認 → 寫入（報告第 4 章；WP-PITCH P7 依模板配色重繪同一內容）；dot -Tpdf → figures/propose_confirm.pdf
+// 灰底＝AI；白底＝程式；雙框＝人；虛線＝降級（不寫入任何東西）。
+digraph propose_confirm {
+  graph [rankdir=TB, nodesep=0.4, ranksep=0.4, pad=0.1, newrank=true];
+  node  [shape=box, style="rounded,filled", fillcolor=white, fontname="Noto Sans CJK TC", fontsize=12, margin="0.14,0.07", penwidth=1.1];
+  edge  [fontname="Noto Sans CJK TC", fontsize=10, arrowsize=0.7];
+
+  say   [label="使用者說一句話\nPOST /api/assistant/messages", peripheries=2];
+  llm   [label="① 理解（LLM）\n只輸出 JSON：操作、欄位、原話引文、追問\n拿不到資料庫，不呼叫寫入", fillcolor="#e6e6e6"];
+  check [label="② 驗證與解析（程式）\n白名單操作與欄位；數值須出自原話；\n寵物、品種、產品由程式比對；合規過濾"];
+  prop  [label="③ 提案（MongoDB assistant_proposals）\n狀態 PENDING，15 分鐘後過期\n→ 提案卡：舊值 → 新值、警語、免責聲明"];
+  ok    [label="使用者按「確認」\nconfirm 端點只收提案編號", peripheries=2];
+  claim [label="④ 寫入（程式）\n原子領取 PENDING → CONFIRMING\n→ 重新授權與驗證 → 既有 services/pets.py\n→ CONFIRMED"];
+  down  [label="功能降級：固定訊息、零寫入\n（逾時、沒有金鑰、輸出不合格）", shape=note, fillcolor="#fafafa"];
+  lose  [label="同一張提案的第二次確認\n→ 409，不會重複寫入", shape=note, fillcolor="#fafafa"];
+
+  say -> llm -> check -> prop -> ok -> claim;
+  llm -> down [style=dashed];
+  check -> down [style=dashed];
+  claim -> lose [style=dashed];
+  {rank=same; check; down}
+  {rank=same; claim; lose}
+}

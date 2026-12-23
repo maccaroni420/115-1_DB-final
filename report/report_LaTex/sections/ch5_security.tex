@@ -1,9 +1,42 @@
-% 第 5 章 安全與負責任設計
-% 由 main.tex 拆出（WP-RPT R1）。舊內容先照搬，R2 再逐章改寫。
+% 第 5 章 安全與負責任設計（WP-RPT R2）
 \section{安全與負責任設計}
 \label{sec:security}
 
-\TODO{第 5 章由 WP-RPT R2 撰寫：風險 → 機制 → 程式位置 → 測試的表格與已知限制。以下交易管理與併行控制先照搬，R2 併入第 10 列}
+本章回答：糧伴可能在哪些地方傷害寵物、使用者或資料，以及每一項風險由哪段程式擋下、由哪個自動化測試證明。
+
+表 \ref{tab:safety} 的每一列都已對照程式與測試核對過（2026-12-23）。表中的程式位置都相對於 \tb{backend/app/}，測試都在 \tb{backend/tests/}，測試名稱省略 \tb{test\_} 字首。
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\caption{風險、機制、程式位置與測試}\label{tab:safety}\\
+\toprule
+\# & 風險 & 機制 & 程式位置 & 測試 \\
+\midrule
+\endfirsthead
+\toprule
+\# & 風險 & 機制 & 程式位置 & 測試 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & AI 決定了不該由它決定的事 & 產品與份量由規則與程式決定；LLM 只改寫已算好的事實 & \tb{services/recommendation.py}、\tb{reason\_writer.py} & \tb{api\_recommendations.py::llm\_output\_is\_validated} \\
+2 & AI 寫出不當或編造的內容 & 禁用詞、數字必須來自輸入、必須帶每日份量；重試一次後改用模板，推薦不中斷 & \tb{reason\_writer.passes\_checks}、\tb{rules-v3.json} 的 \tb{forbidden\_words} & \tb{compliance.py::bad\_llm\_output\_never\_blocks\_recommendation}（4 種情況）、\tb{api\_recommendations.py::falls\_back\_to\_template\_when\_llm\_fails} \\
+3 & 不確定時硬推薦 & 含過敏原或沒有成分資料的產品排除；沒有符合的產品就回 \tb{NO\_MATCH}；沒有可用餵食表時以熱量公式估算並標「暫定」 & \tb{services/recommendation.py} & \tb{engine.py::g\_allergy\_filters}、\tb{api\_recommendations.py::budget\_excludes\_over\_budget\_and\_unpriced}、\tb{::outside\_guide\_range\_falls\_back\_to\_energy\_formula} \\
+4 & 有疾病疑慮卻給飼料建議 & 8 個「僅轉介獸醫」狀況 → \tb{VET\_REFERRAL}，不推薦任何飼料（清單為暫定，未經專業審核）；這類狀況也不能設定為產品的適用需求 & \tb{services/recommendation.py}；trigger & \tb{api\_recommendations.py::vet\_referral\_records\_outcome\_without\_products}、\tb{engine\_db.py::i\_vet\_referral\_gives\_no\_products}、\tb{schema\_rules.py::product\_condition\_rejects\_vet\_referral} \\
+5 & 改寫或擴張官方產品宣稱 & 產品特色只原文顯示；含療效或統計宣稱的整筆排除（360 筆中排除 48 筆），也不送給 LLM & \tb{rules-v3.json} 的 \tb{benefit\_filter} & \tb{engine.py::benefit\_deny\_list}、\tb{compliance.py::filtered\_benefit\_never\_leaves\_the\_server} \\
+6 & 使用者把建議當成醫療意見 & 逐字免責聲明放在內容區頂端（推薦、比較、總結、助理）；API 回應也帶同一段文字 & \tb{services/recommendation.py} 的 \tb{DISCLAIMER}；前端 \tb{lib/labels.ts} & \tb{compliance.py::disclaimer\_and\_attribution\_are\_verbatim\_in\_every\_individualized\_response}、\tb{::frontend\_disclaimer\_and\_attribution\_match\_backend} \\
+7 & 管理者或飼料供應端看到個人資料 & 統計頁只能執行 \tb{PUBLIC} 清單的彙總分析；含個別寵物的 A1 屬於 \tb{PRIVATE}；A2、A3、A6 設有最低樣本數門檻 & \tb{services/stats.py}、\tb{db/analysis/*.sql} & \tb{api\_stats.py::stats\_api\_permissions\_and\_privacy}（檢查每個公開分析都不含識別欄位） \\
+8 & 停用的帳號或未核准的員工繼續操作 & 每個請求都從資料庫重讀帳號狀態；員工的帳號要已啟用，所屬收容所也要是合作狀態；每個 API 再檢查資料歸屬 & \tb{deps.py} & \tb{api\_auth.py::suspended\_account\_cannot\_login\_and\_token\_stops\_working}、\tb{::require\_active\_staff\_states}、\tb{api\_recommendations.py::access\_control\_and\_validation} \\
+9 & 密碼外洩、SQL 注入 & 密碼以 argon2id 雜湊；JWT；全部手寫參數化 SQL，沒有字串拼接 & \tb{services/auth.py}、\tb{repositories/} & \tb{api\_auth.py::login\_success\_and\_wrong\_password}、\tb{api\_catalog.py::product\_search\_is\_injection\_safe} \\
+10 & 同時操作造成資料錯亂 & 6 個情境：列鎖（\tb{FOR UPDATE}）＋固定上鎖順序、部分唯一索引、advisory lock、寫入交易內重驗歸屬（第 \ref{subsection:concurrency} 節）；助理提案的原子領取 & \tb{services/transfer.py}、\tb{application.py}、\tb{sync.py}、\tb{assistant\_store.py} & \tb{api\_workflow.py::concurrent\_*}（4 個）、\tb{gov\_sync.py::concurrent\_sync\_is\_rejected}、\tb{api\_assistant.py::concurrent\_confirm\_only\_one\_wins} \\
+11 & 資料被誤刪或悄悄改寫 & 軟刪除；\tb{ON DELETE RESTRICT}；16 個 trigger；推薦與總結保存事件當下的快照 & \tb{db/ddl/} & \tb{schema.py::delete\_restricted}、\tb{schema\_rules.py}（trigger 規則逐條測試）、\tb{api\_summaries.py::summary\_is\_a\_snapshot} \\
+12 & 無法追溯推薦的依據 & 每筆推薦存規則版本、規則代碼與當時的條件；規則在 git 中審查，管理者無法在介面上修改 & \tb{rules-v3.json}、\tb{recommendation\_item} & \tb{api\_recommendations.py::snapshot\_history\_and\_compare} \\
+13 & 助理寫入錯誤或越權的資料 & LLM 沒有寫入權限；白名單操作與欄位；數值須出自原話；對象由程式比對；轉介類狀況沒有診斷依據時降級為備註；確認端點只收提案編號；確認時重新授權與驗證；逾時或沒有金鑰時降級、不寫入 & \tb{services/assistant.py}、\tb{assistant\_llm.py}、\tb{routers/assistant.py} & \tb{api\_assistant.py::injection\_ops\_and\_fields\_are\_whitelisted}、\tb{::invented\_number\_is\_dropped}、\tb{::vet\_referral\_without\_diagnosis\_is\_downgraded}、\tb{::confirm\_rechecks\_access}、\tb{::llm\_failure\_degrades\_without\_writing}（完整清單見 \tb{docs/worklog/WP-AI.md}） \\
+14 & 個資送到 LLM 服務商 & 送出的內容只有寵物資料與已算好的事實，不含帳號、信箱、姓名與內部編號 & \tb{reason\_writer.py}、\tb{assistant.llm\_payload} & \tb{compliance.py::recommendation\_and\_summary\_payloads\_carry\_no\_identity}、\tb{::assistant\_payload\_carries\_no\_identity} \\
+15 & 合成資料被當成真實資料；動物福利 & 合成帳號的信箱是 \tb{@synthetic.petfeed.test}，MongoDB 事件標記 \tb{synthetic: true}；系統沒有任何感測、影像、定位或追蹤功能 & \tb{etl/gen\_synthetic.py} & \tb{gen\_synthetic.py::accounts\_and\_partner\_shelters}；感測功能不存在，無法以測試證明 \\
+\end{longtable}
+}
 
 \subsection{交易管理}
 \label{subsection:transaction}
@@ -15,7 +48,7 @@
 \subsection{併行控制}
 \label{subsection:concurrency}
 
-系統必須讓多個前端同時操作同一個後端。我們找出六個需要併行控制的情境，處理方式如表 \ref{tab:conc}。
+這是表 \ref{tab:safety} 第 10 列的細節。系統必須讓多個前端同時操作同一個後端，我們找出六個需要併行控制的情境，處理方式如表 \ref{tab:conc}。
 
 \begin{table}[!htbp]
 \centering
@@ -69,3 +102,15 @@ CREATE UNIQUE INDEX uq_transfer_one_pending ON adoption_transfer (pet_id) WHERE 
 
 每個情境都有自動化測試（\tb{test\_api\_workflow.py}、\tb{test\_gov\_sync.py}）。\repol{blob}{scripts/concurrency_demo.py}{併行示範程式}對執行中的後端以多個執行緒在同一瞬間送出請求（\tb{threading.Barrier}），檢查每個情境「恰好一個成功、其餘 409」。現場展示時設定 \tb{DEMO\_TX\_DELAY=5}，讓交易取得鎖後暫停 5 秒：在兩個分頁分別按「接受」與「取消」，第二個分頁會等第一個完成後才收到「此移轉已被處理」。
 
+\subsection{已知限制}
+\label{subsec:knownlimits}
+
+以下是目前確實存在、尚未解決的限制：
+\begin{itemize}
+\item \textbf{規則未經專業審核：}推薦規則與「僅轉介獸醫」清單由團隊依公開資料整理，尚未經過獸醫營養專業審閱。
+\item \textbf{助理沒有限流：}沒有限流與防濫用機制，也沒有獨立的稽核日誌，只有提案本身保存 7 天。
+\item \textbf{單一 LLM 服務商：}沒有自動切換到其他服務商；服務中斷時只能降級成模板與表單。
+\item \textbf{評測樣本小：}助理的評測只有 18 句，只衡量理解品質。
+\item \textbf{效能只在本機測過：}沒有測量大量使用者同時連線的情況。
+\item \textbf{部分項目無法自動測試：}第 15 列的「沒有感測功能」只能由程式審查確認。前端的免責與出處聲明，只有常數與 API 回應有自動化測試；畫面是否顯示是人工確認的。
+\end{itemize}

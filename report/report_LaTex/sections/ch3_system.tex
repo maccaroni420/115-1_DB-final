@@ -1,7 +1,8 @@
-% 第 3 章 系統設計與使用情境
-% 由 main.tex 拆出（WP-RPT R1）。舊內容先照搬，R2 再逐章改寫。
+% 第 3 章 系統設計與使用情境（WP-RPT R2）
 \section{系統設計與使用情境}
 \label{sec:system}
+
+本章回答：三種使用者在系統裡各能完成什麼，一隻狗從收容所到新家會經過哪些步驟，以及系統由哪些部分組成。
 
 \subsection{角色與帳號}
 
@@ -15,26 +16,50 @@
 \subsection{系統功能}
 \label{subsection:system functions}
 
-註冊、登入、修改個人資料與停用帳號等一般功能不再贅述，其餘主要功能如下：
-\begin{itemize}
-\item \textbf{USER（飼主）：}（1）管理寵物檔案，持續記錄體重、體態（BCS）、食慾、糞便等觀察，系統保存每一次紀錄；（2）登錄健康狀況、特殊需求與食物過敏（可標示「已改善」），以及每段期間的食物與每日份量；（3）\textbf{取得飼料推薦}：可設定每月預算與偏好種類，結果分為有推薦（前 3 名，各附每日份量、份量依據、每月參考花費與原因）、無符合產品、轉介獸醫三種，每次推薦都留下紀錄，可查詢歷史與比較兩次推薦；（4）\textbf{家戶飼料總結}：彙整名下所有寵物的推薦，計算各產品合計用量與每月花費；（5）確認或拒絕收容所發起的\textbf{領養移轉}；（6）匯入非合作收容所的動物、回饋飼料接受度、多條件查詢飼料目錄與待領養動物。
-\item \textbf{STAFF（收容所員工）：}（1）從政府資料中本所的待領養動物建立寵物檔案，補上政府資料沒有的體重與出生日期；（2）為本所寵物記錄健康與飲食、取得推薦；（3）為全所寵物產生\textbf{收容所飼料總結}，作為採購參考；（4）輸入領養人的電子信箱\textbf{發起送養移轉}或取消，領養人接受後寵物改由飼主管理。
-\item \textbf{ADMIN（管理者）：}（1）管理產品主檔、包裝與參考價、適用的需求與品種、上下架；（2）管理健康狀況分類（含「僅轉介獸醫」標記）；（3）審核合作申請、管理帳號與合作狀態；（4）手動觸發政府資料同步並查看每次同步的筆數與異常；（5）查看第 \ref{subsection:analysis} 節中去識別化的統計。
-\item \textbf{系統級指令：}
-\begin{itemize}
-\item \textbf{政府資料同步：}（\repol{blob}{etl/gov_sync.py}{同步程式}）分頁抓取「動物認領養」資料、正規化欄位、只保留犬貓，以 upsert 寫入鏡像表，\textbf{當次}完整抓取中已消失的動物改為未公告；以 advisory lock 防止兩個 sync 指令同時執行，每次同步留下一筆 \tb{SYNC\_LOG}。
-\item \textbf{記錄使用者行為：}搜尋、瀏覽與點擊推薦項目時，後端在回應送出後把事件寫入 MongoDB（第 \ref{subsection:nosql} 節）。
-\end{itemize}
-\end{itemize}
+表 \ref{tab:functions} 以「使用者要完成什麼」列出主要功能。註冊、登入、修改個人資料與停用帳號等一般功能不列出。
 
-所有「刪除」都是更新狀態（帳號 \tb{DELETED}、寵物 \tb{DELETED}、產品 \tb{DISCONTINUED}、包裝 \tb{OFF\_SHELF}），歷史紀錄完整保留，原因見第 \ref{subsection:delete policy} 節。
+\begin{table}[H]
+\centering\small
+\caption{各角色的主要功能}\label{tab:functions}
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}X@{}}
+\toprule
+角色 & 要完成的事 \\
+\midrule
+收容所員工 & 從政府資料中本所的待領養動物\textbf{一鍵建立寵物檔案}，補上體重與出生日期；記錄體重、體態（BCS）、食慾、糞便、健康狀況與飲食；取得每一隻的\textbf{飼料推薦與每日份量}；產生\textbf{收容所飼料總結}（全所各產品合計用量與每月參考花費）；輸入領養人的信箱\textbf{發起領養移轉}；在寵物頁用一句話補登紀錄（AI 助理） \\
+\addlinespace
+飼主 & 接受收容所發起的\textbf{領養移轉}，取得整份檔案；自行建檔或匯入非合作收容所的動物；持續記錄與取得推薦（可設定每月預算與偏好種類），查詢歷史並比較兩次推薦；產生\textbf{家戶飼料總結}；回饋飼料接受度；用一句話補登紀錄（AI 助理） \\
+\addlinespace
+管理者 & 維護產品主檔、包裝與參考價、適用的需求與品種、上下架；維護健康狀況分類（含「僅轉介獸醫」標記）；審核合作申請、管理帳號與合作狀態；手動同步政府資料並查看結果；查看\textbf{去識別化}的統計 \\
+\addlinespace
+系統 & 政府資料同步（\repol{blob}{etl/gov_sync.py}{同步程式}）：分頁抓取、只保留犬貓、以 upsert 寫入鏡像表，已消失的動物標為未公告，以 advisory lock 防止重複執行；搜尋、瀏覽與點擊推薦時，把行為事件寫入 MongoDB（第 \ref{subsection:nosql} 節） \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+推薦結果分三種：有推薦（前 3 名，各附每日份量、份量依據、每月參考花費與原因）、沒有符合的產品、轉介獸醫。每一次推薦都保存當時的條件，可以事後查詢。所有「刪除」都只是更新狀態，歷史紀錄完整保留（第 \ref{subsection:delete policy} 節）。
+
+\subsection{使用情境：一隻狗從收容所到新家}
+\label{subsec:scenario}
+
+以下用一隻狗「布丁」串起主要功能，括號內是使用的角色與頁面：
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{建檔：}布丁出現在政府的待領養公告中。合作收容所的員工在「本所動物」把牠一鍵建立成寵物檔案，補上體重與出生日期（員工；本所動物）。
+\item \textbf{照護紀錄：}員工每週記錄體重與體態，登錄「消化系統敏感」這個特殊需求（員工；寵物檔案）。
+\item \textbf{推薦與總結：}員工取得布丁的飼料推薦（前 3 名、每日份量與依據），並在月底產生全所的飼料總結，作為採購參考（員工；飼料推薦、飼料總結）。
+\item \textbf{領養移轉：}布丁被領養。員工輸入領養人的註冊信箱發起移轉，領養人在「領養移轉」按下接受，整份檔案連同收容期間的紀錄一起轉到飼主名下（員工、飼主；送養移轉）。
+\item \textbf{新家的第一句話：}飼主點開右下角的 AI 助理，說「布丁今天 5.2 公斤，食慾有點差」。助理產生一張提案卡（體重 → 5.2 公斤、食慾標示「AI 推估」），飼主按「確認」後才寫入（飼主；AI 助理，第 \ref{sec:ai} 章）。
+\item \textbf{持續的建議：}飼主用最新的紀錄重新取得推薦。新推薦與收容期間的推薦可以並排比較，換糧時有紀錄可以參考（飼主；飼料推薦）。
+\end{enumerate}
 
 \subsection{前端設計}
 \label{subsection:frontend}
 
-前端是 React 單頁網站（Vite、TypeScript、Ant Design）。三種角色共用同一個前端，登入後依角色顯示不同的選單；後端在每個 API 都再檢查角色與資料歸屬，前端選單只是方便使用。
-
-圖 \ref{fig:sitemap} 是全部頁面的\textbf{頁面樹}（22 個頁面）：未登入者只能看到「飼料目錄」「待領養動物」與登入頁，登入後再依角色進入各自的功能頁。這張圖的\href{https://maccaroni420.github.io/115-1_DB-final/site-map/}{互動版網頁}：點選任一個頁面可以看到說明與實際截圖，也可以只看某個角色，或選擇一條主要流程，依序檢視每個步驟對應的頁面。
+前端是 React 單頁網站（Vite、TypeScript、Ant Design）。登入後依角色顯示不同的選單；後端在每個 API 都會再檢查角色與資料歸屬，前端選單只是方便使用。
+\begin{itemize}
+\item \textbf{頁面樹：}圖 \ref{fig:sitemap} 列出全部 22 個頁面。\href{https://maccaroni420.github.io/115-1_DB-final/site-map/}{互動版網頁}可以點選頁面看說明與截圖，也可以只看某個角色或某條主要流程。
+\item \textbf{AI 助理氣泡：}全域元件。飼主在寵物相關頁面、員工在本所的寵物頁才會看到；沒有設定 LLM 金鑰時不顯示。細節見第 \ref{sec:ai} 章。
+\item \textbf{推薦畫面：}圖 \ref{fig:recshot} 是推薦結果畫面，免責聲明放在內容區頂端，出處聲明放在產品清單下方。
+\end{itemize}
 
 \begin{figure}[H]
 \centering
@@ -43,35 +68,33 @@
 \label{fig:sitemap}
 \end{figure}
 
-三個角色的主要操作流程如下：
-\begin{itemize}
-\item \textbf{STAFF：}註冊員工帳號（系統同時替所屬收容所送出合作申請）$\rightarrow$ 在「合作狀態」查看審核進度 $\rightarrow$ 核准後，在「本所動物」把政府公告的動物一鍵建立寵物檔案 $\rightarrow$ 在「寵物檔案」記錄體重、健康狀況與飲食，並在「飼料推薦」分頁取得飼料與份量建議 $\rightarrow$ 在「飼料總結」彙整全所的用量 $\rightarrow$ 動物被領養時，在寵物頁按「發起送養移轉」並輸入領養人的註冊信箱，之後可在「送養移轉」追蹤或取消。
-\item \textbf{USER：}註冊 $\rightarrow$ 在「領養移轉」接受收容所發起的移轉，寵物連同收容期間的紀錄出現在「我的寵物」（也可以自行建檔）$\rightarrow$ 持續記錄、取得推薦（圖 \ref{fig:recshot}）並回饋是否接受 $\rightarrow$ 在「家戶總結」查看多隻寵物合計的飼料用量。
-\item \textbf{ADMIN：}在「申請審核」核准或退回合作申請 $\rightarrow$ 在「產品管理」維護產品、包裝、參考價與上下架 $\rightarrow$ 在「資料同步」手動同步政府資料並查看結果 $\rightarrow$ 在「統計」查看去識別化的分析。
-\end{itemize}
-
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/rec_screenshot.png}
-\caption{推薦結果畫面：保存推薦當時的條件，附提示、免責聲明，以及每項產品的每日份量、份量依據與每月參考花費（此例沒有可用的餵食表，以熱量公式估算並標示「暫定」）}
+\caption{推薦結果畫面：保存推薦當時的條件，附提示、免責聲明，以及每項產品的每日份量、份量依據與每月參考花費（此例沒有可用的餵食表，以熱量公式估算並標示「暫定」）。本簡報/影片所使用之產品名稱與圖片，均引用自 Royal Canin 官方網站及電商平台公開資訊，僅作為學術/競賽開發與成果展示之用途。}
 \label{fig:recshot}
 \end{figure}
 
-\subsection{前後端整合}
+\subsection{系統架構與前後端整合}
 
-系統架構如圖 \ref{fig:arch}，以下依序說明使用者端、伺服器端、API、錯誤格式與登入狀態：
+系統架構如圖 \ref{fig:arch}。
 \begin{itemize}
-\item \textbf{使用者端：}只執行瀏覽器中的單頁網站，所有資料透過 REST API（JSON）取得，不直接連線資料庫。
-\item \textbf{伺服器端：}FastAPI，分三層：\tb{routers/} 只處理 HTTP 與權限，不寫 SQL；\tb{services/} 放業務規則與\textbf{交易邊界}；\tb{repositories/} 放全部手寫 SQL（不用 ORM），一個函式一個 SQL 語句、不自行 commit。每個請求從連線池（psycopg\_pool）借用自己的連線，多個前端可以同時操作。
-\item \textbf{API：}75 個 REST 端點（另有一個健康檢查 \tb{/api/health}），依角色分組：\tb{/api/auth}、\tb{/products}、\tb{/animals}、\tb{/pets}（含 records、conditions、diets、feedback、recommendations）、\tb{/summaries}、\tb{/transfers}（領養人）、\tb{/staff/*}、\tb{/admin/*}（產品、狀況、帳號、申請、同步、統計）與 \tb{/events}（前端上報瀏覽與點擊事件）。
-\item \textbf{錯誤格式：}CHECK／trigger 違反回 422，唯一性或併行衝突回 409，回應主體為 \tb{\{"error": \{"code", "message"\}\}}。例如接受已被取消的移轉會得到 HTTP 409 與 \tb{TRANSFER\_NOT\_PENDING}「此移轉已被處理（已接受、拒絕或取消）」。
-\item \textbf{登入狀態：}登入成功後後端簽發 JWT（HS256，內含帳號與角色），前端存在分頁的 \tb{sessionStorage}，每個請求以 \tb{Authorization: Bearer} 標頭送出；密碼以 argon2id 雜湊。因為每個分頁各自保存 token，同一個瀏覽器的兩個分頁可以分別登入不同角色，方便展示多個前端同時操作。
+\item \textbf{使用者端：}瀏覽器中的單頁網站，所有資料都透過 REST API（JSON）取得，不直接連線資料庫。
+\item \textbf{伺服器端：}FastAPI，分三層。
+  \begin{itemize}
+  \item \tb{routers/} 只處理 HTTP 與權限，不寫 SQL。
+  \item \tb{services/} 放業務規則與\textbf{交易邊界}。
+  \item \tb{repositories/} 放全部手寫 SQL，不使用 ORM。
+  \end{itemize}
+\item \textbf{API：}79 個 REST 端點，另有一個健康檢查 \tb{/api/health}。其中 4 個屬於 AI 助理（狀態、送出訊息、確認提案、取消提案）。
+\item \textbf{錯誤格式：}資料庫約束或 trigger 違反時回 422；唯一性或併行衝突時回 409。回應主體是 \tb{\{"error": \{"code", "message"\}\}}，前端直接顯示中文訊息。
+\item \textbf{登入狀態：}後端簽發 JWT，前端存在分頁的 \tb{sessionStorage}；密碼以 argon2id 雜湊。後端每個請求都重新讀取帳號狀態，帳號停用後立即失效（第 \ref{sec:security} 章）。
+\item \textbf{外部服務：}政府開放資料 API（同步）與 LLM 服務（選用）。沒有設定 LLM 金鑰時，推薦說明改用固定模板，AI 助理不顯示，其他功能照常運作。
 \end{itemize}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/architecture.pdf}
-\caption{「糧伴」的系統架構}
+\caption{糧伴的系統架構}
 \label{fig:arch}
 \end{figure}
-

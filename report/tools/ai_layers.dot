@@ -1,0 +1,25 @@
+// AI 三層架構（報告第 4 章；WP-PITCH P6 依模板配色重繪同一內容）；dot -Tpdf → figures/ai_layers.pdf
+// 灰底＝AI（LLM）；白底＝規則與程式（非 AI）；雙框＝人。每層標輸入與輸出。
+digraph ai_layers {
+  graph [rankdir=TB, nodesep=0.45, ranksep=0.45, pad=0.1, newrank=true];
+  node  [shape=box, style="rounded,filled", fillcolor=white, fontname="Noto Sans CJK TC", fontsize=12, margin="0.14,0.08", penwidth=1.1];
+  edge  [fontname="Noto Sans CJK TC", fontsize=10, arrowsize=0.7];
+
+  in1  [label="使用者的一句話\n「布丁今天 5.2 公斤，\n食慾有點差」", shape=note, fillcolor="#fafafa"];
+  l1   [label="① 理解（AI）\n自然語言 → 結構化的變更提案\n＋程式驗證：數值須出自原話、\n品種與產品由程式比對", fillcolor="#e6e6e6"];
+  human[label="人\n按「確認」才寫入", peripheries=2];
+  db   [label="寵物檔案\n（PostgreSQL）", shape=cylinder];
+  l2   [label="② 決策（規則與程式，非 AI）\n規則表 19 條＋官網餵食表內插\n→ 前 3 名、每日份量、依據"];
+  l3   [label="③ 解釋（AI）\n已算好的事實 → 說明文字\n＋程式驗證：禁用詞、數字須來自輸入；\n不合格改用模板", fillcolor="#e6e6e6"];
+  out  [label="推薦結果\n＋逐字免責聲明", shape=note, fillcolor="#fafafa"];
+
+  in1 -> l1 [label="輸入"];
+  l1 -> human [label="提案卡"];
+  human -> db [label="寫入"];
+  db -> l2 [label="最新體重、健康狀況"];
+  l2 -> l3 [label="結構化事實"];
+  l3 -> out [label="輸出"];
+  {rank=same; in1; l1; human}
+  {rank=same; db; l2}
+  {rank=same; l3; out}
+}

@@ -10,6 +10,8 @@ python3 gen_sitemap.py         # → ../../docs/site-map/（前端頁面樹網�
 neato -n2 -Tpdf architecture.dot -o "$OUT/figures/architecture.pdf"
 dot -Tpdf recommendation_flow.dot -o "$OUT/figures/recommendation_flow.pdf"
 dot -Tpdf stakeholders.dot -o "$OUT/figures/stakeholders.pdf"
+dot -Tpdf ai_layers.dot -o "$OUT/figures/ai_layers.pdf"
+dot -Tpdf propose_confirm.dot -o "$OUT/figures/propose_confirm.pdf"
 cd "$OUT"
 if command -v tectonic >/dev/null; then tectonic main.tex; else xelatex main.tex && xelatex main.tex; fi
 pdfinfo main.pdf 2>/dev/null | grep Pages || true

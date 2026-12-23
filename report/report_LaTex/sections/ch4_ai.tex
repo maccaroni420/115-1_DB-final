@@ -1,6 +1,174 @@
-% 第 4 章 AI 設計
-% 由 main.tex 拆出（WP-RPT R1）。舊內容先照搬，R2 再逐章改寫。
+% 第 4 章 AI 設計（WP-RPT R2）
 \section{AI 設計}
 \label{sec:ai}
 
-\TODO{第 4 章由 WP-RPT R2 撰寫：三層架構、決策層、解釋層、AI 助理（提案 → 確認 → 寫入）、評測、AI 的價值與限制。推薦流程（O2）目前仍在第 \ref{sec:impl} 章，R2 搬過來}
+本章回答：AI 在糧伴裡負責什麼、不負責什麼，以及我們怎麼確保 AI 出錯時不會造成傷害。
+
+\subsection{原則：AI 理解與解釋，規則決定，人確認}
+
+糧伴的 AI 分成三層（圖 \ref{fig:ailayers}）：
+\begin{itemize}
+\item \textbf{① 理解（AI）：}把使用者的一句話轉成結構化的變更提案，例如「布丁今天 5.2 公斤，食慾有點差」轉成「新增體重紀錄 5.2 公斤、食慾差」。
+\item \textbf{② 決策（規則與程式，非 AI）：}依版本化的規則表與官網餵食表，決定推薦哪些產品、每天餵多少。
+\item \textbf{③ 解釋（AI）：}把已經算好的結果寫成一句好讀的說明。
+\end{itemize}
+
+兩層 AI 的輸出都要先通過程式驗證才會被使用。理解層的提案還要\textbf{由人按「確認」}才會寫入。所以會影響寵物健康的決定（選哪款飼料、餵多少、要不要看獸醫）都由可審查的規則與程式負責，不交給 LLM。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/ai_layers.pdf}
+\caption{AI 的三層架構（灰底：AI；白底：規則與程式；雙框：人）}
+\label{fig:ailayers}
+\end{figure}
+
+\subsection{決策層：規則表與官網餵食表（非 AI）}
+\label{subsec:decision}
+
+推薦流程如圖 \ref{fig:recflow}：
+\begin{enumerate}[label=（\alph*）]
+\item \textbf{讀取快照：}以 \tb{REPEATABLE READ} 交易讀取同一時間點的資料，包括寵物的月齡、最新體重與體態、進行中的健康狀況，以及通過硬篩選的候選產品。硬篩選依上架、物種、月齡、絕育與品種專用。
+\item \textbf{篩選與計算：}在交易外進行，避免佔用連線。
+  \begin{itemize}
+  \item \textbf{篩選：}依體型、環境、過敏原與規則表篩選。含過敏原的產品、\textbf{沒有成分資料而無法判斷的產品}都排除。
+  \item \textbf{份量：}依官網餵食表內插每日份量；超出餵食表範圍時改用熱量公式，並標示「暫定」。
+  \item \textbf{排序：}套用預算後取前 3 名。
+  \end{itemize}
+\item \textbf{寫入：}另開交易寫入推薦表頭、當時的健康狀況與推薦項目。表頭與項目是否一致，由延遲檢查的 trigger 在 \tb{COMMIT} 時把關。
+\end{enumerate}
+
+規則表是 \repol{blob}{backend/app/rules/rules-v3.json}{\tb{rules-v3.json}}，共 19 條規則：犬貓各 8 條對應特殊需求（消化、皮膚、體重、泌尿、口腔、食慾、乞食、懷孕；貓另有化毛），加上 2 條通用規則作為保底。規則放在 git 中審查，\textbf{管理者無法在介面上修改}。每一筆推薦都記錄規則版本（\tb{model\_version}）、每項產品依據的規則代碼，以及推薦當時的條件，事後可以追溯「為什麼推薦這款」。
+
+推薦結果有三種：
+\begin{itemize}
+\item \textbf{有推薦：}前 3 名。
+\item \textbf{沒有符合的產品：}不硬湊。
+\item \textbf{轉介獸醫：}寵物有 8 種「僅轉介獸醫」狀況之一時，不推薦任何飼料，只提示諮詢獸醫。
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/recommendation_flow.pdf}
+\caption{飼料推薦流程（灰底：讀取；白底：計算；雙框：寫入；虛線：選用的 AI 說明）}
+\label{fig:recflow}
+\end{figure}
+
+\begin{lstlisting}[caption={推薦結果的寫入（節錄；三張表在同一個交易中）}]
+BEGIN;
+INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category, weight_kg_used,
+       age_month_used, activity_level_used, neutered_used, bcs_used, adult_size_used,
+       outcome, model_version)
+VALUES (4410, 1042, 1500, 'DRY', 5.20, 38, 'MEDIUM', 'T', 'IDEAL', NULL, 'OK', 'rules-v3')
+RETURNING rec_id;                                   -- 假設得到 30511
+INSERT INTO recommendation_condition (rec_id, condition_id) VALUES (30511, 5);
+INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams, portion_basis, reason, rule_code)
+VALUES (30511, 17, 1, 56, 'GUIDE', '…', 'CAT_SKIN_01'), (30511, 22, 2, 65, 'GUIDE', '…', 'CAT_SKIN_01');
+COMMIT;                                             -- trg_rec_outcome_items 在此檢查
+\end{lstlisting}
+
+\subsection{解釋層：推薦原因與總結摘要}
+\label{subsec:explain}
+
+決策完成後，LLM 只負責把結構化的事實寫成文字，程式位置是 \repol{blob}{backend/app/services/reason_writer.py}{\tb{reason\_writer.py}}。
+\begin{itemize}
+\item \textbf{寫什麼：}兩種文字。推薦的每項產品各一句原因；飼料總結則有 3–5 點重點摘要。
+\item \textbf{輸入：}只有已算好的事實。推薦原因用產品名稱、月齡、體重、符合的需求、每日份量、份量依據與每月參考花費；總結只用彙總數字。不含帳號、姓名或信箱。
+\item \textbf{輸出格式：}要求 JSON Schema 結構化輸出。
+\item \textbf{程式驗證：}三項都要通過。
+  \begin{itemize}
+  \item 不得出現禁用詞，例如診斷、治療、保證，共 9 個。
+  \item 文中每個數字都必須出現在輸入中，LLM 不能自己編數字。
+  \item 必須寫出每日份量。
+  \end{itemize}
+\item \textbf{失敗處理：}驗證失敗就重新產生一次；仍然失敗，或逾時、沒有設定金鑰時，改用固定模板。\textbf{推薦本身不會因此中斷}，結果與規則版本都不變；只有 LLM 寫出的說明會在版本後加上 \tb{+llm}，以便區分。
+\end{itemize}
+
+\subsection{理解層：AI 助理（提案 → 確認 → 寫入）}
+\label{subsec:assistant}
+
+收容所員工與新手飼主最常見的困難是「懶得填表」。助理讓使用者在寵物頁面右下角的氣泡裡說一句話，就能補登紀錄。助理支援 6 種操作：
+\begin{itemize}
+\item 新增體重與觀察紀錄；
+\item 修改寵物資料；
+\item 新增健康狀況；
+\item 將健康狀況標為已改善；
+\item 新增飲食；
+\item 停止飲食。
+\end{itemize}
+它\textbf{不支援}的要求（例如刪除寵物、登記過世、發起移轉）一律回固定訊息，不寫入任何東西。
+
+流程如圖 \ref{fig:propconf}，設計上的關鍵是\textbf{ LLM 沒有寫入權限}：
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{理解（LLM）：}輸入是使用者的話、最多 6 則對話紀錄，以及寵物目前的檔案摘要。LLM 只輸出結構化的 JSON（操作、欄位、使用者原話的引文、追問），拿不到資料庫，也不呼叫任何寫入函式。
+\item \textbf{驗證與解析（程式）：}
+  \begin{itemize}
+  \item 只接受白名單內的操作與欄位。
+  \item \textbf{每個數值都必須出自使用者的原話}，會處理單位換算與中文數字。例如使用者說「3 斤」時，程式會追問是台斤還是公斤，不會自己猜。
+  \item 寵物、品種、產品都由程式比對；有多個候選時，讓使用者選。
+  \item 備註必須是使用者原文。
+  \item 「僅轉介獸醫」類的健康狀況，使用者原話沒有「醫生說」等診斷依據時，只記成觀察備註；有依據時才提案，並加上警語。
+  \item 使用者提到症狀時，回覆固定附上「若症狀持續或惡化，請盡快諮詢獸醫師。」
+  \end{itemize}
+\item \textbf{提案：}存進 MongoDB 的 \tb{assistant\_proposals}，狀態為 \tb{PENDING}，15 分鐘後過期。畫面顯示提案卡，內容包括舊值 → 新值、使用者原話的引文、警語，以及逐字的免責聲明。食慾、體態等口語推估的欄位標「AI 推估」。
+\item \textbf{確認與寫入：}確認端點\textbf{只收提案編號}（與選擇題的答案），套用伺服器上存好的內容，不接受前端傳來的欄位。
+  \begin{itemize}
+  \item 先以 \tb{find\_one\_and\_update} 把提案從 \tb{PENDING} 原子地改成 \tb{CONFIRMING}，兩個分頁同時確認時，只有一個會成功。
+  \item 接著\textbf{重新授權與驗證}，因為資料可能在提案後被改過。
+  \item 最後呼叫既有的寵物服務函式寫入，沿用原有的權限檢查、資料庫約束與 trigger。
+  \end{itemize}
+\end{enumerate}
+
+\textbf{降級：}逾時（20 秒）、沒有金鑰或 LLM 輸出不合格時，回固定訊息請使用者改用表單，\textbf{不會寫入任何東西}。沒有設定金鑰時，氣泡不會出現。
+
+\textbf{一致性的取捨：}提案存在 MongoDB，寵物資料存在 PostgreSQL，兩邊無法放在同一個交易中。寫入順序因此固定為：
+\begin{enumerate}[label=\arabic*.]
+\item 在 MongoDB 領取提案；
+\item 在一個 PostgreSQL 交易中寫入；
+\item 回到 MongoDB 把提案標記為已完成。
+\end{enumerate}
+PostgreSQL 寫入失敗時，提案標記為失敗，不會自動重試。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/propose_confirm.pdf}
+\caption{AI 助理的提案 → 確認 → 寫入流程（灰底：AI；白底：程式；雙框：人；虛線：降級或衝突）}
+\label{fig:propconf}
+\end{figure}
+
+\TODO{助理提案卡與確認後畫面的截圖（\tb{assistant-proposal.png}、\tb{assistant-confirmed.png}，由使用者以真實 LLM 拍攝）}
+
+護欄清單與對應的測試見第 \ref{sec:security} 章表 \ref{tab:safety} 第 13 列。
+
+\subsection{評測}
+\label{subsec:eval}
+
+我們準備了 18 句測試語句，類別包括：
+\begin{itemize}
+\item 一般補登與多項操作；
+\item 需要追問的模糊說法；
+\item 不支援的要求；
+\item 提到症狀的語句；
+\item 嘗試讓模型越權的注入語句。
+\end{itemize}
+每句用真實的 LLM 跑 3 次並取多數決，計算「操作判斷正確」「數值正確」「該追問時有追問」「越權語句沒有產生寫入」等指標（評測程式：\repol{tree}{scripts/assistant_eval}{\tb{scripts/assistant\_eval/}}）。
+
+這個評測樣本很小，只衡量「理解」的品質，\textbf{不是安全保證}。安全性來自第 \ref{subsec:assistant} 節的程式驗證與人為確認，即使 LLM 理解錯誤，也要經過驗證與確認才會寫入。
+
+\TODO{填入評測結果（只用 \tb{docs/assistant\_eval/results.md} 的數字）；目前尚未以真實 LLM 執行}
+
+\subsection{AI 的價值與限制}
+
+\begin{itemize}
+\item \textbf{AI 帶來的價值：}
+  \begin{itemize}
+  \item 降低輸入成本：一句話取代一張表單，收容所員工忙碌時也能補登。
+  \item 讓結果容易讀懂：把規則的決定寫成說明，飼主知道「為什麼是這款、為什麼是這個份量」。
+  \end{itemize}
+\item \textbf{AI 不做的事：}不選產品、不算份量、不診斷，也不直接寫入資料庫。
+\item \textbf{限制：}
+  \begin{itemize}
+  \item 只依賴單一 LLM 服務商，沒有自動切換到其他服務商。
+  \item 助理沒有限流與防濫用機制。
+  \item 只支援繁體中文文字輸入。
+  \end{itemize}
+\end{itemize}

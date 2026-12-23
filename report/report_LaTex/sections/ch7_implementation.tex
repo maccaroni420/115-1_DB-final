@@ -1,11 +1,12 @@
-% 第 7 章 資料庫實作、分析與效能
-% 由 main.tex 拆出（WP-RPT R1）。舊內容先照搬，R2 再逐章改寫。
+% 第 7 章 資料庫實作、分析與效能（WP-RPT R2：精簡）
 \section{資料庫實作、分析與效能}
 \label{sec:impl}
 
+本章回答：資料從哪裡來、關鍵操作怎麼寫，以及這些資料能支持收容所與飼料供應端做出哪些決定。
+
 \subsection{資料庫建置方式及資料來源說明}
 
-資料庫依序套用 \tb{db/ddl/01\_tables.sql}（建表）、\tb{02\_constraints.sql}（CHECK、UNIQUE）、\tb{03\_triggers.sql}、\tb{04\_indexes.sql}（效能索引，可用 \tb{etl/init\_db.py --no-indexes} 省略以做效能對照）。真實資料由組員撰寫的資料管線（\tb{pipeline/}）抓取與清洗，再由 \tb{etl/load\_clean.py} 在單一交易中載入；之後 \tb{etl/seed\_demo.py} 建立示範帳號，\tb{etl/gen\_synthetic.py --profile stress --seed 115} 產生大量合成資料。表 \ref{tab:data} 是繳交用 stress 資料庫的筆數。
+資料庫依序套用 \tb{db/ddl/} 中的建表、約束、trigger 與索引四個檔案。真實資料由資料管線（\tb{pipeline/}）抓取與清洗，再於單一交易中載入；之後建立示範帳號，並以固定種子產生大量合成資料。表 \ref{tab:data} 是 stress 資料庫的筆數；各資料的授權依據見 \tb{docs/DISCLOSURE.md}。
 
 \begin{table}[H]
 \centering
@@ -16,44 +17,33 @@
 \midrule
 \tb{AREA}／\tb{SHELTER}／\tb{SHELTER\_ANIMAL} & 22／33／8,726 & 政府資料開放平臺「動物認領養」（2026-12-03 快照，犬 5,978、貓 2,748） \\
 \tb{PRODUCT}／\tb{PRODUCT\_PACKAGE} & 106／180 & Royal Canin 臺灣官網公開產品頁（犬 59、貓 47）\\
-\tb{PRODUCT\_INGREDIENT}／\tb{INGREDIENT}／\tb{INGREDIENT\_ALLERGEN} & 1,481／170／42 & 同上（成分表） \\
 \tb{FEEDING\_GUIDE} & 1,151 & 同上（官網 1,215 格中可正確解析者） \\
-\tb{PRODUCT\_BENEFIT}／\tb{PRODUCT\_PAIR}／\tb{PRODUCT\_SIZE} & 360／108／95 & 同上 \\
-\tb{PRODUCT\_BREED}／\tb{PRODUCT\_CONDITION} & 29／33 & 同上 \\
 包裝參考價 & 144／180 包裝有價 & PChome 24h 搜尋結果（單一來源中位數，2026-12-03） \\
 \tb{BREED}／\tb{CONDITION} & 36／26 & 本組整理的種子資料 \\
 \midrule
 \tb{ACCOUNT} & 6,219 & 合成：飼主 6,000、員工 200、待審核員工 12，加上示範帳號 \\
 \tb{PET} & 50,016 & 合成：收容所建檔 30,000、飼主建檔 20,000 \\
 \textbf{\tb{PET\_RECORD}} & \textbf{1,635,174} & 合成：依成長曲線＋個體漂移＋量測誤差，每 5–15 天一筆 \\
-\tb{PET\_CONDITION}／\tb{DIET\_RECORD}／\tb{FEEDBACK} & 57,738／79,496／100,572 & 合成 \\
-\tb{ADOPTION\_TRANSFER}／\tb{SHELTER\_APPLICATION} & 26,250／34 & 合成 \\
+\tb{ADOPTION\_TRANSFER} & 26,250 & 合成 \\
 \tb{RECOMMENDATION}／\tb{\_ITEM}／\tb{\_CONDITION} & 46,697／99,876／34,290 & 合成：\textbf{由真正的推薦引擎產生} \\
-\tb{GROUP\_SUMMARY}／\tb{GROUP\_SUMMARY\_PET} & 1,996／59,204 & 合成：由真正的總結服務產生 \\
-\tb{SYNC\_LOG} & 1 & 初次載入批次 \\
 \midrule
 MongoDB \tb{events} & 320,000 & 合成（模擬使用者行為） \\
 \bottomrule
 \end{tabular}}
-\caption{stress 資料庫各資料表的筆數與來源}
+\caption{stress 資料庫主要資料表的筆數與來源（其餘資料表見 \tb{docs/facts.md}）}
 \label{tab:data}
 \end{table}
 
 資料的清洗、合成與備份方式如下：
 \begin{itemize}
-\item \textbf{真實資料的清洗：}政府資料的品種是自由文字（76 種寫法），對應到標準品種，無法對應的歸為「其他犬／其他貓」；全部為 2999-12-31 的開放認養迄日轉為空值。官網餵食表中解析錯誤的格子（部分數值、區間寫反、月齡被解析成體重等）一律不載入或修正並計數，不改寫官方原文（保存在 \tb{source\_text}）。依授權範圍，官網衍生資料不放進 GitHub，另以資料包提供。
-\item \textbf{合成資料：}合成帳號的信箱都是 \tb{…@synthetic.petfeed.test}、MongoDB 事件都有 \tb{synthetic: true}，可辨識也可移除。產生器以 \tb{COPY} 大量寫入但\textbf{不關閉 trigger}，依業務流程的順序寫入（核准 $\rightarrow$ 建檔 $\rightarrow$ 體重與健康 $\rightarrow$ 推薦 $\rightarrow$ 移轉 $\rightarrow$ 換糧 $\rightarrow$ 回饋 $\rightarrow$ 總結），所有約束照常檢查；推薦一律呼叫真正的推薦引擎（以 \tb{as\_of} 回到過去的時間點計算），搜尋事件的 \tb{result\_count} 也以真正的目錄查詢算出。全程固定種子，約 12 分鐘完成。
-\item \textbf{備份：}stress 資料庫以 \tb{pg\_dump -Fc}（28 MB）與 \tb{mongodump --archive --gzip}（14 MB）備份，因含官網衍生資料，不放在公開的 GitHub 專案中，需要時請向作者索取；GitHub 專案中的 \repol{blob}{db/backup/petfeed_stress_manifest.json}{備份清單}記錄各表筆數與檔案雜湊，還原步驟見 README。
+\item \textbf{清洗：}政府資料的品種是自由文字，有 76 種寫法，對應到標準品種。官網餵食表中解析錯誤的格子不載入，也不改寫官方原文。
+\item \textbf{合成資料：}以 \tb{COPY} 大量寫入，但\textbf{不關閉 trigger}，依業務流程的順序寫入，所以所有約束都照常檢查。推薦一律呼叫真正的推薦引擎產生。合成帳號與事件都有標記，可以辨識，也可以移除（表 \ref{tab:safety} 第 15 列）。
+\item \textbf{備份：}以 \tb{pg\_dump} 與 \tb{mongodump} 備份。因為含官網衍生資料，備份不放在公開的 GitHub 專案中，需要時請向作者索取。GitHub 上只放\repol{blob}{db/backup/petfeed_stress_manifest.json}{備份清單}，記錄各表筆數與檔案雜湊。
 \end{itemize}
 
 \subsection{重要功能及對應的 SQL 指令}
 
-以下列出最常使用的操作功能。參數已代入範例值；實際程式使用 psycopg 的參數化查詢（\tb{\%(name)s}），每個篩選條件都寫成「參數為 NULL 時不篩選」，整支查詢是固定的 SQL 文字。
-
-其中最複雜的是 O2「執行推薦」。圖 \ref{fig:recflow} 是它的處理流程：先在一個交易中讀取寵物的快照，接著在交易之外依序做硬性篩選、份量計算、預算篩選與排序（若 AI 說明可用，最後才呼叫），最後在另一個交易中寫入結果。哪些產品會被推薦、份量是多少，全部由規則與程式決定，AI 只負責把結果寫成說明文字。
-
-
-
+以下只列兩段程式碼：O1 示範「沒有成分資料就排除」，O4 示範鎖與交易。參數已代入範例值；實際程式使用 psycopg 的參數化查詢，整支查詢是固定的 SQL 文字。推薦的流程與寫入見第 \ref{subsec:decision} 節。
 
 \begin{enumerate}
 \item \textbf{（O1）飼料目錄多條件篩選：}情境為「找適合 3 歲小型犬、不含家禽與小麥、最低包裝價 2,000 元以下的乾糧」。犬的體型在 \tb{PRODUCT\_SIZE}，沒有資料代表不限體型；排除過敏原時，沒有成分資料的產品無法判斷，也一併排除。
@@ -76,30 +66,6 @@ WHERE p.status = 'ON_SALE' AND p.species = 'DOG' AND p.category = 'DRY'
 ORDER BY p.product_name LIMIT 20 OFFSET 0;
 \end{lstlisting}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{figures/recommendation_flow.pdf}
-\caption{飼料推薦流程（灰底：讀取；白底：計算；雙框：寫入；虛線：選用）}
-\label{fig:recflow}
-\end{figure}
-
-\item \textbf{（O2）執行推薦：}（a）以 \tb{REPEATABLE READ} 交易讀取同一時間點的快照：月齡、最新體重與體態、持續中的狀況，以及通過硬篩選（上架、物種、月齡、絕育、品種專用）的候選產品與其餵食表、每公克單價。（b）在交易外套用體型、環境、過敏、規則表與預算，依餵食表內插份量（超出範圍改用熱量公式並標示 \tb{FORMULA}），取前 3 名；呼叫 LLM 撰寫原因也在交易外，避免佔用連線。（c）另開交易寫入三張表，表頭與項目的一致性由延遲檢查的 trigger 在 \tb{COMMIT} 時把關：
-\begin{lstlisting}[caption={推薦的快照讀取與寫入（節錄）}]
--- （c）寫入：同一個交易
-BEGIN;
-INSERT INTO recommendation (pet_id, requested_by, budget, preferred_category, weight_kg_used,
-       age_month_used, activity_level_used, neutered_used, bcs_used, adult_size_used,
-       outcome, model_version)
-VALUES (4410, 1042, 1500, 'DRY', 5.20, 38, 'MEDIUM', 'T', 'IDEAL', NULL, 'OK', 'rules-v3')
-RETURNING rec_id;                                   -- 假設得到 30511
-INSERT INTO recommendation_condition (rec_id, condition_id) VALUES (30511, 5);
-INSERT INTO recommendation_item (rec_id, product_id, rank_no, daily_grams, portion_basis, reason, rule_code)
-VALUES (30511, 17, 1, 56, 'GUIDE', '…', 'CAT_SKIN_01'), (30511, 22, 2, 65, 'GUIDE', '…', 'CAT_SKIN_01');
-COMMIT;                                             -- trg_rec_outcome_items 在此檢查
-\end{lstlisting}
-
-\item \textbf{（O3）記錄體重與觀察：}\tb{INSERT INTO pet\_record (pet\_id, recorded\_at, …) VALUES (4410, clock\_timestamp(), …)}；紀錄時間由資料庫時鐘產生，同一隻寵物連續兩筆也不會撞主鍵。
-
 \item \textbf{（O4）接受領養移轉：}先鎖住移轉列再檢查狀態，在同一個交易中改移轉狀態並把寵物交給領養人（一個 \tb{UPDATE} 同時改兩欄，才能滿足「恰好一方」的 CHECK）。健康與飲食紀錄跟著 \tb{pet\_id}，不需要搬移。
 \begin{lstlisting}[caption={接受領養移轉}, label={lst:accept}]
 BEGIN;
@@ -111,54 +77,51 @@ UPDATE pet SET shelter_id = NULL, owner_id = 1042 WHERE pet_id = 4410;
 COMMIT;
 \end{lstlisting}
 
-\item \textbf{（O5）審核合作申請：}鎖申請列並確認仍為 \tb{PENDING}，再鎖收容所列；核准時同一個交易更新收容所合作狀態並啟用申請人帳號。上鎖順序固定為「申請 $\rightarrow$ 收容所 $\rightarrow$ 帳號」，避免死鎖。
-
-
-\item \textbf{（O6）待領養動物篩選：}\tb{shelter\_animal} 合併 \tb{shelter}、\tb{area}，以 \tb{EXISTS (SELECT 1 FROM pet p WHERE p.source\_animal\_id = a.animal\_id)} 標出是否已建立平台寵物檔案，寫法與 O1 相同。
-
-\item \textbf{（系統級）政府資料同步：}先 \tb{SELECT pg\_try\_advisory\_lock(815001)}（取不到代表已有同步在執行，回 409），把整批資料 \tb{COPY} 進暫存表，再以 \tb{INSERT … ON CONFLICT (animal\_id) DO UPDATE … WHERE EXCLUDED.source\_updated\_at >= shelter\_animal.source\_updated\_at} upsert，只有來源異動時間不比現有資料舊時才覆寫；暫存表中沒有的 \tb{OPEN} 動物改為未公告。
+\item \textbf{其他操作：}
+  \begin{itemize}
+  \item 審核合作申請：以「申請 $\rightarrow$ 收容所 $\rightarrow$ 帳號」的固定順序上鎖。
+  \item 記錄體重：時間由資料庫時鐘產生。
+  \item 待領養動物篩選：寫法與 O1 相同。
+  \item 政府資料同步：以 advisory lock 防止重複執行，用 \tb{ON CONFLICT} upsert，只有來源資料較新時才覆寫。
+  \end{itemize}
 \end{enumerate}
 
 \subsection{資料分析功能}
 \label{subsection:analysis}
 
-以下 6 個 SQL 與 3 個 MongoDB 分析放在\repol{tree}{db/analysis}{專案的分析資料夾}，每個檔案開頭寫明目的、支援的決策與限制；管理者統計頁直接執行同一份檔案（含個別寵物的 A1 除外）。結果是 2026-12-12 在 stress 資料庫上的執行結果（\repol{blob}{db/analysis/results.md}{完整結果}），全部在 0.7 秒內完成。\textbf{帳號、寵物與行為資料是合成的}，以下數字只用來示範方法；產品與收容所是真實資料。
+6 個 SQL 與 3 個 MongoDB 分析放在\repol{tree}{db/analysis}{專案的分析資料夾}，每個檔案開頭寫明目的、支持的決策與限制。
+\begin{itemize}
+\item \textbf{執行結果：}表 \ref{tab:analysis} 是 2026-12-12 在 stress 資料庫上的結果（\repol{blob}{db/analysis/results.md}{完整結果}），全部在 0.7 秒內完成。
+\item \textbf{誰看得到：}管理者統計頁直接執行同一份檔案，但含個別寵物的 A1 只能在本機執行（表 \ref{tab:safety} 第 7 列）。
+\item \textbf{資料性質：}\textbf{帳號、寵物與行為資料是合成的}，數字只用來示範方法；產品與收容所是真實資料。
+\end{itemize}
 
-\begin{enumerate}
-\item \textbf{（A1）體重異常變化名單：}找出成年寵物約 30 天內體重變化超過 ±5\% 的個案（±5–10\% 留意、超過 ±10\% 建議就醫），讓員工與飼主優先檢查這些寵物的份量或帶去看獸醫。從寵物出發，以兩個 \tb{LATERAL … LIMIT 1} 分別取最新體重與 25–35 天前的第一筆（寫法的比較見第 \ref{subsection:performance} 節 E2）。
-\begin{lstlisting}[caption={A1 體重異常變化名單（節錄）}]
-SELECT p.pet_id, prev.weight_kg AS kg_30d_ago, last.weight_kg AS latest_kg,
-       round(100 * (last.weight_kg - prev.weight_kg) / prev.weight_kg, 1) AS change_pct,
-       count(*) OVER () AS flagged_pets
-FROM pet p
-CROSS JOIN LATERAL (SELECT r.recorded_at, r.weight_kg FROM pet_record r
-        WHERE r.pet_id = p.pet_id AND r.weight_kg IS NOT NULL
-        ORDER BY r.recorded_at DESC LIMIT 1) last
-CROSS JOIN LATERAL (SELECT r.weight_kg FROM pet_record r
-        WHERE r.pet_id = p.pet_id AND r.weight_kg IS NOT NULL
-          AND r.recorded_at BETWEEN last.recorded_at - INTERVAL '35 days'
-                                AND last.recorded_at - INTERVAL '25 days'
-        ORDER BY r.recorded_at LIMIT 1) prev
-WHERE p.status = 'ACTIVE'
-  AND last.recorded_at >= (SELECT max(recorded_at) FROM pet_record) - INTERVAL '90 days'
-  AND last.recorded_at >= p.birth_date + INTERVAL '18 months'
-  AND abs(last.weight_kg - prev.weight_kg) / prev.weight_kg > 0.05
-ORDER BY abs(last.weight_kg - prev.weight_kg) / prev.weight_kg DESC LIMIT 50;
-\end{lstlisting}
-結果有 101 隻寵物符合條件，全部落在「留意」級（最大 $-7.7\%$）；合成資料的成年體重變化本來就小，第一版以 ±10\% 為門檻時是 0 筆，因此改為兩級門檻，並排除未滿 18 個月、仍在成長的寵物。
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\caption{資料分析與支持的決策（合成資料）}\label{tab:analysis}\\
+\toprule
+分析 & 支持的決策 & 關鍵結果 \\
+\midrule
+\endfirsthead
+\toprule
+分析 & 支持的決策 & 關鍵結果 \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+A1 體重異常變化名單（僅本機） & 員工與飼主優先檢查哪些寵物 & 101 隻成年寵物 30 天內體重變化超過 ±5\%，全部在「留意」級 \\
+A2 各健康狀況的產品接受度 & 推薦排序的權重；提供給飼料供應端的回饋 & 「刺激食慾」的犬：MNA 小型成犬專用乾糧接受度最高（4.51，比全體高 0.16） \\
+A3 各收容所的推薦結果分布 & 提醒收容所補齊寵物資料 & 「沒有符合的產品」比例最高的收容所為 5.8\% \\
+A4 需求缺口 & 飼料供應端的新品方向 & 犬的「口腔／牙齒衛生」「刺激食慾」「有乞食習慣」沒有標示適用的產品，但分別有 2,102、1,509、1,486 隻犬有這些需求 \\
+A5 各收容所的送養成效 & 收容所的成效報告 & 臺北市動物之家：2,631 筆移轉、接受率 79.2\%、天數中位數 2.0 天 \\
+A6 只能用熱量公式估算的產品 & 補齊餵食表的優先順序 & 前 15 名都沒有可用的餵食表；也因此發現一份幼犬餵食表解析錯誤，已修正 \\
+M1 零結果搜尋 & 找出「有需求、沒有產品」的缺口 & 最常見的組合被搜尋 6,214 次；第二名「室內貓＋皮膚與毛髮支持」顯示篩選語意要調整 \\
+M2 推薦點擊率（依名次） & 推薦清單的長度 & 第 1、2、3 名分別為 37.6\%、20.4\%、12.1\%（合成資料預設的值） \\
+M3 使用時段分布 & 同步與備份的排程時間 & 凌晨 3–4 點使用量最低 \\
+\end{longtable}
+}
 
-\item \textbf{（A2）各健康狀況下的產品接受度排名：}同樣有某健康狀況的寵物，哪些產品的回饋接受度最高，並與同物種全體平均比較（lift），作為推薦排序權重與供應商回饋的依據。技巧：三個 CTE、\tb{HAVING count(*) >= 30} 樣本門檻、\tb{RANK() OVER (PARTITION BY condition\_id, species ORDER BY avg(acceptance) DESC)}。例如「刺激食慾」的犬，第一名是 MNA 小型成犬專用乾糧（平均 4.51，比全體高 0.16）。
-
-\item \textbf{（A3）各收容所的推薦結果分布：}收容所發起的推薦中「轉介獸醫」與「無合適產品」的比例，並以 \tb{UNION ALL} 加入飼主發起的全體對照列（技巧：\tb{count(*) FILTER (WHERE outcome = …)}）。無合適產品比例最高的是高雄市燕巢動物保護關愛園區（5.8\%），可提醒該所補齊寵物資料或向供應商反映缺口。
-
-\item \textbf{（A4）需求缺口：}比較「有某狀況的寵物數」與「可用的上架產品數」。一般狀況以 \tb{PRODUCT\_CONDITION} 判斷；過敏則以 \tb{NOT EXISTS} 找出不含該過敏原、且有成分資料的產品，與推薦引擎的排除規則一致。結果顯示官網對犬的「口腔／牙齒衛生」「刺激食慾」「有乞食習慣」三項需求沒有任何標示適用的產品，但分別有 2,102、1,509、1,486 隻犬有這些需求，可作為回報給供應商的新品方向（官網沒有標示不代表一般配方不適合）。
-
-
-\item \textbf{（A5）各收容所的送養成效：}移轉數、接受率、從發起到接受的天數中位數（\tb{percentile\_cont(0.5) WITHIN GROUP (ORDER BY …) FILTER (WHERE status = 'ACCEPTED')}）與最近 90 天接受數，可作為合作收容所的年度成效報告。臺北市動物之家移轉最多（2,631 筆、接受率 79.2\%、中位數 2.0 天）。
-
-\item \textbf{（A6）最常只能用熱量公式估算份量的產品：}統計每項產品被推薦時落到 \tb{FORMULA} 的比例，並以 \tb{EXISTS} 標出是否有引擎可用的官網餵食表。前 15 名都是 100\% 公式估算，而且都沒有可用的餵食表（例如 MP 中型幼犬專用乾糧被推薦 1,829 次）。這個分析也讓我們發現一份幼犬餵食表被解析錯誤（月齡被當成體重），已在資料管線修正並重新載入。
-
-\item \textbf{（M1，MongoDB）零結果搜尋：}飼料目錄搜尋中 \tb{result\_count = 0} 的篩選條件組合，依次數排序，找出「有需求、沒有產品」的缺口。
+M1 結合 MongoDB 的聚合管線：
 \begin{lstlisting}[language={}, caption={M1 零結果搜尋}]
 db.events.aggregate([
   { $match: { type: "product_search", "payload.result_count": 0 } },
@@ -168,29 +131,11 @@ db.events.aggregate([
                 distinct_accounts: { $size: "$accounts" }, last_seen: 1 } },
   { $sort: { searches: -1 } }, { $limit: 20 } ])
 \end{lstlisting}
-最常見的是「狗、36 個月、泌尿道呵護＋口腔／牙齒衛生、排除大豆」（6,214 次、2,484 個帳號）；第二名是「室內貓＋皮膚與毛髮支持」（2,695 次）——A4 顯示貓的皮膚與毛髮支持有 2 項產品，但都標示為「不限環境」，而目錄的「室內」篩選只比對標示為室內的產品，因此結果為 0，顯示篩選條件的語意也需要調整（「不限」應同時符合）。
-
-\item \textbf{（M2，MongoDB＋PostgreSQL）推薦點擊率（依名次）：}MongoDB 中 \tb{rec\_item\_click} 以 \tb{\$group: \{\_id: "\$payload.rank\_no"\}} 依名次計數，除以 PostgreSQL 中同一期間各名次的推薦項目數（曝光數），兩個資料庫的結果在後端服務層合併。
-
-
-點擊率第 1、2、3 名分別為 37.6\%、20.4\%、12.1\%（合成資料依名次設定點擊率，只示範計算方式）。若真實資料也如此遞減，推薦清單維持 3 項即合理。
-
-\item \textbf{（M3，MongoDB）使用時段分布：}以 \tb{\$isoDayOfWeek} 與 \tb{\$hour}（指定 \tb{timezone: "Asia/Taipei"}）為複合鍵計數，轉成 24 × 7 的表。凌晨 3–4 點使用量最低（每小時約 170–240 筆），中午與晚上最高，週末高於平日（時間分布為合成資料的假設）；因此若要排程政府資料同步與資料庫備份，凌晨 3 點前後對使用者的影響最小（目前同步由管理者手動或以指令觸發，尚未排程）。
-\end{enumerate}
 
 \subsection{SQL 指令效能優化與索引建立分析}
 \label{subsection:performance}
 
-除了主鍵與唯一性限制，\tb{04\_indexes.sql} 建立了 35 個效能索引，主要是三類：（1）PostgreSQL 不會自動為外部鍵建索引，常用的外部鍵都要補上，例如 \tb{ix\_pet\_shelter}、\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)}；（2）只索引有效資料的部分索引，例如 \tb{ix\_pet\_owner (owner\_id) WHERE status = 'ACTIVE'}；（3）覆蓋索引 \tb{ix\_petrecord\_weight (pet\_id, recorded\_at DESC) INCLUDE (weight\_kg) WHERE weight\_kg IS NOT NULL}，讓「取最新體重」只讀索引、不回表。程式碼 \ref{lst:indexes} 是以下 E1–E3 用到的索引。
-\begin{lstlisting}[caption={E1--E3 用到的索引（節錄自 db/ddl/04\_indexes.sql）}, label={lst:indexes}]
-CREATE INDEX ix_pet_owner   ON pet (owner_id)   WHERE status = 'ACTIVE';
-CREATE INDEX ix_pet_shelter ON pet (shelter_id) WHERE status = 'ACTIVE';
-CREATE INDEX ix_petrecord_weight ON pet_record (pet_id, recorded_at DESC)
-    INCLUDE (weight_kg) WHERE weight_kg IS NOT NULL;
-CREATE INDEX ix_transfer_shelter ON adoption_transfer (shelter_id, created_at DESC);
-\end{lstlisting}
-
-測量方法（\repol{blob}{db/perf/run_perf.py}{量測程式}）：在 stress 資料庫（\tb{pet\_record} 163 萬筆、223 MB）\tb{VACUUM ANALYZE} 後，分別在「只有主鍵與唯一性限制」與「建立效能索引」兩種狀態下，每個查詢暖機 1 次再執行 5 次 \tb{EXPLAIN (ANALYZE, BUFFERS)} 取平均。環境為本機 Docker 的 PostgreSQL 16.16，執行計畫在 \tb{db/perf/plans/}。
+除了主鍵與唯一性限制，我們另外建立了 35 個效能索引，包括常用外部鍵的索引、只索引有效資料的部分索引，以及讓「取最新體重」只讀索引的覆蓋索引。量測環境是 stress 資料庫（\tb{pet\_record} 163 萬筆）與本機 Docker 的 PostgreSQL 16；每個查詢暖機後執行 5 次 \tb{EXPLAIN (ANALYZE, BUFFERS)}，取平均值（\repol{blob}{db/perf/results.md}{完整結果}）。
 
 \subsubsection{E1：一間收容所所有寵物的最新體重}
 
@@ -213,31 +158,10 @@ d 視窗函式 \tb{row\_number() OVER (PARTITION BY pet\_id …)} & 52.7（52.6�
 \label{tab:e1}
 \end{table}
 
-沒有效能索引時，a、b 要先 Seq Scan 整張 \tb{pet}，再沿主鍵反向讀每隻的最新一筆並回表；建了索引後變成以 \tb{ix\_pet\_shelter} 找出該所寵物，再對每隻做 \tb{Index Only Scan using ix\_petrecord\_weight}，時間降為約 1/4。c、d 必須把候選紀錄全部讀出來排序，即使有索引也比 a 慢約 6 倍，因此程式都採用 a／b 的寫法。
+寫法 a、b 加上索引後，對每隻寵物只讀一筆索引，時間降為約 1/4；c、d 必須把候選紀錄全部排序，即使有索引也慢約 6 倍，所以程式都採用 a／b 的寫法。
 
-\subsubsection{E2：A1 體重異常分析——寫法比索引重要}
-
-A1 是最慢的分析，我們比較三種結果相同的寫法與兩個候選索引：
-
-\begin{table}[H]
-\centering
-\small\adjustbox{max width=\textwidth}{
-\begin{tabular}{lrrrr}
-\toprule
-寫法 & 無效能索引 & 有效能索引 & ＋B-tree(recorded\_at) & ＋BRIN(recorded\_at) \\
-\midrule
-a 視窗函式 \tb{first\_value … RANGE BETWEEN '35 days' PRECEDING …} & 488.3 & 541.4 & 497.9 & 547.8 \\
-b \tb{DISTINCT ON} 取最新＋\tb{LATERAL} 找 30 天前 & 401.4 & 395.5 & 352.8 & 395.5 \\
-c 從寵物出發，兩個 \tb{LATERAL … LIMIT 1} & 199.7 & \textbf{143.6} & 104.1 & 141.2 \\
-\bottomrule
-\end{tabular}}
-\caption{E2 的平均執行時間（ms）}
-\label{tab:e2}
-\end{table}
-
-寫法 a 必須把近 90 天約 34 萬筆紀錄全部排序並做視窗運算，索引幾乎幫不上忙；寫法 c 從 5 萬隻寵物出發，每隻用兩次 Index Only Scan 各讀一筆，因此 A1 改用寫法 c。\tb{recorded\_at} 的 B-tree 能再降到 104 ms，但索引有 35 MB 且建在寫入最頻繁的表上，只為一支離線分析\textbf{不採用}；BRIN 只記錄每個區塊範圍的最小與最大值，而 \tb{pet\_record} 依寵物寫入，\tb{recorded\_at} 的物理排序相關係數只有 0.16，無法排除區塊，因此幾乎無效。
-
-\subsubsection{E3：員工的移轉列表——\tb{count(*) OVER ()} 讓索引失效}
-
-員工「送養移轉」頁原本以 \tb{count(*) OVER ()} 在同一個查詢中取得總筆數。視窗函式必須先讀完該所全部移轉才能算出總數，\tb{ix\_transfer\_shelter (shelter\_id, created\_at DESC)} 只能用來找資料，無法「讀到第 20 筆就停」，有索引時仍要 5.7 ms、讀 15,851 個區塊。改成兩個查詢後，第一頁沿索引讀 20 筆就停（\textbf{0.1 ms}、204 個區塊），總數只掃索引（Index Only Scan，0.2 ms），合計快約 20 倍。
-
+另外兩個實驗的結論：
+\begin{itemize}
+\item \textbf{E2：寫法比索引重要。}A1 分析改成「從寵物出發，用兩個 \tb{LATERAL … LIMIT 1}」，比視窗函式的寫法快約 3.4 倍（488 → 144 ms）。另外加索引雖然能再快一些，但建在寫入最頻繁的表上，代價太大，所以不採用。
+\item \textbf{E3：\tb{count(*) OVER ()} 會讓索引失效。}員工的移轉列表改成「分頁」與「總數」兩個查詢後，第一頁從 5.7 ms 降到 0.1 ms，總數另需 0.2 ms。
+\end{itemize}
