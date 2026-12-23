@@ -23,7 +23,7 @@
 | LLM 輸出的禁用詞數 | 9 | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['forbidden_words']))"` | 2026-12-23 | `rules-v3.json` | 報告第 5 章 |
 | AI 助理支援的操作種類 | 6 | 見 `backend/app/services/assistant.py` 的操作清單（`update_pet`、`add_record`、`add_condition`、`resolve_condition`、`add_diet`、`end_diet`） | 2026-12-23 | `docs/worklog/WP-AI.md` | 報告第 4 章、簡報 P7 |
 | MongoDB 集合數 | 2（`events`、`assistant_proposals`） | `python -c "from pymongo import MongoClient;print(MongoClient('mongodb://localhost:57017')['petfeed'].list_collection_names())"`；`assistant_proposals` 在第一次產生提案時才建立（`backend/app/services/assistant_store.py`），所以全新的資料庫只會列出 `events` | 2026-12-23 | `backend/app/mongo.py`、`assistant_store.py` | 報告第 6 章 |
-| 後端測試數 | 539 個（538 通過、1 失敗，見備註 1） | `python -m pytest backend/tests -q` | 2026-12-23 | `backend/tests/` | README、報告 |
+| 後端測試數 | 548 個（547 通過、1 失敗，見備註 1）；WP-CHECK 之前是 539 個 | `python -m pytest backend/tests -q` | 2026-12-23 | `backend/tests/` | README、報告 |
 | 報告產生器測試 | 2 個檔案，本機缺 `playwright`，全部略過 | `python -m pytest report/tools/tests -q` | 2026-12-23 | `report/tools/tests/` | — |
 | 前端建置 | `npm run build` 通過（含 `tsc`） | `cd frontend && npm run build` | 2026-12-23 | — | — |
 | 課程版報告頁數 | 20 頁 | `pdfinfo report/report_LaTex/main.pdf` | 2026-12-23 | 課程版；競賽版由 WP-RPT R4 更新 | README |
