@@ -96,5 +96,19 @@
     "route": "/admin/sync",
     "account": "admin",
     "state": "sync log with at least one batch"
+  },
+  {
+    "id": "pet-assistant",
+    "file": "15-assistant-proposal.png",
+    "route": "/pets/:id",
+    "account": "user",
+    "state": "bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ②"
+  },
+  {
+    "id": "pet-assistant-done",
+    "file": "16-assistant-confirmed.png",
+    "route": "/pets/:id",
+    "account": "user",
+    "state": "the same card after 確認 shows 已寫入; the new record is visible in the list behind"
   }
 ]
