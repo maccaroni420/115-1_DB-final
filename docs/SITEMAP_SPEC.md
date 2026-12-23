@@ -69,6 +69,8 @@ Viewport 1440 × 900, light theme, locale `zh-TW`. File names are the interface 
 | 12 | `12-admin-applications.png` | 申請審核 | `/admin/applications` | admin | at least one pending application (`staff-pending`) |
 | 13 | `13-admin-stats.png` | 統計 | `/admin/stats` | admin | **stress data** so charts are filled (see Part 2, pass B) |
 | 14 | `14-admin-sync.png` | 資料同步 | `/admin/sync` | admin | sync log with at least one batch |
+| 15 | `15-assistant-proposal.png` | AI 助理：提案 | `/pets/:id` | user | bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ② |
+| 16 | `16-assistant-confirmed.png` | AI 助理：已寫入 | `/pets/:id` | user | the same card after 確認 shows 已寫入; the new record is visible in the list behind |
 
 Nodes without a screenshot show their route and description only.
 
@@ -109,7 +111,7 @@ Nodes without a screenshot show their route and description only.
 
 ## 5. Part 2 — screenshots and wiring (needs the running app)
 
-**Who:** an agent on the team's computer (e.g. Claude Code), or a human using `SHOTS.md`. The result is the same files, so the human route is a full substitute: with 14 shots it takes about 15 minutes (Chrome DevTools device toolbar at 1440 × 900, "Capture screenshot", file names from the table). The notes below are for the agent route.
+**Who:** an agent on the team's computer (e.g. Claude Code), or a human using `SHOTS.md`. The result is the same files, so the human route is a full substitute: with 16 shots it takes about 17 minutes (Chrome DevTools device toolbar at 1440 × 900, "Capture screenshot", file names from the table). The notes below are for the agent route.
 
 **Environment:** Docker containers `petfeed-test-pg` (port 55432) and `petfeed-mongo` (57017) running; `.venv` with `backend/requirements.txt`; Node 20+. Backend on port 8000 and the Vite dev server on 5173 as in the README.
 

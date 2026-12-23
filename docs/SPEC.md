@@ -7,6 +7,8 @@
 > **Implementation status (2026-12-07):** WP1–WP9 are done — how each was built and verified is in [`docs/worklog/`](worklog/); the current state of the code is described in `docs/TEAM_GUIDE.md`. Sections written in the future tense (§0, §4 "Delete when migrated", §11 work-package table, Appendix A) are the original plan and are kept as the record of intent; §5–§10 remain the **design reference** (data contract, trade-off register, engine rules, compliance) and were updated where the build changed them (e.g. §5.3 for the 2026-12-07 data-pack fix). Open items are in §12.
 >
 > **Competition phase (2026-12-13):** the course deliverables are done. Work for the Royal Canin competition is split into five work packages with their own specs — **[WP-AI](SPEC_AI.md)** (chat bubble that edits pet files, propose → confirm → commit), **[WP-CHECK](SPEC_CHECK.md)** (rule compliance audit + disclosure), **[WP-SYNC](SPEC_SYNC.md)** (fact register, figures, docs alignment), **[WP-RPT](SPEC_RPT.md)** (competition-version report: business, AI and database in balance, plus a security chapter) and **[WP-PITCH](SPEC_PITCH.md)** (proposal deck + 3-minute demo video, distinct from the course video). WP10 below is superseded by them.
+>
+> **Status (2026-12-23):** WP-AI is implemented (6 operations, propose → confirm → commit; the small evaluation still needs an API key). WP-CHECK stage 1 and WP-RPT R2 are done. Current numbers live in [`facts.md`](facts.md).
 
 ---
 
@@ -64,7 +66,7 @@ The repo already contains a working (26-table) system: FastAPI + raw-SQL reposit
 | D5 | Rule thresholds/coefficients are shown as **"provisional, pending review"** in UI and docs until a qualified reviewer signs off. | owner |
 | D6 | **Two data profiles:** `demo` (real data only + a few demo accounts/pets) and `stress` (demo + bulk synthetic rows). *Interpretation made by the assistant:* the course requires a >10 000-row table and a backup file, and the real data alone has none (largest real table: `shelter_animal`, 8 726 rows) — so **the course DB backup is a `stress` dump**; the contest demo uses `demo`. | owner + assistant |
 | D7 | If `FEEDING_GUIDE` / `PRODUCT_PAIR` are easy to use, use them: feeding guide is core (§7); official pairing is displayed on the product page (P1, cheap). | owner |
-| D8 | LLM conversational intake is a **stretch goal** (P2). LLM remains optional: no API key ⇒ template text, identical recommendations. | owner |
+| D8 | LLM conversational intake was a **stretch goal** (P2) — **now implemented as WP-AI** ([SPEC_AI.md](SPEC_AI.md)). LLM remains optional: no API key ⇒ template text, identical recommendations. | owner |
 | D9 | `PRODUCT_BENEFIT` text is shown **verbatim, filtered by a deny-list, with source attribution** (§10.3). | assistant (delegated) |
 | D10 | **Official product data is read-only in the UI** (feeding guide, ingredients, benefits, pairs, composition). Admin keeps: product core fields, packages (status/price), product↔condition, product↔breed, status toggles, conditions, accounts, applications, sync. *Rationale:* competition forbids altering official info; loaded from the pipeline, not typed by hand. | assistant |
 | D11 | The **government sync** (Admin button, `etl/gov_sync.py`, advisory-locked, `mark_unlisted`) is kept — it is good concurrency material — but its normalization **must match `pipeline/clean_shelter.py`** (§5.4 traps). Initial load comes from the pipeline CSVs, not from `gov_sync`. | assistant |
@@ -292,9 +294,9 @@ Behaviour unchanged (per-pet recommendation reused if ≤ 24 h old with identica
 
 ## 8. LLM usage (optional, validated)
 
-Existing `services/reason_writer.py` stays: LLM only turns **given facts** into sentences; output is validated (forbidden words, product names and numbers must match facts; length ≤ `MAX_REASON`), one retry, then template fallback; `recommendation.model_version` = `rules-v3` or `rules-v3+llm`. Calls happen outside DB transactions, 8 s timeout, no key ⇒ template.
+Existing `services/reason_writer.py` stays: LLM only turns **given facts** into sentences; output is validated (forbidden words, product names and numbers must match facts; length ≤ `MAX_REASON`), one retry, then template fallback; `recommendation.model_version` = `rules-v3` or `rules-v3+llm`. Calls happen outside DB transactions, 20 s timeout (`LLM_TIMEOUT`, raised from 8 s in WP-AI), no key ⇒ template.
 v4 additions: facts now include `portion_basis`; any **quoted benefit text** must be an exact substring of an allowed `product_benefit.description/label` (validator) — the LLM may *select/connect* but never paraphrase official text (§10.3).
-**Conversational data entry — now specified as WP-AI** ([SPEC_AI.md](SPEC_AI.md)): LLM converts free text to a structured *proposal*, code validates and resolves every entity, **the user confirms before anything is written** (propose → confirm → commit). Proposals live in a MongoDB collection; no PostgreSQL schema change.
+**Conversational data entry — implemented as WP-AI** ([SPEC_AI.md](SPEC_AI.md), [worklog](worklog/WP-AI.md)): LLM converts free text to a structured *proposal*, code validates and resolves every entity, **the user confirms before anything is written** (propose → confirm → commit). Proposals live in a MongoDB collection; no PostgreSQL schema change.
 
 ---
 

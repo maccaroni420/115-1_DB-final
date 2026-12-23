@@ -4,7 +4,7 @@
 
 要重拍時（約 15 分鐘）：先照 [docs/SITEMAP_SPEC.md](../SITEMAP_SPEC.md) §5 準備好示範資料、啟動後端與前端，帳號與密碼見 README「示範帳號」。
 
-1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 14 張超過 8 MB），淺色主題，語言 `zh-TW`。
+1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 16 張超過 8 MB），淺色主題，語言 `zh-TW`。
 2. 照下表登入對應角色、進入該頁並準備好「需要的狀態」；按 DevTools 選單 → *Capture screenshot*。
 3. 存成下表的檔名，放進 `docs/site-map/img/`（直接覆蓋）。整頁較長的圖可用 *Capture full size screenshot*，寬度維持 1440 px。不需要重新產生網頁，開啟網頁點節點就會看到。
 4. 畫面不可出現真實個資、API 金鑰、token 或檔案路徑（只能用示範帳號與產生的資料）。
@@ -25,5 +25,7 @@
 | ☑ | 12 | `12-admin-applications.png` | 申請審核 | `/admin/applications` | admin | at least one pending application (`staff-pending`) |
 | ☑ | 13 | `13-admin-stats.png` | 統計 | `/admin/stats` | admin | **stress data** so charts are filled (see Part 2, pass B) |
 | ☑ | 14 | `14-admin-sync.png` | 資料同步 | `/admin/sync` | admin | sync log with at least one batch |
+| ☐ | 15 | `15-assistant-proposal.png` | AI 助理：提案 | `/pets/:id` | user | bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ② |
+| ☐ | 16 | `16-assistant-confirmed.png` | AI 助理：已寫入 | `/pets/:id` | user | the same card after 確認 shows 已寫入; the new record is visible in the list behind |
 
 圖 2、3、6 會出現 Royal Canin 產品名稱或圖片；網頁頁尾已放官方出處聲明，不需要在圖上另加。

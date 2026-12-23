@@ -71,19 +71,19 @@
 - stress 合成資料（`etl/gen_synthetic.py`）、併行控制展示、分析查詢、索引與優化實驗、備份與還原腳本
 
 ### 測試
-- `pytest backend/tests`：**448 通過**（2026-12-08，使用完整資料包；沒有 `pipeline/data/raw` 時，需要政府原始快照的那一個測試會略過）
+- `pytest backend/tests`：**548 項**（2026-12-23；數字與重現方法以 [facts.md](facts.md) 為準。舊資料包會讓 `test_real_pack_counts` 失敗，換新版資料包即可）
 
 ---
 
 ## 3. 接下來要做的事
 
-### P0｜12/14 之前
+### P0｜12/14 之前（課程階段，已結束；保留作為紀錄，競賽階段的待辦見下方 P1）
 | 工作 | 內容 |
 |---|---|
 | 從乾淨的 clone 再走一次 README | 確認助教照 README 可以裝起來（助教安裝失敗最多扣 10 分） |
 | 報告與影片 | 見下方 P3 |
 | 資料庫檢視器（選用） | 互動式 ER 圖與 Data Dictionary（已完成：`docs/db-viewer/index.html`，由 `report/tools/gen_viewer.py` 產生，見 [worklog/WP-V.md](worklog/WP-V.md)；規格 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md)）；待人工看過版面後問助教報告可以移除或精簡哪些圖 |
-| 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加 14 張關鍵頁面截圖，規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)。**已完成（2026-12-11）**：`docs/site-map/index.html`（由 `report/tools/gen_sitemap.py` 產生）加 14 張截圖（手動拍攝，1440 px 寬，放在 `docs/site-map/img/`），見 [worklog/WP-S.md](worklog/WP-S.md)；待人工看過樹與說明文字。要重拍某一張時照 `docs/site-map/SHOTS.md`，直接覆蓋同檔名即可，不必重新產生網頁 |
+| 頁面樹與截圖（選用） | 前端頁面關係圖（樹狀、可點擊）加關鍵頁面截圖（課程階段 14 張已拍；競賽階段新增 AI 助理 2 張，待補拍，見 `docs/site-map/SHOTS.md` 的 ☐），規格見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md)。**已完成（2026-12-11）**：`docs/site-map/index.html`（由 `report/tools/gen_sitemap.py` 產生）加 14 張截圖（手動拍攝，1440 px 寬，放在 `docs/site-map/img/`），見 [worklog/WP-S.md](worklog/WP-S.md)；待人工看過樹與說明文字。要重拍某一張時照 `docs/site-map/SHOTS.md`，直接覆蓋同檔名即可，不必重新產生網頁 |
 
 ### P1｜競賽初賽（2027-01-06 17:00 截止；舊的 WP10 已拆分）
 - **分支**：`main` 到年底保持課程版本；競賽工作全部在 `dev-docs`，規則見 [AGENTS.md](../AGENTS.md) 與 [SPEC_SYNC.md](SPEC_SYNC.md) §5（只能**單向取回** `main` 的課程最終修改，**不得整支 merge**）
@@ -110,6 +110,7 @@
 | README 的報告頁數 | WP-SYNC S5 | WP-RPT R4（只改那一個數字） | 報告最後定稿 |
 | 取回 `main` 的課程最終修改 | 禁止任何 merge | 允許**單向取回指定檔案或 commit**，不得整支 merge | 否則「整理 repo」commit 會把開發文件刪掉 |
 
+- **目前狀態（2026-12-23）**：WP-CHECK 第 1 階段、WP-RPT R0–R2、WP-SYNC S0–S2、S4–S5 已完成並 push；WP-AI 只剩 AI-5 評測（需要金鑰）；WP-PITCH 只有頁面稿與 Demo 腳本（`docs/pitch/`），要等官方模板。**等使用者提供的項目**：LLM 金鑰、官方模板與課程簡報、團隊資料、助理截圖 2 張、開發用 AI 工具、Demo 影片網址。
 - **執行順序**（日期是建議，可依進度調整；硬限制只有 2027-01-06 17:00 與「分支切換不早於 12/30」）：
 
 | 波次 | 建議日期 | 做什麼 | 完成後解鎖 |
@@ -132,7 +133,7 @@
 > 這一節是**課程階段**的報告與影片（已完成）。競賽版報告見 P1 的 [WP-RPT](SPEC_RPT.md)；競賽 Demo 影片是另一支，與課程展示影片不同。
 - 報告要引用的：ER 圖與正規化（`專案.md`＋[SPEC.md §6.3](SPEC.md)）、[schema_deviations.md](schema_deviations.md)、[data_notes.md](data_notes.md)、各功能的 SQL（`backend/app/repositories/` 與 `db/analysis/`）、併行測試與展示（`backend/tests/test_api_workflow.py`、`scripts/concurrency_demo.py`）、效能實驗（`db/perf/results.md`）、分析結果（`db/analysis/results.md`，合成資料只用來示範方法）
 - 檢視器做好後問助教：Data Dictionary 可否改放精簡版、ER 圖可否只放總覽（問法見 [DB_VIEWER_SPEC.md](DB_VIEWER_SPEC.md) §12）；有結果再決定報告要移除哪些圖
-- 頁面樹與截圖做好後，報告 2.5 節只放小的頁面樹圖（`report/report_LaTex/figures/sitemap.pdf` 已產生，尚未放進 `main.tex`；完整可點擊版與 14 張截圖放網站），並印出網址文字與超連結；截圖含 Royal Canin 產品名稱或圖片，頁面頁尾要有官方出處聲明（見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md) §4）
+- 頁面樹與截圖做好後，報告 2.5 節只放小的頁面樹圖（`report/report_LaTex/figures/sitemap.pdf` 已產生，尚未放進 `main.tex`；完整可點擊版與截圖放網站），並印出網址文字與超連結；截圖含 Royal Canin 產品名稱或圖片，頁面頁尾要有官方出處聲明（見 [SITEMAP_SPEC.md](SITEMAP_SPEC.md) §4）
 - 展示影片出現 Royal Canin 產品名稱或圖片時，要附上官方要求的出處聲明（README 與 [SPEC.md §10.3](SPEC.md) 有原文）
 
 ### 已知限制（不用修，但報告要說明）
@@ -216,7 +217,7 @@ final/
 │  │  ├─ main.py             FastAPI 進入點、掛載所有 router
 │  │  ├─ config.py           設定（讀環境變數／.env）
 │  │  ├─ db.py               PostgreSQL 連線池、transaction()
-│  │  ├─ mongo.py            MongoDB 連線、寫入行為事件
+│  │  ├─ mongo.py            MongoDB 連線、寫入行為事件、AI 助理提案集合
 │  │  ├─ security.py         密碼雜湊、JWT
 │  │  ├─ deps.py             取得目前帳號、角色檢查、寵物存取權限
 │  │  ├─ errors.py           錯誤 → HTTP 狀態碼
@@ -232,7 +233,7 @@ final/
 │     ├─ api/                呼叫後端的函式與 TypeScript 型別
 │     ├─ auth/               登入狀態、角色守衛
 │     ├─ layouts/            頁框與依角色產生的選單
-│     ├─ components/         共用元件（寵物表單）
+│     ├─ components/         共用元件（寵物表單；assistant/ 是 AI 助理氣泡、對話面板、提案卡）
 │     ├─ lib/                代碼→中文標籤、行為事件上報、共用 hooks
 │     └─ pages/              各頁面（public / pets / staff / admin / 總結）
 └─ docs/
@@ -261,6 +262,7 @@ final/
 | 註冊、登入、帳號設定 | `POST /auth/register`、`POST /auth/login`、`GET/PATCH/DELETE /me` | `routers/auth.py` → `services/auth.py` → `repositories/accounts.py` | `public/RegisterPage.tsx`、`public/LoginPage.tsx`、`AccountPage.tsx` |
 | 下拉選單資料 | `GET /breeds`、`/conditions`、`/areas`、`/shelters` | `routers/reference.py` → `repositories/reference.py` | — |
 | 行為紀錄 | `POST /events` | `routers/events.py` → `mongo.py` | `lib/track.ts` |
+| AI 助理（飼主，以及員工在本所寵物頁） | `GET /assistant/status`、`POST /assistant/messages`、`POST /assistant/proposals/{id}/confirm`、`/cancel` | `routers/assistant.py` → `services/assistant.py`（驗證與寫入）、`services/assistant_llm.py`（理解）、`services/assistant_store.py`（MongoDB 提案）→ 既有 `services/pets.py` | `components/assistant/`（`AssistantBubble`、`AssistantPanel`、`ProposalCard`） |
 
 ### Staff
 
@@ -295,7 +297,7 @@ final/
 | 1 | 管理飼料產品 | `/admin/products`（含 packages、conditions、breeds、下架／重新上架；餵食表、成分、特色、搭配是官網資料，唯讀） | `routers/admin.py` → `services/admin.py` → `repositories/admin.py` | `admin/AdminPages.tsx`（產品管理） |
 | 2 | 管理健康狀況 | `/admin/conditions` | 同上 | `admin/AdminPages.tsx` |
 | 3 | 帳號與資格審核、合作狀態 | `/admin/accounts`、`/admin/applications/{id}/review`、`PATCH /admin/shelters/{id}/partner` | 同上＋`services/application.py` | `admin/AdminPages.tsx`（申請審核、帳號管理） |
-| 4 | 查詢系統資料（統計） | **尚未實作**（見 §3 E） | — | `/admin/stats` 目前為 `ComingSoonPage.tsx` |
+| 4 | 查詢系統資料（統計） | `GET /admin/stats`、`GET /admin/stats/{name}`（只能執行公開清單的去識別化分析） | `routers/admin.py` → `services/stats.py` → `db/analysis/*.sql` | `/admin/stats` 統計頁 |
 | 5 | 管理動物認領養資料 | `GET /admin/sync-logs`、`POST /admin/sync/run`、`GET /admin/animals/quality` | `routers/admin.py` → `services/sync.py` → `etl/gov_sync.py` | `admin/AdminPages.tsx`（資料同步） |
 
 ### 交易與併行控制（報告 R7）
@@ -313,11 +315,11 @@ final/
 
 ## 7. AI 推薦流程與程式的對照
 
-規格的九個階段（`專案.md`「AI 飼料推薦系統」）。**只有 ① 與 ⑧ 會用 LLM**；產品與份量全部由規則與程式決定。
+規格的九個階段（`專案.md`「AI 飼料推薦系統」）。**只有 ① 與 ⑧ 會用 LLM**（① 的輸出要使用者確認才寫入）；產品與份量全部由規則與程式決定。
 
 | 階段 | 程式位置 | 狀態 |
 |---|---|---|
-| ① 資料收集（LLM 對話補資料，選用） | — | 未做（§3 I） |
+| ① 資料收集（LLM 對話補資料） | AI 助理：`services/assistant.py`、`assistant_llm.py`（提案 → 確認 → 寫入，見 [SPEC_AI.md](SPEC_AI.md)） | ✅（競賽階段） |
 | ② 驗證：缺體重、幼犬缺成年體型 → 回 422 `DATA_REQUIRED` | `services/recommendation.py` 的 `_prepare` | ✅ |
 | ③ 安全檢查：有 `vet_referral` 狀況 → `VET_REFERRAL` | `services/recommendation.py` | ✅ |
 | ④ 規則引擎：硬性篩選＋規則表 | SQL：`repositories/recommendations.py` 的 `CANDIDATES`；規則：`rules/rules-v3.json`、`services/rules.py` | ✅ |

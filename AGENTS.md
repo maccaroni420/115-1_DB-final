@@ -28,4 +28,4 @@ This repo is a **database-course final project** *and* an entry for the **Royal 
 - Never invent facts for the deck or the disclosure: unknown ⇒ ask the owner or mark `【待補】`. The official pitch template and the course deck are **not in the repo** — ask the owner for them when you start the deck.
 
 ## Commands
-See `README.md` §「安裝與啟動」. Tests: `python -m pytest backend/tests -q` must stay green (448 passed as of 2026-12-08 with the full data pack; tests that need the real data pack skip themselves when it is absent).
+See `README.md` §「安裝與啟動」. Tests: `python -m pytest backend/tests -q` must stay green (548 tests as of 2026-12-23 — current numbers and how to reproduce them are in `docs/facts.md`; with an old data pack `test_real_pack_counts` fails, and tests that need the real data pack skip themselves when it is absent).
