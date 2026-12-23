@@ -109,7 +109,7 @@ def test_pages_form_a_tree():
         assert cur["id"] == "home"
     assert 24 <= len(gs.PAGES) <= 27
     shots = [p["shot"] for p in gs.PAGES if p["shot"]]
-    assert len(shots) == len(set(shots)) == 14
+    assert len(shots) == len(set(shots)) == 16
 
 
 def test_role_nodes_and_ancestry():
@@ -156,9 +156,9 @@ def spec_shot_rows():
 
 def test_shots_match_spec_table(built):
     rows = spec_shot_rows()
-    assert len(rows) == 14
+    assert len(rows) == 16
     shots = json.loads(built["shots.json"])
-    assert len(shots) == 14
+    assert len(shots) == 16
     for (num, file, node, route, acct, state), s in zip(rows, shots):
         assert s["file"] == file and s["route"] == route and s["state"] == state
         assert gs.PAGES[[p["id"] for p in gs.PAGES].index(s["id"])]["label"] == node
