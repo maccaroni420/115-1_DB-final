@@ -5,21 +5,17 @@
 >  原始檔 [docs/site-map/index.html](docs/site-map/index.html)（單一檔案，也可直接用瀏覽器開啟；Pages 設定同上）。截圖放在 [docs/site-map/img/](docs/site-map/img/)，點節點即可在右側看到（清單見 [SHOTS.md](docs/site-map/SHOTS.md)）。
 
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
-> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（539 項）。
+> 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests`：548 項（數字與重現方法見 [docs/facts.md](docs/facts.md)）。
 >
-> **目前進度（2026-12-12）**
-> - 依計畫書評語統一意思相同的欄位：`feeding_guide.body_condition` 改為 {IDEAL, OVER, NA}（同 `pet_record.bcs`）、`recommendation_item.daily_grams` 改為 decimal(6,1)（同 `diet_record`）。
-> - 資料管線已修正 3000 號產品餵食表的解析，資料包已切換為新版（雲端資料夾連結見「3. 取得資料包」）；stress 資料庫已用目前的 schema 與新資料包重建、重新備份（見 [docs/worklog/A6-fix.md](docs/worklog/A6-fix.md)）。
-> - 期末報告在 [report/](report/)：`report/report_LaTex/` 可直接壓縮繳交（目前 19 頁），格式要求與待補清單見 [report/報告要求與格式.md](report/報告要求與格式.md)。
-> - **2026-12-12 報告更新**：
->   - 圖 1 ER 總覽、圖 2 Schema 總覽、圖 3 頁面樹、圖 4 系統架構已重畫並壓扁（產生程式在 `report/tools/`，紀錄 [docs/worklog/WP-FIG.md](docs/worklog/WP-FIG.md)）；
->   - 報告數據已用雲端 12-10 的 stress 備份逐項重跑核對（[docs/worklog/WP-R.md](docs/worklog/WP-R.md)）：只有 A6、M2 點擊率與 E1–E3 效能數字需要更新，結論不變；`db/analysis/results.md`、`db/perf/results.md` 已重新產生；
->   - 注意：本機若還是 12-03 的舊資料包，`test_real_pack_counts` 會失敗（餵食表 1,117 列而非 1,151），請換成雲端的新版資料包。
-> - **繳交前還要做**（期限 2026-12-14 23:59）：
->   - 展示影片與 YouTube 連結，以及 NTU COOL 上的 100 字摘要、系統截圖、投影片 PDF；
->   - 報告第 4 節分工、第 5 節每位組員的心得；
->   - （選用）互動式資料庫檢視器已完成（[docs/db-viewer/index.html](docs/db-viewer/index.html)，規格 [docs/DB_VIEWER_SPEC.md](docs/DB_VIEWER_SPEC.md)，紀錄 [docs/worklog/WP-V.md](docs/worklog/WP-V.md)）：待人工確認版面，再問助教報告可以移除或精簡哪些圖；
->   - （選用）前端頁面樹與截圖（規格 [docs/SITEMAP_SPEC.md](docs/SITEMAP_SPEC.md)，紀錄 [docs/worklog/WP-S.md](docs/worklog/WP-S.md)）：**已完成（2026-12-11）**：頁面樹與可點擊地圖 [docs/site-map/index.html](docs/site-map/index.html)，加 14 張真實畫面截圖（1440 px 寬、淺色主題，存於 `docs/site-map/img/`，清單與狀態見 [docs/site-map/SHOTS.md](docs/site-map/SHOTS.md)）；樹與說明文字仍待人工看過；
+> **目前進度（2026-12-23，競賽階段）**
+> - 課程階段已完成（`main` 分支）。競賽階段的規格與分工見 [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) §P1；各工作包：
+>   - AI 助理（[docs/SPEC_AI.md](docs/SPEC_AI.md)）：已實作，小型評測待填金鑰後執行；
+>   - 競賽規定檢核（[docs/SPEC_CHECK.md](docs/SPEC_CHECK.md)）：第 1 階段完成，見 [docs/compliance/CHECKLIST.md](docs/compliance/CHECKLIST.md)、[docs/DISCLOSURE.md](docs/DISCLOSURE.md)；
+>   - 文件與數字同步（[docs/SPEC_SYNC.md](docs/SPEC_SYNC.md)）：事實登記表 [docs/facts.md](docs/facts.md)；
+>   - 競賽版報告（[docs/SPEC_RPT.md](docs/SPEC_RPT.md)）：已完成 R2，`report/report_LaTex/` 目前 25 頁；
+>   - 簡報與 Demo 影片（[docs/SPEC_PITCH.md](docs/SPEC_PITCH.md)）：待官方簡報模板。
+> - 頁面地圖新增 AI 助理兩個節點，兩張截圖（`15-assistant-proposal.png`、`16-assistant-confirmed.png`）待補拍。
+> - 本機若是 12-03 的舊資料包，`test_real_pack_counts` 會失敗（餵食表 1,117 列而非 1,151），請換成新版資料包。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
 

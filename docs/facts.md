@@ -16,15 +16,15 @@
 | 索引數（含 PK、UNIQUE 與效能索引） | 78 | `SELECT count(*) FROM pg_indexes WHERE schemaname='public';` | 2026-12-23 | `db/ddl/02–04` | 報告 |
 | 約束數（PK、FK、UNIQUE、CHECK） | 182 | `SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public';` | 2026-12-23 | `db/ddl/01–02` | 報告（TEAM_GUIDE 寫「約 180」） |
 | API 端點數 | 80 個操作（63 個路徑）＝ 79 個 REST 端點＋1 個健康檢查 `/api/health`；其中 AI 助理 4 個 | `python -c "import sys;sys.path.insert(0,'backend');from app.main import app;p=app.openapi()['paths'];print(len(p),sum(len(v) for v in p.values()))"` | 2026-12-23 | `backend/app/routers/`（含 AI 助理的 4 個） | 報告第 3 章 |
-| 前端頁面數 | 22 個頁面（頁面樹共 25 個節點，其中 3 個是角色分組） | `python -c "import sys;sys.path.insert(0,'report/tools');import gen_sitemap as g;print(len(g.PAGES), sum(p['kind']!='role' for p in g.PAGES))"` | 2026-12-23 | `report/tools/gen_sitemap.py` 的 `PAGES` | 報告、頁面地圖 |
-| 頁面截圖數 | 14 | 同上，改印 `len(g.SHOTS)` | 2026-12-23 | `gen_sitemap.py` 的 `SHOTS` | 頁面地圖 |
+| 前端頁面數 | 22 個頁面與分頁（頁面樹共 27 個節點：另有 3 個角色分組、2 個 AI 助理節點） | `python -c "import sys;sys.path.insert(0,'report/tools');import gen_sitemap as g;print(len(g.PAGES), sum(p['kind']!='role' and not p['id'].startswith('pet-assistant') for p in g.PAGES))"` | 2026-12-23 | `report/tools/gen_sitemap.py` 的 `PAGES` | 報告第 3 章 |
+| 頁面截圖數 | 16（14 張已拍；AI 助理 2 張待補拍） | 同上，改印 `len(g.SHOTS)` | 2026-12-23 | `gen_sitemap.py` 的 `SHOTS` | 頁面地圖 |
 | 推薦規則數 | 19（含 2 條通用保底） | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['rules']))"` | 2026-12-23 | `rules-v3.json` | 報告第 4 章、簡報 |
 | 僅轉介獸醫的健康狀況 | 8 | `SELECT count(*) FROM condition WHERE vet_referral;` | 2026-12-23 | `pipeline/seed/` | 報告第 5 章 |
 | LLM 輸出的禁用詞數 | 9 | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['forbidden_words']))"` | 2026-12-23 | `rules-v3.json` | 報告第 5 章 |
 | AI 助理支援的操作種類 | 6 | 見 `backend/app/services/assistant.py` 的操作清單（`update_pet`、`add_record`、`add_condition`、`resolve_condition`、`add_diet`、`end_diet`） | 2026-12-23 | `docs/worklog/WP-AI.md` | 報告第 4 章、簡報 P7 |
 | MongoDB 集合數 | 2（`events`、`assistant_proposals`） | `python -c "from pymongo import MongoClient;print(MongoClient('mongodb://localhost:57017')['petfeed'].list_collection_names())"`；`assistant_proposals` 在第一次產生提案時才建立（`backend/app/services/assistant_store.py`），所以全新的資料庫只會列出 `events` | 2026-12-23 | `backend/app/mongo.py`、`assistant_store.py` | 報告第 6 章 |
 | 後端測試數 | 548 個（547 通過、1 失敗，見備註 1）；WP-CHECK 之前是 539 個 | `python -m pytest backend/tests -q` | 2026-12-23 | `backend/tests/` | README、報告 |
-| 報告產生器測試 | 2 個檔案，本機缺 `playwright`，全部略過 | `python -m pytest report/tools/tests -q` | 2026-12-23 | `report/tools/tests/` | — |
+| 報告工具測試 | `check_report` 14 個通過；`test_gen_sitemap.py`、`test_gen_viewer.py` 因本機缺 `playwright` 整個模組略過（以假模組跑不需瀏覽器的部分：37 通過） | `python -m pytest report/tools/tests -q` | 2026-12-23 | `report/tools/tests/` | — |
 | 前端建置 | `npm run build` 通過（含 `tsc`） | `cd frontend && npm run build` | 2026-12-23 | — | — |
 | 課程版報告頁數 | 20 頁 | `pdfinfo report/report_LaTex/main.pdf` | 2026-12-23 | 課程版；競賽版由 WP-RPT R4 更新 | README |
 

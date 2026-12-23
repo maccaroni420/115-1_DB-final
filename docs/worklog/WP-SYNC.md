@@ -63,3 +63,74 @@
 - E1–E3、A1–A6、M1–M3：要重跑的話，在 stress 資料庫上執行 README「分析查詢」「效能實驗」兩節的指令（約數分鐘）。
 - 報告產生器測試：需要安裝 `playwright`。
 - 資料包數量測試：需要重新下載資料包。
+
+## S2 重新產生圖表與網頁（2026-12-23）
+- **`architecture.dot` → `figures/architecture.pdf`：**
+  - 加入 LLM 服務方塊（選用；OpenAI／Anthropic；輸出由程式驗證）。
+  - services 方塊加上「assistant: validate, propose, confirm」。
+  - MongoDB 改成兩個集合：`events`＋`assistant_proposals`。
+  - 新增 services → MongoDB 的「proposals (atomic claim)」資料流。
+  - 規格寫的是「Anthropic API」，實作已改成預設 OpenAI，圖依實作畫。
+- **`gen_sitemap.py`：**
+  - 在「寵物詳情」下新增兩個節點：「AI 助理：提案」「AI 助理：已寫入」。頁面樹從 25 個節點變成 27 個。
+  - 新增兩張截圖項目。截圖清單必須一個節點對一張圖，檔名也要有序號前綴，所以用兩個節點。
+  - 同步更新 `SITEMAP_SPEC.md` 的截圖表，以及 `test_gen_sitemap.py` 的數量（14 → 16）。
+  - 重新產生 `docs/site-map/`、`figures/sitemap.pdf`、`sections/sitemap_tree.tex`。
+- **其他產生器：**DDL 沒有改，資料字典、ER、Schema、db-viewer 都沒有重跑。
+- **測試：**`pytest report/tools/tests` 通過。
+  - 本機沒有 playwright，所以 `test_gen_sitemap.py`、`test_gen_viewer.py` 整個模組都被略過。
+  - 我改用假的 `playwright` 模組，只跑不需要瀏覽器的測試：37 通過，含「產生物與產生器同步」。
+  - 瀏覽器測試要在有 playwright 的環境執行。
+
+## S4 截圖清單
+- **需要使用者補拍：**
+  - `15-assistant-proposal.png`（`/pets/:id`，飼主）
+  - `16-assistant-confirmed.png`（`/pets/:id`，飼主）
+  - 狀態描述見 `docs/site-map/SHOTS.md`。
+  - 這兩張也是報告第 4 章與簡報 Demo 頁的素材。拍攝需要真實的 LLM 金鑰，或 `LLM_PROVIDER=fake`。
+- **既有的 14 張：**右下角多了一個收起的氣泡按鈕（只出現在寵物相關頁面），其他版面沒有變，不需要重拍。
+
+## S5 文件對齊
+- **README（公開版也會保留的內容）：**
+  - 技術表的 MongoDB 加上 `assistant_proposals`。
+  - AI 設定表加上 `ASSISTANT_TIMEOUT`。
+  - 頁面地圖的截圖不再寫死張數。
+  - 規格要求列的 `ASSISTANT_MODEL` 已經不存在，模型統一用 `LLM_MODEL`，見 WP-AI worklog。
+- **README（只屬於 dev-docs）：**
+  - 「目前進度」改成競賽階段的狀態，並指向各 SPEC。
+  - 測試數改成 548，並指向 `facts.md`。
+  - 這部分和公開內容分開 commit。
+- **AGENTS.md：**448 → 548，並指向 `facts.md`。
+- **TEAM_GUIDE.md：**
+  - 測試數。
+  - 程式地圖加入 AI 助理（`routers/assistant.py`、`services/assistant*.py`、`components/assistant/`）。
+  - 統計頁的過時說明（原本寫「尚未實作」）。
+  - AI 流程 ① 改成已實作。
+- **SPEC.md：**
+  - 頂端新增 2026-12-23 的狀態。
+  - D8 改成已實作。
+  - §8 的逾時從 8 秒改成 20 秒。
+- **data_notes.md：**數字和 `facts.md` 一致，不用改。
+- **未處理：**README 的兩個雲端資料夾連結（第 106、251 行附近）組員現在還要用，依 SPEC_SYNC §6 在切換成公開版時才改（WP-CHECK OPEN-5）。
+
+### S2–S5 驗證後的修正（2026-12-23）
+無背景驗證者回報的問題，處理如下：
+1. **db-viewer：**我原本寫「沒有重跑」，其實不對。重跑 `gen_viewer.py` 後，`docs/db-viewer/index.html` 有差異：
+   - 內容：`{狗, 貓}` 變成 `{狗、貓}`，來自先前 `gen_datadict.py` 的標點修正，產物當時沒有同步。
+   - 版面座標：小幅變動。
+   
+   已重新產生並 commit。ER 與 Schema 的 PDF 只有二進位差異，文字一樣，不需要 commit。
+2. **SHOTS.md：**原本不管有沒有拍，都標 ☑。新增 `PENDING_SHOTS`，第 15、16 張改標 ☐；拍好之後，從清單移除並重新產生即可。
+3. **facts.md：**頁面樹改成 27 個節點，截圖改成 16 張（其中 14 張已拍），也更新了報告工具測試的說明。
+4. **TEAM_GUIDE：**
+   - P0 標成「課程階段，已結束」。
+   - P1 新增目前狀態與等使用者提供的項目。
+   - 截圖說明不再寫死 14 張。
+5. **README 的公開內容：**AI 助理那一點原本連到 `docs/worklog/WP-AI.md`，公開版會移除這個檔案，改連到 `docs/DISCLOSURE.md`。
+6. **commit 分組：**這批 commit 尚未 push，已重新分組，依序為：產生器（feat）、測試（test）、公開產生物（docs）、開發文件（docs）、README 公開段落（docs）、dev 進度與 worklog（docs）。
+7. **AI 助理節點：**仍然是寵物詳情下的兩個節點，因為一個節點只能對一張截圖。`facts.md` 的頁面數已排除這兩個節點，所以報告的「22 個頁面」不受影響。
+8. **更新時間：**
+   - `figures/architecture.pdf`：2026-12-23，`neato -n2`。
+   - `figures/sitemap.pdf`、`sections/sitemap_tree.tex`、`docs/site-map/*`：2026-12-23，`gen_sitemap.py`。
+   - `docs/db-viewer/index.html`：2026-12-23，`gen_viewer.py`。
+   - 報告的 `main.pdf` 由 WP-RPT 重編。
