@@ -7,6 +7,22 @@
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
 > 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests`：548 項（數字與重現方法見 [docs/facts.md](docs/facts.md)）。
 >
+> 📑 **競賽交付物（只在 `dev-docs` 分支）**
+>
+> | 交付物 | 檔案 | 說明 |
+> |---|---|---|
+> | 初賽提案簡報（第一版） | [docs/pitch/糧伴_初賽提案.pptx](docs/pitch/糧伴_初賽提案.pptx) | 用官方模板製作；修改前先讀 [製作想法與待補清單](docs/pitch/DECK_NOTES.md) |
+> | 簡報頁面稿 | [docs/pitch/outline.md](docs/pitch/outline.md) | 每頁的標題、要點與資料來源 |
+> | Demo 影片腳本與拍攝準備 | [docs/pitch/demo_script.md](docs/pitch/demo_script.md)、[docs/pitch/demo_prep.md](docs/pitch/demo_prep.md) | 3 分鐘競賽影片，不可與課程影片混用 |
+> | 競賽版報告 | [report/report_LaTex/main.pdf](report/report_LaTex/main.pdf) | 技術細節（第 3–7 章）與商業分析（第 2 章） |
+> | 揭露聲明 | [docs/DISCLOSURE.md](docs/DISCLOSURE.md) | AI 使用範圍、資料來源與授權、開發背景 |
+>
+> 官方模板只放在本機的 `docs/pitch/_private/`，不進 git，需要時向隊友索取。修改簡報後執行：
+>
+> ```bash
+> python3 docs/pitch/check_deck.py
+> ```
+>
 > **目前進度（2026-12-23，競賽階段）**
 > - 課程階段已完成（`main` 分支）。競賽階段的規格與分工見 [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) §P1；各工作包：
 >   - AI 助理（[docs/SPEC_AI.md](docs/SPEC_AI.md)）：已實作，小型評測待填金鑰後執行；
