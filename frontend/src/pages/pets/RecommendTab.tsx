@@ -123,6 +123,7 @@ function CompareModal({ ids, onClose }: { ids: [number, number]; onClose: () => 
     <Modal open title="比較兩次推薦" width={760} footer={null} onCancel={onClose}>
       {d && (
         <>
+          <Alert type="info" showIcon style={{ marginBottom: 12 }} message={DISCLAIMER} />
           <Typography.Paragraph>
             {dayjs(d.a.rec_time).format("YYYY-MM-DD HH:mm")}（舊） → {dayjs(d.b.rec_time).format("YYYY-MM-DD HH:mm")}（新）
           </Typography.Paragraph>
@@ -141,6 +142,7 @@ function CompareModal({ ids, onClose }: { ids: [number, number]; onClose: () => 
               { title: "舊份量", dataIndex: "daily_grams_a", render: (v: number | null) => (v ? `${v} g` : "–") },
               { title: "新份量", dataIndex: "daily_grams_b", render: (v: number | null) => (v ? `${v} g` : "–") },
             ]} />
+          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8 }}>{ATTRIBUTION}</Typography.Paragraph>
         </>
       )}
     </Modal>
