@@ -2,7 +2,7 @@
 
 一份資料表 PAGES（節點）與 WORKFLOWS（各角色主要流程）產生：
   * docs/site-map/index.html   單一自足的 HTML（內嵌 SVG 頁面樹、無 CDN、無網路請求；截圖是 img/ 內的獨立檔案）
-  * docs/site-map/shots.json   14 張截圖的清單（給第 2 部分的截圖腳本讀）
+  * docs/site-map/shots.json   16 張截圖的清單（給第 2 部分的截圖腳本讀）
   * docs/site-map/SHOTS.md     手動拍攝用的檢查清單
   * report/report_LaTex/figures/sitemap.pdf   小型頁面樹（Graphviz；**尚未放進 main.tex**，報告已滿 20 頁）
 版面用 Graphviz dot 算（節點大小固定，所以不受字型量測影響），SVG 由本程式自己畫。
@@ -78,6 +78,10 @@ PAGES = [
       "體重折線圖，加上體態（BCS）、食慾、糞便等觀察；每一次記錄都保留，不覆蓋舊紀錄。"),
     P("pet-recommend", "分頁：飼料推薦", "/pets/:id", "USER", "pet-detail", "tab",
       "設定每月預算與偏好後取得前 3 名產品，各附每日份量、份量依據、每月參考花費與原因；畫面附免責聲明，可查歷史並比較兩次推薦。"),
+    P("pet-assistant", "AI 助理：提案", "/pets/:id", "USER", "pet-detail", "tab",
+      "右下角的 AI 助理氣泡（全域元件，員工在本所寵物頁也有）：說一句話就產生變更提案卡，按「確認」才寫入；沒有設定金鑰時不顯示。"),
+    P("pet-assistant-done", "AI 助理：已寫入", "/pets/:id", "USER", "pet-detail", "tab",
+      "確認後提案卡顯示「已寫入」，背景的紀錄清單同時出現新紀錄；同一張提案重複確認只有一次成功。"),
     P("summaries", "家戶總結", "/summaries", "USER", "role-user", "page",
       "彙整名下所有寵物的推薦，計算各產品合計用量與每月花費，並列出需轉介獸醫或待補資料的名單與歷次總結。"),
     P("user-transfers", "領養移轉", "/transfers", "USER", "role-user", "page",
@@ -130,7 +134,13 @@ SHOTS = [
     ("admin-stats", "13-admin-stats.png", "/admin/stats", "admin",
      "**stress data** so charts are filled (see Part 2, pass B)"),
     ("admin-sync", "14-admin-sync.png", "/admin/sync", "admin", "sync log with at least one batch"),
+    ("pet-assistant", "15-assistant-proposal.png", "/pets/:id", "user",
+     "bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ②"),
+    ("pet-assistant-done", "16-assistant-confirmed.png", "/pets/:id", "user",
+     "the same card after 確認 shows 已寫入; the new record is visible in the list behind"),
 ]
+# 還沒拍的截圖（SHOTS.md 標 ☐）；拍好放進 docs/site-map/img/ 後從這裡移除並重新產生
+PENDING_SHOTS = {"15-assistant-proposal.png", "16-assistant-confirmed.png"}
 _by_id = {p["id"]: p for p in PAGES}
 for _nid, _file, *_ in SHOTS:
     _by_id[_nid]["shot"] = _file
@@ -386,14 +396,14 @@ def shots_md():
          "> 由 `report/tools/gen_sitemap.py` 產生，請勿手改；要改請改產生器內的 `SHOTS` 再重新執行。", "",
          "要重拍時（約 15 分鐘）：先照 [docs/SITEMAP_SPEC.md](../SITEMAP_SPEC.md) §5 準備好示範資料、啟動後端與前端，"
          "帳號與密碼見 README「示範帳號」。", "",
-         "1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 14 張超過 8 MB），淺色主題，語言 `zh-TW`。",
+         "1. Chrome 開 DevTools（F12）→ 裝置工具列 → 尺寸設 **1440 × 900**，DPR 1（DPR 2 會讓 16 張超過 8 MB），淺色主題，語言 `zh-TW`。",
          "2. 照下表登入對應角色、進入該頁並準備好「需要的狀態」；按 DevTools 選單 → *Capture screenshot*。",
          "3. 存成下表的檔名，放進 `docs/site-map/img/`（直接覆蓋）。整頁較長的圖可用 *Capture full size screenshot*，寬度維持 1440 px。不需要重新產生網頁，開啟網頁點節點就會看到。",
          "4. 畫面不可出現真實個資、API 金鑰、token 或檔案路徑（只能用示範帳號與產生的資料）。", "",
          "| 完成 | # | 檔案（`docs/site-map/img/`） | 節點 | 路由 | 帳號 | 需要的狀態 |",
          "|---|---|---|---|---|---|---|"]
     for i, (nid, f, route, acct, state) in enumerate(SHOTS, 1):
-        L.append(f"| ☑ | {i} | `{f}` | {names[nid]} | `{route}` | {acct or '—'} | {state} |")
+        L.append(f"| {'☐' if f in PENDING_SHOTS else '☑'} | {i} | `{f}` | {names[nid]} | `{route}` | {acct or '—'} | {state} |")
     L += ["", "圖 2、3、6 會出現 Royal Canin 產品名稱或圖片；網頁頁尾已放官方出處聲明，不需要在圖上另加。", ""]
     return "\n".join(L)
 

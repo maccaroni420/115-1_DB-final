@@ -14,11 +14,11 @@ digraph arch {
   tab2 [label="Tab B · React SPA\n(another user)", pos="95,300", fillcolor="#e8f0fe"];
 
   api  [label="FastAPI routers/\nHTTP, auth, role guard", pos="345,385", fillcolor="#fff4e5"];
-  svc  [label="services/\nbusiness rules + transactions\nrecommendation engine (rules-v3)", pos="345,322", fillcolor="#fff4e5"];
+  svc  [label="services/\nrules engine (rules-v3) + transactions\nassistant: validate, propose, confirm", pos="345,322", fillcolor="#fff4e5"];
   repo [label="repositories/\nhand-written SQL (psycopg 3)", pos="345,262", fillcolor="#fff4e5"];
-  llm  [label="Claude API (optional)\nreason text only, validated", pos="600,322", fillcolor="#f1f3f4", style="rounded,filled,dashed"];
+  llm  [label="LLM API (optional)\nOpenAI / Anthropic\noutput validated by code", pos="610,309", fillcolor="#f1f3f4", style="rounded,filled,dashed"];
 
-  mongo [label="MongoDB 7\nevents (behaviour log)", pos="800,385", shape=cylinder, style=filled, fillcolor="#fce8e6"];
+  mongo [label="MongoDB 7\nevents (behaviour log)\nassistant_proposals", pos="800,385", shape=cylinder, style=filled, fillcolor="#fce8e6"];
   pg    [label="PostgreSQL 16\n30 tables, CHECK,\n16 triggers, indexes", pos="800,262", shape=cylinder, style=filled, fillcolor="#e6f4ea"];
 
   rc  [label="Royal Canin TW site\n+ PChome prices", pos="95,185", fillcolor="#f1f3f4"];
@@ -28,16 +28,18 @@ digraph arch {
   // 邊的標籤
   node [shape=plaintext, style="", fontsize=10.5, margin=0, width=0, height=0];
   l_rest [label="REST / JSON", pos="232,397"];
-  l_llm  [label="outside\nDB txn", pos="485,341"];
+  l_llm  [label="outside\nDB txn", pos="503,326"];
   l_bg   [label="background task, failure ignored", pos="610,396"];
-  l_pool [label="connection pool, 1 txn per request", pos="590,273"];
+  l_pool [label="connection pool, 1 txn per request", pos="600,268"];
   l_copy [label="COPY / upsert (advisory lock)", pos="610,196"];
   l_syn  [label="synthetic events", pos="620,139"];
+  l_prop [label="proposals (atomic claim)", pos="650,345"];
 
   tab1 -> api; tab2 -> api;
   api -> svc; svc -> repo;
   svc -> llm [style=dashed];
   api -> mongo [style=dashed];
+  svc -> mongo [pos="e,736,358 466,341 560,347 650,352 736,358"];
   repo -> pg;
   rc -> etl; gov -> etl;
   etl -> pg;
