@@ -45,11 +45,11 @@ ER Diagram 轉換成 30 個關聯（圖 \ref{fig:schemaov}），共 51 個外部
 \subsubsection{刪除策略：status 欄位與 referential triggers}
 \label{subsection:delete policy}
 
-刪除與參照完整性分三個層次處理：
+刪除與參照完整性分三個層次處理（安全面的整理見表 \ref{tab:safety} 第 11 列）：
 \begin{itemize}
-\item \textbf{軟刪除：}代表實體的 \tb{ACCOUNT}、\tb{PET}、\tb{PRODUCT}、\tb{PRODUCT\_PACKAGE} 以 \tb{status} 表示刪除或下架，查詢與部分索引都加上 \tb{status} 條件；移轉、申請、同步、推薦、回饋、總結等事件紀錄則以狀態欄位記錄結果，系統沒有刪除它們的功能。
-\item \textbf{外部鍵：}被參考的是實體或事件紀錄時一律 \tb{ON DELETE RESTRICT}（51 個中的 36 個），即使有人直接下 \tb{DELETE} 也不會連帶刪除歷史；只有「主資料的一部分」使用 \tb{CASCADE}（15 個：寵物的體重、狀況、飲食；產品的成分、體型、特色、搭配（有兩條外部鍵）、品種、需求、餵食表；推薦的項目與狀況快照；總結的寵物清單；成分的過敏原），由於擁有者只做軟刪除，實際上只在清理測試資料時觸發。\tb{ON UPDATE} 一律 \tb{CASCADE}。
-\item \textbf{CHECK 與 trigger：}只牽涉單一資料列的規則用 CHECK 實作，例如寵物的 \tb{owner\_id} 與 \tb{shelter\_id} 恰好一個非空、\tb{role = STAFF} 若且唯若有任職收容所、價格四個欄位同有同無、餵食表的餵食方式與份量欄一致。需要查其他資料表的規則用 16 個 trigger 實作，例如移轉的發起者必須是該收容所的員工且收容所為合作夥伴、品種專用產品的品種必須與產品同物種、推薦結果 \tb{OK} 必須至少有一個項目（推薦表頭與項目在同一個交易中分多個 \tb{INSERT} 寫入，所以這個 trigger 宣告為 \tb{DEFERRABLE INITIALLY DEFERRED}，到 \tb{COMMIT} 才檢查）。違反時一律以 SQLSTATE 23514 拋出並帶上規則名稱，後端轉成 HTTP 422。狀態連動（接受移轉 $\Rightarrow$ 寵物換主人、核准申請 $\Rightarrow$ 收容所與帳號啟用）則不放在 trigger，而是在 service 的同一個交易中完成，因為它們需要先上鎖、也比較容易測試。
+\item \textbf{軟刪除：}帳號、寵物、產品、包裝以 \tb{status} 表示刪除或下架；移轉、推薦、總結等事件紀錄沒有刪除功能。
+\item \textbf{外部鍵：}參考實體或事件紀錄時一律 \tb{ON DELETE RESTRICT}，即使直接下 \tb{DELETE} 也不會連帶刪除歷史；只有「主資料的一部分」（例如寵物的體重紀錄、產品的成分）使用 \tb{CASCADE}。
+\item \textbf{CHECK 與 trigger：}單一資料列的規則用 CHECK，例如寵物的飼主與收容所恰好一個非空。需要查其他表的規則用 16 個 trigger，例如移轉的發起者必須是該收容所的員工。違反時一律回 SQLSTATE 23514，後端轉成 HTTP 422。
 \end{itemize}
 
 \subsection{正規化分析}

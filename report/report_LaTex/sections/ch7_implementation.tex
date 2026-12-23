@@ -43,7 +43,7 @@ MongoDB \tb{events} & 320,000 & 合成（模擬使用者行為） \\
 
 \subsection{重要功能及對應的 SQL 指令}
 
-以下只列兩段程式碼：O1 示範「沒有成分資料就排除」，O4 示範鎖與交易。參數已代入範例值；實際程式使用 psycopg 的參數化查詢，整支查詢是固定的 SQL 文字。推薦的流程與寫入見第 \ref{subsec:decision} 節。
+以下只列兩段程式碼：O1 示範「沒有成分資料就排除」，O4 示範鎖與交易。交易邊界與併行控制的細節見第 \ref{subsection:transaction}、\ref{subsection:concurrency} 節。參數已代入範例值；實際程式使用 psycopg 的參數化查詢，整支查詢是固定的 SQL 文字。推薦的流程與寫入見第 \ref{subsec:decision} 節。
 
 \begin{enumerate}
 \item \textbf{（O1）飼料目錄多條件篩選：}情境為「找適合 3 歲小型犬、不含家禽與小麥、最低包裝價 2,000 元以下的乾糧」。犬的體型在 \tb{PRODUCT\_SIZE}，沒有資料代表不限體型；排除過敏原時，沒有成分資料的產品無法判斷，也一併排除。
@@ -162,6 +162,6 @@ d 視窗函式 \tb{row\_number() OVER (PARTITION BY pet\_id …)} & 52.7（52.6�
 
 另外兩個實驗的結論：
 \begin{itemize}
-\item \textbf{E2：寫法比索引重要。}A1 分析改成「從寵物出發，用兩個 \tb{LATERAL … LIMIT 1}」，比視窗函式的寫法快約 3.4 倍（488 → 144 ms）。另外加索引雖然能再快一些，但建在寫入最頻繁的表上，代價太大，所以不採用。
+\item \textbf{E2：寫法比索引重要。}A1 分析改成「從寵物出發，用兩個 \tb{LATERAL … LIMIT 1}」；在都建有效能索引的情況下，比視窗函式的寫法快約 3.8 倍（541 → 144 ms）。另外加索引雖然能再快一些，但建在寫入最頻繁的表上，代價太大，所以不採用。
 \item \textbf{E3：\tb{count(*) OVER ()} 會讓索引失效。}員工的移轉列表改成「分頁」與「總數」兩個查詢後，第一頁從 5.7 ms 降到 0.1 ms，總數另需 0.2 ms。
 \end{itemize}
