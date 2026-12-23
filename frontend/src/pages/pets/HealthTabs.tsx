@@ -5,7 +5,7 @@ import dayjs from "dayjs";
 import { productApi, referenceApi } from "../../api/endpoints";
 import type { Species } from "../../api/types";
 import { Diet, Feedback, Pet, petApi, PetCondition, PetRecord } from "../../api/workflow";
-import { ACTIVITY, ALLERGEN, BCS, CONDITION_CATEGORY } from "../../lib/labels";
+import { ACTIVITY, ALLERGEN, ATTRIBUTION, BCS, CONDITION_CATEGORY } from "../../lib/labels";
 import { useApiError } from "../../lib/useApiError";
 
 const today = () => dayjs().format("YYYY-MM-DD");
@@ -218,6 +218,7 @@ export function DietsTab({ pet }: { pet: Pet }) {
           ) },
         ]}
       />
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8 }}>{ATTRIBUTION}</Typography.Paragraph>
     </>
   );
 }
@@ -267,6 +268,7 @@ export function FeedbackTab({ pet }: { pet: Pet }) {
         ]}
       />
       <Space />
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8 }}>{ATTRIBUTION}</Typography.Paragraph>
     </>
   );
 }

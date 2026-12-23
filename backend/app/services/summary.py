@@ -256,7 +256,8 @@ def get(account, summary_id):
         rows = repo.summary_pets(conn, summary_id)
         rec_ids = [r["rec_id"] for r in rows if r["rec_id"] is not None]
         entries = _entries(conn, rows, rec_ids, {r["pet_id"]: r["product_id"] for r in rows if r["product_id"]})
-    return {**summary, **aggregate(entries, summary["budget"]), "disclaimer": recommendation.DISCLAIMER}
+    return {**summary, **aggregate(entries, summary["budget"]), "disclaimer": recommendation.DISCLAIMER,
+            "attribution": recommendation.ATTRIBUTION}
 
 
 def list_mine(account):

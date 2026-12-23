@@ -192,6 +192,7 @@ export interface GroupSummary {
   pets: SummaryPet[];
   attention: { vet_referral: string[]; no_match: string[]; pending: string[] };
   disclaimer: string;
+  attribution?: string;
   reused_recommendations?: number;
 }
 

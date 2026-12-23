@@ -8,7 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { GroupSummary, summaryApi, SummaryListItem, SummaryPet, SummaryProduct } from "../api/workflow";
 import { useAuth } from "../auth/AuthContext";
-import { DISCLAIMER, formatPrice, OUTCOME, SPECIES } from "../lib/labels";
+import { ATTRIBUTION, DISCLAIMER, formatPrice, OUTCOME, SPECIES } from "../lib/labels";
 import { useApiError } from "../lib/useApiError";
 
 /** 收容所員工看到「收容所飼料總結」，飼主看到「家戶飼料總結」。同一組頁面，後端依角色決定範圍。 */
@@ -104,6 +104,7 @@ function SummaryView({ s, scope }: { s: GroupSummary; scope: ReturnType<typeof u
         <Typography.Title level={3} style={{ margin: 0 }}>{s.scope === "SHELTER" ? `${s.shelter_name}飼料總結` : "家戶飼料總結"}</Typography.Title>
         <Typography.Text type="secondary">{s.requested_by_name} 產生・{s.model_version}</Typography.Text>
       </Space>
+      <Alert type="info" showIcon style={{ marginBottom: 16 }} message={s.disclaimer || DISCLAIMER} />
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} md={4}><Card size="small"><Statistic title="寵物數" value={s.pet_count} /></Card></Col>
@@ -184,7 +185,7 @@ function SummaryView({ s, scope }: { s: GroupSummary; scope: ReturnType<typeof u
         />
       </Card>
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-        總結只反映產生當下的狀況，寵物資料更新後請重新產生。價格為參考價，本系統不提供訂購。{s.disclaimer || DISCLAIMER}
+        總結只反映產生當下的狀況，寵物資料更新後請重新產生。價格為參考價，本系統不提供訂購。{s.attribution || ATTRIBUTION}
       </Typography.Paragraph>
     </>
   );
