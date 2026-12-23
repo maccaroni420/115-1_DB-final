@@ -8,7 +8,7 @@
 `git branch --show-current` → `dev-docs`。
 
 ### `dev-docs` 與 `main` 的差異
-`git log --oneline dev-docs..origin/main`：
+`git log --oneline dev-docs..origin/main`（本機的 `main` 停在舊的 `a6f98ad`，所以比較的對象是 `origin/main`）：
 
 | commit | 內容 | 處理 |
 |---|---|---|
@@ -38,7 +38,9 @@
   - 要在本機執行的話，先 `pip install playwright` 再 `playwright install chromium`。
   - 這次沒有安裝，因為新增下載要先問使用者。
 
-規格說基準失敗時不要繼續。這次繼續做，是因為唯一的失敗確定來自舊資料包，與程式無關。
+規格說基準失敗時不要繼續。這次繼續做，是因為唯一的失敗確定來自舊資料包，與程式無關。**這是偏離規格的決定，已回報使用者確認。**
+
+「整理 repo」的 hash 是從 commit 訊息認出來的，沒有向使用者索取。commit 訊息是「整理 repo：開發文件移到 dev-docs 分支，雲端連結改為向作者索取」，可以確定就是這個 commit。
 
 ## S1 事實登記表（2026-12-23）
 

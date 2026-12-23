@@ -22,7 +22,7 @@
 | 僅轉介獸醫的健康狀況 | 8 | `SELECT count(*) FROM condition WHERE vet_referral;` | 2026-12-23 | `pipeline/seed/` | 報告第 5 章 |
 | LLM 輸出的禁用詞數 | 9 | `python -c "import json;print(len(json.load(open('backend/app/rules/rules-v3.json'))['forbidden_words']))"` | 2026-12-23 | `rules-v3.json` | 報告第 5 章 |
 | AI 助理支援的操作種類 | 6 | 見 `backend/app/services/assistant.py` 的操作清單（`update_pet`、`add_record`、`add_condition`、`resolve_condition`、`add_diet`、`end_diet`） | 2026-12-23 | `docs/worklog/WP-AI.md` | 報告第 4 章、簡報 P7 |
-| MongoDB 集合數 | 2（`events`、`assistant_proposals`） | `assistant_proposals` 在第一次產生提案時建立；`backend/app/services/assistant_store.py` | 2026-12-23 | `backend/app/mongo.py`、`assistant_store.py` | 報告第 6 章 |
+| MongoDB 集合數 | 2（`events`、`assistant_proposals`） | `python -c "from pymongo import MongoClient;print(MongoClient('mongodb://localhost:57017')['petfeed'].list_collection_names())"`；`assistant_proposals` 在第一次產生提案時才建立（`backend/app/services/assistant_store.py`），所以全新的資料庫只會列出 `events` | 2026-12-23 | `backend/app/mongo.py`、`assistant_store.py` | 報告第 6 章 |
 | 後端測試數 | 539 個（538 通過、1 失敗，見備註 1） | `python -m pytest backend/tests -q` | 2026-12-23 | `backend/tests/` | README、報告 |
 | 報告產生器測試 | 2 個檔案，本機缺 `playwright`，全部略過 | `python -m pytest report/tools/tests -q` | 2026-12-23 | `report/tools/tests/` | — |
 | 前端建置 | `npm run build` 通過（含 `tsc`） | `cd frontend && npm run build` | 2026-12-23 | — | — |
@@ -45,7 +45,7 @@
 | 包裝數 | 180 | `SELECT count(*) FROM product_package;` | 2026-12-23 | 同上 | 報告 |
 | 有參考價的包裝 | 144／180 | `SELECT count(*) FILTER (WHERE list_price IS NOT NULL), count(*) FROM product_package;` | 2026-12-23 | PChome 參考價，觀測日 2026-12-03 | 報告第 8 章 |
 | 沒有任何參考價的產品 | 13 | `SELECT count(*) FROM product p WHERE NOT EXISTS (SELECT 1 FROM product_package k WHERE k.product_id=p.product_id AND k.list_price IS NOT NULL);` | 2026-12-23 | 同上 | 報告第 8 章 |
-| 產品特色筆數 | 360（通過過濾可顯示 312，排除 48） | `SELECT count(*) FROM product_benefit;`；過濾數用 `services/rules.benefit_allowed` 逐筆判斷 | 2026-12-23 | 官網原文；過濾規則見 `rules-v3.json` 的 `benefit_filter` | 報告第 5 章 |
+| 產品特色筆數 | 360（通過過濾可顯示 312，排除 48） | `SELECT count(*) FROM product_benefit;`；過濾數：`python -c "import sys,psycopg;sys.path.insert(0,'backend');from app.services import rules;r=psycopg.connect('postgresql://postgres:postgres@localhost:55432/petfeed_stress').execute('SELECT label, description FROM product_benefit').fetchall();print(sum(rules.benefit_allowed(a,b) for a,b in r))"` | 2026-12-23 | 官網原文；過濾規則見 `rules-v3.json` 的 `benefit_filter` | 報告第 5 章 |
 | 官網餵食表列數 | 1,151 | `SELECT count(*) FROM feeding_guide;` | 2026-12-23 | 以 `docs/worklog/A6-fix.md` 為準（舊資料包是 1,117 列） | 報告 |
 | 成分數 | 170 | `SELECT count(*) FROM ingredient;` | 2026-12-23 | 官網 | 報告 |
 | 含過敏原的成分對應 | 42 | `SELECT count(*) FROM ingredient_allergen;` | 2026-12-23 | 團隊標註 | 報告 |
@@ -68,7 +68,7 @@
 | 回饋 `feedback` | 100,572 | `SELECT count(*) FROM feedback;` | 2026-12-23 | 報告 |
 | 領養移轉 `adoption_transfer` | 26,250 | `SELECT count(*) FROM adoption_transfer;` | 2026-12-23 | 報告 |
 | 推薦 `recommendation`／推薦項目／推薦條件 | 46,697／99,876／34,290 | `SELECT count(*) FROM recommendation;`（另兩張表同理） | 2026-12-23 | 報告表 31 |
-| 飼料總結 `group_summary`／明細 | 1,996／59,204 | `SELECT count(*) FROM group_summary;`（明細表同理） | 2026-12-23 | 報告 |
+| 飼料總結 `group_summary`／明細 | 1,996／59,204 | `SELECT count(*) FROM group_summary;`、`SELECT count(*) FROM group_summary_pet;` | 2026-12-23 | 報告 |
 | 收容所合作申請 | 34 | `SELECT count(*) FROM shelter_application;` | 2026-12-23 | 報告 |
 | MongoDB 行為事件 `events` | 320,000 | `mongosh petfeed_stress --eval 'db.events.countDocuments()'` | 2026-12-23 | 報告第 6、7 章 |
 
@@ -95,6 +95,12 @@
 | A1 體重異常（約 30 天內變化超過 ±5%）的成年寵物 | 符合條件 101 隻，名單列前 50 | 未重新驗證（2026-12-12） | 報告第 7 章 |
 | A3 收容所發起的推薦中「無合適產品」比例最高的收容所 | 5.8%（高雄市燕巢動物保護關愛園區，886 次推薦） | 未重新驗證（2026-12-12） | 報告第 2、7 章 |
 | M2 推薦第 1／2／3 名的點擊率 | 37.6%／20.4%／12.1%（合成資料依名次設定） | 未重新驗證（2026-12-12） | 報告第 7 章 |
+| A2 各健康狀況下的產品接受度排名 | 123 列（依健康狀況與物種分組排名，附與同物種全體平均的差異） | 未重新驗證（2026-12-12） | 報告第 7 章 |
+| A4 需求缺口 | 有健康狀況但「可用產品數」為 0 的組合存在（例：犬的口腔／牙齒衛生 2,102 隻、刺激食慾 1,509 隻） | 未重新驗證（2026-12-12） | 報告第 2、7 章 |
+| A5 送養成效（移轉最多的收容所） | 臺北市動物之家：2,631 筆移轉、接受率 79.2%、接受天數中位數 2.0 天 | 未重新驗證（2026-12-12） | 報告第 2、7 章 |
+| A6 份量只能用熱量公式估算的產品 | 沒有可用官網餵食表的產品，被推薦時 100% 用公式估算（例：被推薦 1,829 次全部是公式） | 未重新驗證（2026-12-12） | 報告第 5、7 章 |
+| M1 零結果搜尋最多的篩選條件 | 6,214 次搜尋、2,484 個帳號（合成） | 未重新驗證（2026-12-12） | 報告第 7 章 |
+| M3 使用時段分布 | 24 × 7 的表（合成事件依「晚上 8–10 點最多、週末較多」的假設產生） | 未重新驗證（2026-12-12） | 報告第 7 章 |
 | 最慢的分析 | A1，671 毫秒 | 未重新驗證（2026-12-12） | 報告第 7 章 |
 
 ## 6. 競賽階段新增
