@@ -21,7 +21,8 @@ LABELS_TS = Path(__file__).resolve().parents[2] / "frontend/src/lib/labels.ts"
 
 # 不得送給 LLM 的身分欄位（鍵名）
 IDENTITY_KEYS = {"account_id", "owner_id", "email", "phone", "tel", "password", "password_hash",
-                 "account_name", "owner_name", "requested_by", "requested_by_name", "staff_name"}
+                 "account_name", "owner_name", "requested_by", "requested_by_name", "staff_name",
+                 "pet_id", "shelter_id", "rec_id", "summary_id"}  # 內部編號也不送
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
 
