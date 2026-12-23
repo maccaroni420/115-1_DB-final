@@ -43,7 +43,7 @@ MongoDB \tb{events} & 320,000 & 合成（模擬使用者行為） \\
 \begin{itemize}
 \item \textbf{真實資料的清洗：}政府資料的品種是自由文字（76 種寫法），對應到標準品種，無法對應的歸為「其他犬／其他貓」；全部為 2999-12-31 的開放認養迄日轉為空值。官網餵食表中解析錯誤的格子（部分數值、區間寫反、月齡被解析成體重等）一律不載入或修正並計數，不改寫官方原文（保存在 \tb{source\_text}）。依授權範圍，官網衍生資料不放進 GitHub，另以資料包提供。
 \item \textbf{合成資料：}合成帳號的信箱都是 \tb{…@synthetic.petfeed.test}、MongoDB 事件都有 \tb{synthetic: true}，可辨識也可移除。產生器以 \tb{COPY} 大量寫入但\textbf{不關閉 trigger}，依業務流程的順序寫入（核准 $\rightarrow$ 建檔 $\rightarrow$ 體重與健康 $\rightarrow$ 推薦 $\rightarrow$ 移轉 $\rightarrow$ 換糧 $\rightarrow$ 回饋 $\rightarrow$ 總結），所有約束照常檢查；推薦一律呼叫真正的推薦引擎（以 \tb{as\_of} 回到過去的時間點計算），搜尋事件的 \tb{result\_count} 也以真正的目錄查詢算出。全程固定種子，約 12 分鐘完成。
-\item \textbf{備份：}stress 資料庫以 \tb{pg\_dump -Fc}（28 MB）與 \tb{mongodump --archive --gzip}（14 MB）備份，因含官網衍生資料，放在\href{https://drive.google.com/drive/folders/1OWgnHxsOB8SqQBqcDgxQCE4x-CSuVKbX?usp=sharing}{雲端資料夾}；GitHub 專案中的 \repol{blob}{db/backup/petfeed_stress_manifest.json}{備份清單}記錄各表筆數與檔案雜湊，還原步驟見 README。
+\item \textbf{備份：}stress 資料庫以 \tb{pg\_dump -Fc}（28 MB）與 \tb{mongodump --archive --gzip}（14 MB）備份，因含官網衍生資料，不放在公開的 GitHub 專案中，需要時請向作者索取；GitHub 專案中的 \repol{blob}{db/backup/petfeed_stress_manifest.json}{備份清單}記錄各表筆數與檔案雜湊，還原步驟見 README。
 \end{itemize}
 
 \subsection{重要功能及對應的 SQL 指令}

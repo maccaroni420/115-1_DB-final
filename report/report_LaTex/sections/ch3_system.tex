@@ -3,6 +3,15 @@
 \section{系統設計與使用情境}
 \label{sec:system}
 
+\subsection{角色與帳號}
+
+系統有三種角色，共用同一個前端，依角色顯示功能（角色與四方的關係見表 \ref{tab:roles}）：
+\begin{itemize}
+\item \textbf{收容所員工的帳號審核：}員工註冊時選擇任職的收容所，帳號為待審核（\tb{PENDING}）。收容所本身沒有帳號，所以系統會\textbf{以該員工的名義，替其任職的收容所向管理者送出一筆合作申請}。管理者核准後，員工帳號啟用，該收容所成為合作收容所。
+\item \textbf{未登入者：}可以瀏覽飼料目錄與待領養動物。
+\item \textbf{資料分析師：}不使用前端，直接以\repol{tree}{db/analysis}{分析指令}分析資料庫（第 \ref{subsection:analysis} 節）。
+\end{itemize}
+
 \subsection{系統功能}
 \label{subsection:system functions}
 
