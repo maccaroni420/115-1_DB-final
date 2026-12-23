@@ -2,7 +2,7 @@
 >  原始檔 [docs/db-viewer/index.html](docs/db-viewer/index.html)（單一檔案，也可直接用瀏覽器開啟）。網站由 GitHub Pages 提供：repo 改為公開後，到 Settings → Pages → Build and deployment，Source 選 *Deploy from a branch*，Branch 選 `main`、資料夾 `/docs`，儲存後約一分鐘生效。
 >
 > 🗺️ **前端頁面地圖（頁面樹，點節點看說明與截圖，可標示各角色的主要流程）：<https://maccaroni420.github.io/115-1_DB-final/site-map/>**
->  原始檔 [docs/site-map/index.html](docs/site-map/index.html)（單一檔案，也可直接用瀏覽器開啟；Pages 設定同上）。14 張截圖已放入 [docs/site-map/img/](docs/site-map/img/)，點節點即可在右側看到。
+>  原始檔 [docs/site-map/index.html](docs/site-map/index.html)（單一檔案，也可直接用瀏覽器開啟；Pages 設定同上）。截圖放在 [docs/site-map/img/](docs/site-map/img/)，點節點即可在右側看到（清單見 [SHOTS.md](docs/site-map/SHOTS.md)）。
 
 > ✅ **v4 已完成 [docs/SPEC.md](docs/SPEC.md) 的 WP1–WP9（2026-12-06）；每個 WP 的紀錄見 [docs/worklog/](docs/worklog/)。**
 > 課程要求對照：大量資料見「安裝與啟動」第 4 步的 stress 說明、[併行控制展示](#併行控制展示)、[分析查詢](#分析查詢)、[效能實驗](#效能實驗)、[備份與還原](#備份與還原)。`pytest backend/tests` 全部通過（539 項）。
@@ -29,7 +29,7 @@
 - 單隻寵物推薦：結果為「有推薦（前 3 名）／無符合產品／轉介獸醫」，附每日份量與份量依據、每月參考花費、推薦原因
 - **飼料總結**：一次彙整整個收容所或一位飼主名下所有寵物的推薦，計算各產品合計用量與花費，列出需轉介獸醫、待補資料的寵物
 - 領養移轉：員工發起、領養人接受，健康與飲食紀錄保留在同一份檔案
-- **AI 助理**（右下角氣泡）：用一句話更新寵物檔案，例如「布丁今天 5.2 公斤，食慾有點差」。AI 只把話整理成提案卡，使用者按「確認寫入」才寫進資料庫；數字必須出自使用者原話，診斷類狀況沒有獸醫依據時只記成備註（見 [docs/worklog/WP-AI.md](docs/worklog/WP-AI.md)）
+- **AI 助理**（右下角氣泡）：用一句話更新寵物檔案，例如「布丁今天 5.2 公斤，食慾有點差」。AI 只把話整理成提案卡，使用者按「確認寫入」才寫進資料庫；數字必須出自使用者原話，診斷類狀況沒有獸醫依據時只記成備註（AI 的使用範圍見 [docs/DISCLOSURE.md](docs/DISCLOSURE.md)）
 
 > 開發規格與工作分配：**[docs/SPEC.md](docs/SPEC.md)**（AI 開發代理請先讀 [AGENTS.md](AGENTS.md)）。
 
@@ -40,7 +40,7 @@
 | 前端 | React 18、Vite、TypeScript、Ant Design、TanStack Query |
 | 後端 | Python 3.11+、FastAPI、psycopg 3（手寫 SQL，不用 ORM） |
 | 關聯式資料庫 | PostgreSQL 16（**30 張表**、CHECK、16 個 trigger、部分／覆蓋索引） |
-| NoSQL | MongoDB 7（使用者行為紀錄 `events`） |
+| NoSQL | MongoDB 7（使用者行為紀錄 `events`、AI 助理提案 `assistant_proposals`） |
 | 資料管線 | `pipeline/`：抓取與清洗政府資料、Royal Canin 官網、PChome 價格 |
 | AI | OpenAI 相容 API（預設）或 Claude API（選用；沒有金鑰時推薦理由改用模板文字、推薦結果相同，AI 助理不顯示） |
 
@@ -101,6 +101,7 @@ AI 功能（選用）的設定，寫在同一個 `.env`：
 | `LLM_BASE_URL` | 空白 | 其他 OpenAI 相容平台的網址（選填） |
 | `LLM_REASONING_EFFORT` | `low` | 只對 OpenAI 推理模型有效；空白＝不送 |
 | `LLM_TIMEOUT` | `20` | 單次呼叫逾時（秒） |
+| `ASSISTANT_TIMEOUT` | `20` | AI 助理理解一句話的逾時（秒）；逾時就請使用者改用表單，不寫入任何東西 |
 
 舊的 `ANTHROPIC_API_KEY` 仍可用：只填它時自動改用 Anthropic。
 
