@@ -122,5 +122,5 @@
 |---|---|---|---|---|
 | 開發開始日期（第一個 commit） | 2026-12-02（晚於徵件啟動日 2026-10-14） | `git log --reverse --format='%h %ad' --date=short \| head -1` | 2026-12-23 | `DISCLOSURE.md`、簡報附錄 A1 |
 | 帶有 `Co-Authored-By: Claude` 標記的 commit | 40 個（`dev-docs`，截至 `039f9fd`；會隨新 commit 增加） | `git rev-list --count dev-docs --grep='Co-Authored-By: Claude'` | 2026-12-23 | `DISCLOSURE.md` §1.2 |
-| AI 助理小型評測 | 【待補】需要 LLM 金鑰才能執行 | `python -X utf8 scripts/assistant_eval/run.py` → `docs/assistant_eval/results.md` | — | 報告第 4 章、簡報 P8 |
+| AI 助理小型評測 | gpt-6-luna，18 句 × 3 次：操作 18/18、欄位 13/13、不該出現的提案 0、禁用詞 0 | `python -X utf8 scripts/assistant_eval/run.py` → `docs/assistant_eval/results.md` | 2026-12-25 | 報告第 4 章、簡報 P8 |
 | 官網餵食查詢抽樣核對（選用） | 未做 | WP-CHECK §6 | — | 簡報 P12（若有做） |

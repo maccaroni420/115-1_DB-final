@@ -25,7 +25,7 @@
 | ☑ | 12 | `12-admin-applications.png` | 申請審核 | `/admin/applications` | admin | at least one pending application (`staff-pending`) |
 | ☑ | 13 | `13-admin-stats.png` | 統計 | `/admin/stats` | admin | **stress data** so charts are filled (see Part 2, pass B) |
 | ☑ | 14 | `14-admin-sync.png` | 資料同步 | `/admin/sync` | admin | sync log with at least one batch |
-| ☐ | 15 | `15-assistant-proposal.png` | AI 助理：提案 | `/pets/:id` | user | bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ② |
-| ☐ | 16 | `16-assistant-confirmed.png` | AI 助理：已寫入 | `/pets/:id` | user | the same card after 確認 shows 已寫入; the new record is visible in the list behind |
+| ☑ | 15 | `15-assistant-proposal.png` | AI 助理：提案 | `/pets/:id` | user | bubble open with one PENDING proposal card (weight + observation), disclaimer visible, steps at ② |
+| ☑ | 16 | `16-assistant-confirmed.png` | AI 助理：已寫入 | `/pets/:id` | user | the same card after 確認 shows 已寫入; the new record is visible in the list behind |
 
 圖 2、3、6 會出現 Royal Canin 產品名稱或圖片；網頁頁尾已放官方出處聲明，不需要在圖上另加。

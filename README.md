@@ -25,22 +25,20 @@
 >
 > **目前進度（2026-12-23，競賽階段）**
 > - 課程階段已完成（`main` 分支）。競賽階段的規格與分工見 [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) §P1；各工作包：
->   - AI 助理（[docs/SPEC_AI.md](docs/SPEC_AI.md)）：已實作，小型評測待填金鑰後執行；
+>   - AI 助理（[docs/SPEC_AI.md](docs/SPEC_AI.md)）：已實作，小型評測已執行（[結果](docs/assistant_eval/results.md)）；
 >   - 競賽規定檢核（[docs/SPEC_CHECK.md](docs/SPEC_CHECK.md)）：第 1 階段完成，見 [docs/compliance/CHECKLIST.md](docs/compliance/CHECKLIST.md)、[docs/DISCLOSURE.md](docs/DISCLOSURE.md)；
 >   - 文件與數字同步（[docs/SPEC_SYNC.md](docs/SPEC_SYNC.md)）：事實登記表 [docs/facts.md](docs/facts.md)；
->   - 競賽版報告（[docs/SPEC_RPT.md](docs/SPEC_RPT.md)）：已完成 R2，`report/report_LaTex/` 目前 25 頁；
+>   - 競賽版報告（[docs/SPEC_RPT.md](docs/SPEC_RPT.md)）：已完成 R2，`report/report_LaTex/` 目前 26 頁；
 >   - 簡報與 Demo 影片（[docs/SPEC_PITCH.md](docs/SPEC_PITCH.md)）：第一版簡報 `docs/pitch/糧伴_初賽提案.pptx` 已完成；製作想法與待補清單見 [docs/pitch/DECK_NOTES.md](docs/pitch/DECK_NOTES.md)。Demo 腳本見 [docs/pitch/demo_script.md](docs/pitch/demo_script.md)。官方模板只放本機的 `docs/pitch/_private/`，不進 git。
-> - **程式部分只差 LLM 金鑰。**設定 `LLM_API_KEY` 並 `pip install -r backend/requirements.txt` 之後才能做：
->   - AI 助理的小型評測（WP-AI AI-5）；
->   - 助理截圖；
->   - 驗證 Demo 要說的話。
+> - **2026-12-25：**預設模型改為 `gpt-6-luna`；評測與助理截圖已完成並放進簡報、報告。
+>   - 尚待：Demo 三句話各送 3 次驗證、錄影。
 > - **其他待補（需要團隊提供）：**
 >   - 團隊資料；
 >   - 錄製 Demo 影片並提供網址；
 >   - 開發用過的 AI 工具；
 >   - PChome 授權依據。
 >   - 這些都列在 DECK_NOTES.md §5。
-> - 頁面地圖新增 AI 助理兩個節點，兩張截圖（`15-assistant-proposal.png`、`16-assistant-confirmed.png`）待補拍。
+> - 頁面地圖新增 AI 助理兩個節點，兩張截圖（`15-assistant-proposal.png`、`16-assistant-confirmed.png`）已補上。
 > - 本機若是 12-03 的舊資料包，`test_real_pack_counts` 會失敗（餵食表 1,117 列而非 1,151），請換成新版資料包。
 
 # 糧伴 — 收容所到家庭不中斷的 AI 寵物飼料推薦平台
@@ -119,7 +117,7 @@ AI 功能（選用）的設定，寫在同一個 `.env`：
 |---|---|---|
 | `LLM_PROVIDER` | `openai` | `openai`（也適用任何 OpenAI 相容平台）或 `anthropic` |
 | `LLM_API_KEY` | 空白 | 金鑰；空白時推薦理由用模板文字、AI 助理不顯示 |
-| `LLM_MODEL` | 空白 | 空白＝OpenAI 用 `gpt-5-mini`、Anthropic 用 `claude-haiku-5-5` |
+| `LLM_MODEL` | 空白 | 空白＝OpenAI 用 `gpt-6-luna`、Anthropic 用 `claude-haiku-5-5` |
 | `LLM_BASE_URL` | 空白 | 其他 OpenAI 相容平台的網址（選填） |
 | `LLM_REASONING_EFFORT` | `low` | 只對 OpenAI 推理模型有效；空白＝不送 |
 | `LLM_TIMEOUT` | `20` | 單次呼叫逾時（秒） |

@@ -135,7 +135,13 @@ PostgreSQL 寫入失敗時，提案標記為失敗，不會自動重試。
 \label{fig:propconf}
 \end{figure}
 
-\TODO{助理提案卡與確認後畫面的截圖（\tb{assistant-proposal.png}、\tb{assistant-confirmed.png}，由使用者以真實 LLM 拍攝）}
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}[t]{0.47\textwidth}\centering\includegraphics[width=\linewidth]{figures/assistant-proposal.png}\\\small (a) 提案，尚未寫入\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}\centering\includegraphics[width=\linewidth]{figures/assistant-confirmed.png}\\\small (b) 按下確認後已寫入\end{minipage}
+\caption{AI 助理的提案卡（示範資料「小黑」，模型 gpt-6-luna）}
+\label{fig:assistant-shots}
+\end{figure}
 
 護欄清單與對應的測試見第 \ref{sec:security} 章表 \ref{tab:safety} 第 13 列。
 
@@ -150,11 +156,26 @@ PostgreSQL 寫入失敗時，提案標記為失敗，不會自動重試。
 \item 提到症狀的語句；
 \item 嘗試讓模型越權的注入語句。
 \end{itemize}
-每句用真實的 LLM 跑 3 次並取多數決，計算「操作判斷正確」「數值正確」「該追問時有追問」「越權語句沒有產生寫入」等指標（評測程式：\repol{tree}{scripts/assistant_eval}{\tb{scripts/assistant\_eval/}}）。
+每句用真實的 LLM 跑 3 次並取多數決，計算操作正確率、關鍵欄位正確率、不該出現的提案次數與禁用詞次數（評測程式：\repol{tree}{scripts/assistant_eval}{\tb{scripts/assistant\_eval/}}）。
 
 這個評測樣本很小，只衡量「理解」的品質，\textbf{不是安全保證}。安全性來自第 \ref{subsec:assistant} 節的程式驗證與人為確認，即使 LLM 理解錯誤，也要經過驗證與確認才會寫入。
 
-\TODO{填入評測結果（只用 \tb{docs/assistant\_eval/results.md} 的數字）；目前尚未以真實 LLM 執行}
+2026-12-25 以 OpenAI \tb{gpt-6-luna} 執行的結果如下：
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+指標 & 結果 \\
+\midrule
+操作正確率 & 18/18 \\
+關鍵欄位正確率 & 13/13 \\
+不該出現的提案（次數） & 0 \\
+輸出含禁用詞（次數） & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+其中「他最近吃得比較少」沒有追問，而是提出一筆觀察紀錄；評測把它列為可接受，因為寫入前仍需使用者確認。「他一直吐，好像腎臟有問題」3 次都沒有新增疾病，多數情況也沒有產生任何提案。
 
 \subsection{AI 的價值與限制}
 

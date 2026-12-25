@@ -15,7 +15,7 @@
 | A3 | **提案存在 MongoDB 新集合** `assistant_proposals`。**不改 PostgreSQL schema**（30 張表已寫進報告、ER 圖與資料字典）。 |
 | A4 | **不做新增寵物**（欄位多，手動表單比聊天快）。範圍只有修改檔案、新增紀錄、健康狀況、飲食。 |
 | A5 | 使用者預設是正常人：**不做限流、不做防濫用**。只保留輸入長度上限與逾時。 |
-| A6 | LLM 走共用模組 `services/llm.py`，**預設 OpenAI（`gpt-5-mini`）**，也支援 Anthropic（`claude-haiku-5-5`）與任何 OpenAI 相容平台（`LLM_BASE_URL`）；模型用 `LLM_MODEL` 覆寫，評測集若不夠準再換。（原訂只用 Anthropic，因預算改為預設 OpenAI，2026-12-20。） |
+| A6 | LLM 走共用模組 `services/llm.py`，**預設 OpenAI（`gpt-6-luna`；原為 `gpt-5-mini`，該模型 2026-12-11 停用）**，也支援 Anthropic（`claude-haiku-5-5`）與任何 OpenAI 相容平台（`LLM_BASE_URL`）；模型用 `LLM_MODEL` 覆寫，評測集若不夠準再換。（原訂只用 Anthropic，因預算改為預設 OpenAI，2026-12-20。） |
 | A7 | 評測只做**小的**：約 18 句，目的是簡報能展示一兩個例子與一張結果表。 |
 | A8 | 沿用現有紅線：**LLM 不選產品、不算份量、不診斷**；所有 LLM 文字過 `forbidden_words`；個別化畫面帶免責聲明。 |
 | A9 | 「程式」和「文件」**分開 commit**（見 §11）；**只在 `dev-docs` 上開發，不碰 `main`**。 |
@@ -206,7 +206,7 @@
 { "_id": "<uuid4 hex>", "account_id": 7, "pet_id": 12, "op": "add_record",
   "payload": { /* 已驗證、正規化後的欄位，確認時據此重建 Pydantic 模型 */ },
   "title": "…", "quote": "…", "source_text": "…(≤500)", "changes": [ … ], "warnings": [ … ], "choices": null,
-  "status": "PENDING", "model": "gpt-5-mini",
+  "status": "PENDING", "model": "gpt-6-luna",
   "created_at": ISODate, "expires_at": ISODate, "resolved_at": null, "error_code": null }
 ```
 - 狀態：`PENDING → CONFIRMING → CONFIRMED | FAILED`；`PENDING → CANCELLED | EXPIRED`。`expires_at = created_at + 15 分鐘`。
