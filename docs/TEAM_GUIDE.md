@@ -96,6 +96,7 @@
 | **WP-SYNC** | `docs/facts.md` 事實登記表、重新產生圖表與網頁、README／AGENTS／TEAM_GUIDE／SPEC 對齊、年後切換成公開版的做法 | [SPEC_SYNC.md](SPEC_SYNC.md) |
 | **WP-RPT** | **競賽版報告**：商業、AI、資料庫三面平衡，新增安全章；刪 Data Dictionary 與心得；附錄連結到簡報 | [SPEC_RPT.md](SPEC_RPT.md) |
 | **WP-PITCH** | 官方模板簡報（正文 ≤15 頁，著重商業分析與安全，含 AI 使用範圍聲明與超連結附錄）與 **3 分鐘競賽 Demo 影片**（與課程展示影片不同） | [SPEC_PITCH.md](SPEC_PITCH.md) |
+| **WP-DEMO** | 給評審操作的靜態示範版（GitHub Pages，虛構資料、預錄 AI 回覆）；尚未實作，建議 12/30 前完成 | [SPEC_DEMO.md](SPEC_DEMO.md) |
 
 - **分工調整（2026-12-16）**：
 
