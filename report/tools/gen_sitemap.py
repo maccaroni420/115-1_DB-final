@@ -140,7 +140,7 @@ SHOTS = [
      "the same card after 確認 shows 已寫入; the new record is visible in the list behind"),
 ]
 # 還沒拍的截圖（SHOTS.md 標 ☐）；拍好放進 docs/site-map/img/ 後從這裡移除並重新產生
-PENDING_SHOTS = {"15-assistant-proposal.png", "16-assistant-confirmed.png"}
+PENDING_SHOTS: set[str] = set()
 _by_id = {p["id"]: p for p in PAGES}
 for _nid, _file, *_ in SHOTS:
     _by_id[_nid]["shot"] = _file

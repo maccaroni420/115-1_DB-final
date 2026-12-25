@@ -17,7 +17,7 @@ from ..config import settings
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODELS = {"openai": "gpt-5-mini", "anthropic": "claude-haiku-5-5", "fake": "fake"}
+DEFAULT_MODELS = {"openai": "gpt-6-luna", "anthropic": "claude-haiku-5-5", "fake": "fake"}
 
 # 開發用假模型：由呼叫端（例如助理）註冊「schema 名稱 → 產生回覆的函式」
 _FAKE_HANDLERS: dict[str, Callable[[str, dict], dict | None]] = {}
